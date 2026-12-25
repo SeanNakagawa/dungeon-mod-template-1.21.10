@@ -96,6 +96,11 @@ public class DungeonModClient implements ClientModInitializer {
 			status = List.of();
 			lastPhase = 0;
 		});
+		// Q is the ultimate, so it can't also throw your weapon on the floor. This runs before the game reads it.
+		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			while (fighting() && client.options.keyDrop.consumeClick()) {
+			}
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonModClient::tick);
 		Hud.register();
 	}

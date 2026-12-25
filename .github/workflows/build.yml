@@ -30,7 +30,7 @@ jobs:
           path: out/dungeon-mod.jar
       # Plays a real run in the game and keeps the screenshots.
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
-      - run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace
+      - run: ./gradlew runClientGameTest --stacktrace
         timeout-minutes: 20
       - if: always()
         uses: actions/upload-artifact@v4
