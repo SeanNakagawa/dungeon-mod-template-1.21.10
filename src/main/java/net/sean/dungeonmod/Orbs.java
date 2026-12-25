@@ -302,13 +302,14 @@ public final class Orbs {
 			});
 			orbs[i].spot = orbs[i].at;
 		}
-		hero.repeat(charge, tick -> {
-			double close = 0.75 - tick * 0.025, turn = tick * tick * 0.07;
+		boolean[] gone = new boolean[orbs.length];
+		hero.repeat(charge + 11, tick -> {
+			double close = 0.75 - Math.min(charge, tick) * 0.025, turn = tick * tick * 0.07;
 			Vec3 look = hero.look(), side = new Vec3(-look.z, 0, look.x).normalize(), up = side.cross(look);
 			Vec3 middle = hero.player.getEyePosition().add(look.scale(1.5)).add(0, -0.35, 0);
 			for (int i = 0; i < orbs.length; i++) {
-				if (orbs[i].prop == null) {
-					return; // taken off halfway
+				if (gone[i] || orbs[i].prop == null) {
+					continue; // on its way, or taken off halfway
 				}
 				double a = turn + i * Math.PI * 2 / 3;
 				Vec3 spot = middle.add(side.scale(Math.cos(a) * close)).add(up.scale(Math.sin(a) * close));
@@ -316,13 +317,16 @@ public final class Orbs {
 				orbs[i].spot = spot.add(look.scale(3)); // never quite there, so it doesn't turn home
 				orbs[i].flight = 0;
 			}
-			if (tick % 4 == 0) {
+			if (tick < charge && tick % 4 == 0) {
 				hero.sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 0.8F + tick * 0.06F);
 			}
 		});
 		for (int i = 0; i < orbs.length; i++) {
 			int index = i;
-			hero.after(charge + 1 + i * 5, () -> launch(index));
+			hero.after(charge + 1 + i * 5, () -> {
+				gone[index] = true;
+				launch(index);
+			});
 		}
 	}
 

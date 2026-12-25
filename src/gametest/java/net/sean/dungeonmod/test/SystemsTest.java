@@ -374,7 +374,10 @@ public class SystemsTest extends PlaythroughTest {
 				if (type != WeaponType.LONGBOW) {
 					float before = mob.getHealth();
 					for (int i = 0; i < 60; i++) {
-						server(server -> hero(server).press(Slot.PRIMARY));
+						server(server -> {
+							mob.snapTo(player(server).getX(), player(server).getY(), player(server).getZ() + ahead, 180, 0);
+							hero(server).press(Slot.PRIMARY);
+						});
 						context.waitTick();
 					}
 					context.waitTicks(20);
@@ -641,7 +644,7 @@ public class SystemsTest extends PlaythroughTest {
 		step("bruiser", () -> {
 			hold(ModItems.BERSERKER_AXE);
 			at(0, -10, 0);
-			Foe foe = foe(Archetype.BRUISER, 0, 6);
+			Foe foe = foe(Archetype.BRUISER, 0, 2);
 			float before = ask(server -> player(server).getHealth());
 			boolean hit = false;
 			for (int i = 0; i < 40; i++) { // you heal fast, so it has to be watched

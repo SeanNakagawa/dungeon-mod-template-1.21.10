@@ -84,7 +84,7 @@ public final class Archetype {
 	}
 
 	/** Walks right at whoever hurts it most, and hits slowly but hard. */
-	public static final Archetype BRUISER = new Archetype("bruiser", "Bruiser", Role.FRONT).body(1.6, 25, 0.22, 0.6)
+	public static final Archetype BRUISER = new Archetype("bruiser", "Bruiser", Role.FRONT).body(1.6, 25, 0.26, 0.6)
 			.stands(0, 2, Footwork.ADVANCE).sees(new Eyes(1, 0.2, 0, 2.2, 0.3, 0), 0)
 			.fights(22, floor -> list(floor >= 4, List.of(Attacks.strike(11, 2.6, 18).weight(2), Attacks.slam(24, 2.6, 30).every(90)), Attacks.charge(22, 2, 9, 26).every(140)));
 
