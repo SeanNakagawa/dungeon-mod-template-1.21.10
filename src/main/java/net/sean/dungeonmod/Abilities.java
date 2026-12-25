@@ -302,7 +302,7 @@ public final class Abilities {
 		add(Ability.of("rend", "Rend", "arrows", RED, 30, 360, "5 seconds of throwing weapons as fast as you can click. They stay in, then all tear out at once.", hero -> {
 			hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.8F);
 			Spell.ripple(hero.world(), hero.player.position(), 2, RED);
-			hero.startRend(REND_TICKS);
+			hero.startRend(Abilities.REND_TICKS);
 		}));
 		add(Ability.of("deadmans_reel", "Deadman's Reel", "charge", GOLD, 35, 280, "A harpoon that drags everyone it hits to you, straight into a handcannon.", Abilities::reel));
 

@@ -157,18 +157,18 @@ public final class Props {
 		poses.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
 		switch (spin) {
 			case Net.Prop.FLAT -> {
-				poses.mulPose(Axis.XP.rotationDegrees(90));
-				poses.mulPose(Axis.ZP.rotationDegrees(time * 55));
+				poses.rotate(Axis.XP, (float) Math.toRadians(90));
+				poses.rotate(Axis.ZP, (float) Math.toRadians(time * 55));
 			}
 			case Net.Prop.FLOAT -> {
-				poses.mulPose(Axis.YP.rotationDegrees(time * 4));
-				poses.mulPose(Axis.XP.rotationDegrees((float) Math.sin(time * 0.07) * 20));
+				poses.rotate(Axis.YP, (float) Math.toRadians(time * 4));
+				poses.rotate(Axis.XP, (float) Math.toRadians((float) Math.sin(time * 0.07) * 20));
 			}
 			default -> {
 				// Item pictures point up and to the right, so an eighth of a turn lines them up with where they're going.
-				poses.mulPose(Axis.YP.rotationDegrees(-yaw - 90));
-				poses.mulPose(Axis.ZP.rotationDegrees(-pitch));
-				poses.mulPose(Axis.ZP.rotationDegrees(-45 - (spin == Net.Prop.TUMBLE ? time * 45 : 0)));
+				poses.rotate(Axis.YP, (float) Math.toRadians(-yaw - 90));
+				poses.rotate(Axis.ZP, (float) Math.toRadians(-pitch));
+				poses.rotate(Axis.ZP, (float) Math.toRadians(-45 - (spin == Net.Prop.TUMBLE ? time * 45 : 0)));
 			}
 		}
 		poses.scale(size, size, size);

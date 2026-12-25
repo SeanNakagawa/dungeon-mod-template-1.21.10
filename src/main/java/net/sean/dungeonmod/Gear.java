@@ -220,11 +220,11 @@ public final class Gear {
 	}
 
 	public static boolean has(Player player, Trait trait) {
-		return active(player).stream().anyMatch(stack -> stack.getOrDefault(TRAITS, List.of()).contains(trait.id()));
+		return active(player).stream().anyMatch(stack -> stack.getOrDefault(TRAITS, List.<String>of()).contains(trait.id()));
 	}
 
 	public static boolean has(ItemStack stack, Trait trait) {
-		return stack.getOrDefault(TRAITS, List.of()).contains(trait.id());
+		return stack.getOrDefault(TRAITS, List.<String>of()).contains(trait.id());
 	}
 
 	// ---- Tooltips ----
@@ -269,7 +269,7 @@ public final class Gear {
 			String gives = String.join(", ", reforge.statsFor(rarity(stack)).values().entrySet().stream().map(e -> e.getKey().showChange(e.getValue()) + " " + e.getKey().brief).toList());
 			lines.add(Component.literal(reforge.name() + ": ").withStyle(ChatFormatting.AQUA).append(Component.literal(gives).withStyle(ChatFormatting.DARK_AQUA)));
 		}
-		for (String id : stack.getOrDefault(TRAITS, List.of())) {
+		for (String id : stack.getOrDefault(TRAITS, List.<String>of())) {
 			Trait trait = Trait.byId(id);
 			if (trait != null) {
 				lines.add(Component.literal(trait.label).withStyle(ChatFormatting.GOLD));
