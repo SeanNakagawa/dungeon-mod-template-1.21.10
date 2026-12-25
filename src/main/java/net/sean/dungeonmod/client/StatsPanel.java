@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.sean.dungeonmod.DungeonMod;
 import net.sean.dungeonmod.Net.Stat;
 import net.sean.dungeonmod.mixin.ContainerScreenAccessor;
@@ -37,7 +36,7 @@ public final class StatsPanel {
 				{"Health", Integer.toString(Math.round(player.getMaxHealth() * Hud.HEALTH_SHOWN))},
 				{"Mana", "100"},
 				{"Armor", Integer.toString(player.getArmorValue())},
-				{"Damage", String.format(java.util.Locale.ROOT, "%.1f", player.getAttributeValue(Attributes.ATTACK_DAMAGE))},
+				{"Damage", String.format(java.util.Locale.ROOT, "%.1f", DungeonModClient.stat(Stat.DAMAGE) / 10.0)},
 		};
 		Font font = client.font;
 		int height = 48 + rows.length * ROW;

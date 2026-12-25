@@ -135,6 +135,31 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("15-gate-floor-2");
 			context.setScreen(() -> null);
 
+			// Floor 2, and going down alone: back to town, alive, with nothing lost.
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Choose(2)));
+			context.waitTicks(5);
+			press(context, Slot.READY);
+			context.waitTicks(3);
+			context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY));
+			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 200);
+			visit(context, world, false);
+			context.waitTicks(10);
+			world.getServer().runOnServer(server -> {
+				if (Dungeon.floor() != 2 || Dungeon.layout().floor != 2) {
+					throw new AssertionError("floor 2 didn't start");
+				}
+				player(server).hurtServer(player(server).level(), player(server).damageSources().genericKill(), 100000);
+			});
+			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 100);
+			context.waitTicks(20);
+			world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				if (!Dungeon.isHere(player) || player.getX() > 100 || player.isSpectator() || player.getHealth() < player.getMaxHealth()
+						|| Hero.coins(player) < 26 || !ModItems.isFighting(player)) {
+					throw new AssertionError("going down didn't bring you home");
+				}
+			});
+
 			// The biggest floor, from above.
 			world.getServer().runOnServer(server -> {
 				var layout = new net.sean.dungeonmod.Layout(5, 5);
@@ -152,11 +177,14 @@ public class PlaythroughTest implements FabricClientGameTest {
 					}
 				}
 				player(server).setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-				player(server).teleportTo(1060, 175, 72);
+				player(server).teleportTo(1060, 172, 72);
 			});
-			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
-			context.getInput().lookAt(0, 90);
-			context.waitTicks(100);
+			context.runOnClient(client -> {
+				client.options.setCameraType(CameraType.FIRST_PERSON);
+				client.options.renderDistance().set(14);
+			});
+			context.getInput().lookAt(180, 90);
+			context.waitTicks(300);
 			context.takeScreenshot("17-floor-5-from-above");
 			world.getServer().runOnServer(server -> player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE));
 			context.waitTicks(5);

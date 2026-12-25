@@ -201,6 +201,8 @@ public class Hero {
 		values[Net.Stat.COOL_3.ordinal()] = Math.max(0, rageReady - now);
 		values[Net.Stat.FULL_3.ordinal()] = RAGE_COOLDOWN;
 		values[Net.Stat.COINS.ordinal()] = coins(player);
+		// The game only knows this one on the server.
+		values[Net.Stat.DAMAGE.ordinal()] = (int) Math.round(player.getAttributeValue(Attributes.ATTACK_DAMAGE) * 10);
 		Dungeon.fillStatus(player, values);
 		Net.sendMap(player);
 		List<Integer> list = List.of(values);

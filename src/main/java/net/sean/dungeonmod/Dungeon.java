@@ -466,7 +466,7 @@ public final class Dungeon {
 			level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 2, at.z, 30, 1, 1.5, 1, 0.03);
 			level.playSound(null, BlockPos.containing(at), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 2, 0.6F);
 			if (door.boss()) {
-				here(level.getServer(), true).forEach(p -> title(p, "The boss door opens"));
+				here(level.getServer(), true).forEach(p -> title(p, "Boss door open"));
 			}
 		}
 	}

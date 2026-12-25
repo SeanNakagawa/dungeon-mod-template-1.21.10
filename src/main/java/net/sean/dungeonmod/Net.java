@@ -75,10 +75,10 @@ public final class Net {
 		}
 	}
 
-	/** Cooldowns are in ticks, each followed by its full length. */
+	/** Cooldowns are in ticks, each followed by its full length. Damage is in tenths. */
 	public enum Stat {
 		MANA, ULTIMATE, RAGE, COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, PHASE, READY, PLAYERS, READY_COUNT, SECONDS,
-		COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS
+		COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, DAMAGE
 	}
 
 	private Net() {

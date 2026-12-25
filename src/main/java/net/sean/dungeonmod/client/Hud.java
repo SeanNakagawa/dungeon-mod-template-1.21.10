@@ -175,7 +175,7 @@ public final class Hud {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/item/coin.png"), right - font.width(coins) - 18, 4, 0, 0, 16, 16, 16, 16);
 		if (net.minecraft.util.Util.getMillis() - earnedAt < 1500) {
 			String plus = "+" + earned;
-			graphics.text(font, plus, right - font.width(plus), 21, INK, true);
+			graphics.text(font, plus, right - font.width(coins) - 24 - font.width(plus), 8, INK, true);
 		}
 		map(graphics, font);
 	}
