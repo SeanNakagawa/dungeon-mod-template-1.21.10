@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, and ten floors of randomly generated dungeon.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, a demo weapon for every school of magic, and ten floors of randomly generated catacombs with six bosses.
 
 ## Play it
 
@@ -28,8 +28,14 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | Left Control: extra | Your orb's ability, while one floats around you |
 | Y: ready up | Takes you to town if you're somewhere else. In a dungeon, opens an upgrade you haven't picked yet |
 | K: skill tree | Spend points, swap abilities, change class |
+| U: character | Permanent upgrades, reward pool, boss collections, and what this run gave you |
+| Middle mouse: ping | Marks a spot, enemy, chest or door for your party |
+| Tab: party board | Health, kills, damage, healing and ultimates, in the dungeon |
+| Alt + click in the inventory | Locks an item so it can't be salvaged or moved by sorting |
 
-Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon essence <amount>`, `/dungeon unlock` (all floors), `/dungeon loot` (a random item), `/dungeon reward` (pick 1 of 3), `/dungeon foe <type> [modifier]` (one enemy to try things on), `/dungeon cutscene boss_intro`. Every item is in the Dungeon Mod tab of the creative menu.
+Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon essence <amount>`, `/dungeon unlock` (all floors), `/dungeon loot` (a random item), `/dungeon reward` (pick 1 of 3), `/dungeon foe <type> [modifier]` (one enemy to try things on), `/dungeon cutscene boss_intro`. `/dungeon upgrades` (unlock every permanent upgrade), `/dungeon ultimate` (fill it, and reset cooldowns), `/dungeon boss` (skip to this floor's boss), `/dungeon try <thing>` (put an event, a room modifier, an altar, peddler, trap or secret in the room you're in), `/dungeon reload` (read the balance file again).
+
+Every item is in the Dungeon Mod tab of the creative menu.
 
 Don't run it together with the tricking mod yet. They use some of the same keys.
 
@@ -56,6 +62,19 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 - Eight equipment slots sit left of your inventory: headwear, necklace, gauntlets, bracelet, two rings, belt, lantern. Hover over armor or equipment to compare it with what you're wearing.
 - The Blacksmith by the stone house salvages gear for Essence, or Aether for magic items. The smithing table inside reforges with it. Reforging takes the place of enchanting.
 
+- Five armor sets give bonuses at 2, 3 and 4 pieces. The tooltip shows how many you wear.
+- Uniques come from particular bosses and minibosses. Their pools are in `Drops.java`.
+- Four weapons can evolve. They count what they've done, and the Blacksmith's Evolve tab offers two paths once they're ready: training bow, berserker axe, training staff and the Unburied's greatsword.
+- The Filter button by the inventory darkens what you're not looking for, points out upgrades, and sorts the backpack.
+
+### Magic
+
+Six schools with their own stat: Fire, Water, Nature, Dark, Arcane and Storm. Five more exist but have few spells so far: Gravity, Time, Cosmic, Void and Blood. A school's stat only helps that school. Some of them react, like Storm on someone soaked by Water (`Reactions.java`). Each school has one demo weapon with its own left and right click, in `Casts.java`. They aren't balanced.
+
+### Permanent upgrades
+
+The Upgrade Merchant in town sells most of them, a peddler in the dungeon sells others, and bosses give a few. You own each one once and equip six, up to nine later (level 10 with any class, floor 5, floor 9). They add up instead of multiplying, and all the "more damage when" effects together stop at 60%. Upgrades you pick during a run are separate and gone afterward. In the Reward Pool tab you choose which 15 of those can come up.
+
 ## The dungeon
 
 Every run is a new layout. You start in a safe room. Clearing a room opens its other doors, and every room behind them already has its mobs. Clear enough rooms (about 60%) and the boss door opens. When everyone stands in the portal, the party goes to the arena. Beating the boss unlocks the next floor, which is bigger and tougher.
@@ -77,6 +96,36 @@ Upgrades that last until the run ends:
 | 5 to 10 | 5x6 | |
 
 **Going down.** With a teammate still up, you crawl for 30 seconds. A teammate can hold left click on you for 4.5 seconds to get you up. After that you're out and watch the rest of the run. Alone, the run just ends.
+
+### What a room can have
+
+- **Events**: Survival, Protect the Heartstone, Destroy the Portals, Race the Clock, Elite Encounter, Old Rivals, Sealed Treasure, Trial of the Shrine. Losing one never blocks the way, you just miss its prize.
+- **Modifiers**: Blood Moon, Arcane Instability, Reinforcements, Cursed Ground, Frenzy, Empowered Enemies, Fragile Reality, Mana Drought, Predator's Domain, Treasure Curse. Deeper floors have more, and from floor 6 a room can have two.
+- **Secrets** behind cracked walls, hidden buttons and the like.
+- **Traps**: spikes and flame vents. They click before they go off.
+- **A Runic Altar**: two cards, each with something good and something bad for the whole party until the run ends. One person at a time, one card per altar.
+- **A Wandering Peddler.**
+
+### Bosses
+
+| Floor | Boss | The trick |
+| --- | --- | --- |
+| 2 | The Unburied | Dodge his combo, then hit him while he's winded |
+| 4 | Old Root | Survive until its heart opens |
+| 6 | The Chained Widow | Wake enough chain stones at once to bind her |
+| 8 | The Brothers Hollow | Bring both down close together. A stand-in |
+| 10 | The Pale Magister | Beat his students to bring him down |
+| Others | The Gate Warden | A bit of everything |
+
+Beating the same boss 1, 5, 10, 25 and 50 times gives rewards to claim under U.
+
+### Ranks
+
+A run is scored on completion, speed, exploration, combat and survival, and teamwork with more than one player. Clearing it gives S, A, B or C. D and F are only for runs you lose. The rank multiplies XP, Essence and Aether. After the boss you have two minutes, and the ring under the arch takes you home sooner. A run ends by itself after 45 minutes.
+
+### Together
+
+When two people have their ultimates ready and look at each other up close, one can press Q to combine them. Worldbreaker and Starfall make Cataclysm, Arrow Storm and Starfall make Burning Rain, Endless Rage and Dead Calm make Red Hunt, and any other pair gets Resonance. They're in `Combos.java`.
 
 ### Enemies
 
@@ -100,6 +149,16 @@ The rooms are stand-ins until there are real builds. To fit, a build needs these
 - The grid is 24x24 blocks per cell, with the outer ring as wall. Inside, a one-cell room is 22x22, a two-cell room is 46x22 and a four-cell room is 46x46. An L is a four-cell room with one corner missing.
 - 9 blocks of air from floor to ceiling.
 - Doorways are 4 wide and 5 tall, in the middle of a cell's side. Any side can get one, so keep the middle of every side clear.
+
+## Balance without code
+
+The game writes every number to `config/dungeon-mod-defaults.json`. To change some, make `config/dungeon-mod-balance.json` with only those in the same shape, then `/dungeon reload`:
+
+```json
+{ "events": { "chance": 0.5 }, "run": { "minutes": 60 }, "upgrades": { "slots": 8 } }
+```
+
+The groups are run, events, roomModifiers, secrets, altars, traps, merchants, upgrades, rewards, scoring, pings, combos, collections and evolution. What each number means is in `Config.java`.
 
 ## Adding things
 
@@ -127,6 +186,18 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 **A spell or ability.** Add it in `Abilities.java`. `Spell.java` and `Bolt.java` have the building blocks: beams, zones, chains, fans, rings and projectiles. `Status.java` has burn, bleed, chill, freeze, stun, weak and exposed.
 
+**A room event.** Extend `RoomEvent`, and add a line to its `KINDS`. The ones there are in `RoomEvents.java`.
+
+**A room modifier.** A value in `RoomModifier.java`, and what it does where the others are.
+
+**A whole boss fight.** Extend `BossFight`, build the bodies in `start`, and add a line to `Bosses.java`. An `intro_<id>` cutscene plays by itself.
+
+**An altar card, a permanent upgrade, a set, an evolution, a unique.** One entry in `Sacrifice.java`, `Upgrade.java`, `GearSet.java`, `Evolution.java` or `Drops.java`. Effects with conditions are in `Perks.java`, and all of these share them.
+
+**A magic weapon.** An item in `ModItems.java` with a school, and its two spells in `Casts.java`.
+
+**A trap.** A kind in `TrapBlock.java` and a block. It works in rooms you build yourself.
+
 **A skill.** One line in `SkillTree.java`. The screen draws itself from it.
 
 **An upgrade.** One line in `Boon.java`.
@@ -141,7 +212,10 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Equipment.java`, `Smith.java`, `Crates.java`, `Downed.java`: equipment slots, the blacksmith, chests and crates, and going down.
 - `Progress.java`: what's saved. `Riches.java`: what coins look like.
 - `Dungeon.java`: ready up, clearing rooms, which mobs live where, the portal, the boss, and loot.
+- `Encounter.java`, `Run.java`, `Score.java`, `Tally.java`: what goes on in one room, one run, the rank, and everyone's numbers.
+- `Secrets.java`, `Altar.java`, `Merchant.java`, `Npc.java`: things to find, and people who sell.
+- `Aim.java`, `Pings.java`, `Combos.java`: picking a target, pings, and combined ultimates.
 - `Layout.java`: plans a dungeon: sizes per floor, room shapes, doors, and what each room is.
 - `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
-- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player.
+- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.

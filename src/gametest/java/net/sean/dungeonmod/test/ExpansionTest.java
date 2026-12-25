@@ -684,8 +684,8 @@ public class ExpansionTest extends SystemsTest {
 				check(ask(server -> Dungeon.mobs().size()) > now, "nobody came");
 			}
 			case CURSED_GROUND -> {
-				context.waitTicks(50);
-				check(ask(server -> Status.has(player(server), Status.CURSED)), "standing still should curse you");
+				// Getting knocked around counts as moving, so it can take a while.
+				waitFor(server -> Status.has(player(server), Status.CURSED), 400, "standing still should curse you");
 			}
 			case ARCANE_INSTABILITY -> check(ask(server -> hero(server).stats().get(Stat.THRIFT)) >= 35, "abilities don't cost less");
 			case FRAGILE_REALITY -> {
