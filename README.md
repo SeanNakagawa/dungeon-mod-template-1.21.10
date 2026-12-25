@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, and five floors of randomly generated dungeon.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, and ten floors of randomly generated dungeon.
 
 ## Play it
 
@@ -25,38 +25,73 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | G: ability 1 | Red Cyclone. 40 mana, 8 seconds |
 | Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds |
 | Q: ultimate | Worldbreaker. Charges as you deal damage |
-| Left Control: extra | Nothing yet |
+| Left Control: extra | Your orb's ability, while one floats around you |
 | Y: ready up | Takes you to town if you're somewhere else. In a dungeon, opens an upgrade you haven't picked yet |
 | K: skill tree | Spend points, swap abilities, change class |
 
-Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon unlock` (all floors), `/dungeon reward` (pick 1 of 3), `/dungeon cutscene boss_intro`.
+Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon essence <amount>`, `/dungeon unlock` (all floors), `/dungeon loot` (a random item), `/dungeon reward` (pick 1 of 3), `/dungeon foe <type> [modifier]` (one enemy to try things on), `/dungeon cutscene boss_intro`. Every item is in the Dungeon Mod tab of the creative menu.
 
 Don't run it together with the tricking mod yet. They use some of the same keys.
 
 ## Classes, stats and skills
 
 - Berserker is the real one. Mage and Marksman are placeholder kits, there to prove magic and bows work. Each class has its own level, points and tree.
-- Any class can use any weapon. The wrong one does 60% damage. Off-class Arcana, Mending, Deadeye and Longshot count for half.
+- Any class can use any weapon. The wrong one does 60% damage. Off-class Arcana, Mending, Multishot, Deadeye and Longshot count for half.
 - The inventory shows five stats where the crafting grid was. "All stats" opens the rest. Click a stat's square to choose your five.
-- Stats come from your class, skills, weapon, armor, upgrades found in the dungeon, and temporary buffs. They're all listed in `Stat.java`, and every damage number is worked out in `Formulas.java`.
+- Stats come from your class, skills, weapon, armor, equipment, upgrades found in the dungeon, and temporary buffs. They're all listed in `Stat.java`, and every damage number is worked out in `Formulas.java`.
+
+## Weapons and gear
+
+| Group | Types |
+| --- | --- |
+| One-handed melee, two at once if you like | Shortsword, dagger, axe |
+| Two-handed melee | Longsword, hammer, spear, chain whip (10 blocks) |
+| Magic | Staff, wand, tome, and orbs for the off hand beside anything one-handed |
+| Bows | Shortbow (click), longbow (hold and let go), crossbow, repeating crossbow |
+| Guns | Flintlock pistol, flintlock rifle, handcannon |
+| Thrown, always come back | Knife, tomahawk, spear, chakram |
+
+- Damage starts from the weapon's Attack, then Strength (melee), Deadeye (ranged) or Arcana (magic), then crits. Multi-Hit, Multishot and Pierce are chances for more hits, more shots, and going through enemies.
+- Rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic. Every drop rolls its own numbers, up to 6% either way, and the worst of one rarity still beats the best Attack of the one below.
+- Eight equipment slots sit left of your inventory: headwear, necklace, gauntlets, bracelet, two rings, belt, lantern. Hover over armor or equipment to compare it with what you're wearing.
+- The Blacksmith by the stone house salvages gear for Essence, or Aether for magic items. The smithing table inside reforges with it. Reforging takes the place of enchanting.
 
 ## The dungeon
 
 Every run is a new layout. You start in a safe room. Clearing a room opens its other doors, and every room behind them already has its mobs. Clear enough rooms (about 60%) and the boss door opens. When everyone stands in the portal, the party goes to the arena. Beating the boss unlocks the next floor, which is bigger and tougher.
 
-Mobs and bosses drop coins, gems, gold bars and crowns. Walk near them and they're added to your coins. Upgrades that last until the run ends:
+Mobs and bosses drop coins, gems, gold bars and crowns. Walk near them and they're added to your coins. Any enemy can drop gear, elites and minibosses more often. Right click chests to open them. Crates break after three hits.
+
+Upgrades that last until the run ends:
 
 - Now and then a mob drops a health, armor or mana shard. Whoever grabs it, everyone gets it.
-- Every second cleared room gives everyone a pick of 1 from 3.
+- Every second cleared room, and every miniboss lair, gives everyone a pick of 1 from 3.
 - Shrine rooms do the same with your own class's upgrades.
 
-| Floor | Grid | Rooms, about | New rooms |
-| --- | --- | --- | --- |
-| 1 | 3x4 | 8 | Crypt, Bones, Nest, Treasure, Shrine |
-| 2 | 4x4 | 11 | Barracks |
-| 3 | 4x5 | 13 | Ember |
-| 4 | 5x5 | 17 | |
-| 5 | 5x6 | 20 | |
+| Floor | Grid | New rooms |
+| --- | --- | --- |
+| 1 | 3x4 | Crypt, Bones, Nest, Treasure, Shrine, Lair (a miniboss) |
+| 2 | 4x4 | Barracks |
+| 3 | 4x5 | Ember |
+| 4 | 5x5 | |
+| 5 to 10 | 5x6 | |
+
+**Going down.** With a teammate still up, you crawl for 30 seconds. A teammate can hold left click on you for 4.5 seconds to get you up. After that you're out and watch the rest of the run. Alone, the run just ends.
+
+### Enemies
+
+Enemies have levels: 1 to 4 on floor 1, and 5 more each floor. Levels raise health, damage and Defense. How they fight comes from their type:
+
+| Type | What it does |
+| --- | --- |
+| Bruiser | Walks at whoever hurts it most, protects the ones behind it, hits slowly and hard |
+| Assassin | Circles to your back, goes for the weak and the lone, hops away after a stab |
+| Ranger | Keeps its distance and aims along a red line before it shoots |
+| Healer | Hides behind the others, heals the weakest and shields the rest |
+| Caster | Drops circles where you stand, and bolts that weaken you |
+| Skirmisher | Weak, fast, and comes from every side |
+
+They take turns attacking, some sidestep shots they see coming, and elites have up to three modifiers. Deeper floors react faster, dodge more, attack more at once and know more moves.
 
 ### Building rooms
 
@@ -68,6 +103,16 @@ The rooms are stand-ins until there are real builds. To fit, a build needs these
 
 ## Adding things
 
+**A weapon.** One line in `ModItems.java` with its type, Attack and stats, plus a picture. A new type is a line in `WeaponType.java` and a case in `Arsenal.java`.
+
+**An orb.** A line in `OrbKind.java`, what it does by itself in `Orbs.java`, and an ability for its Extra button.
+
+**A special effect on an item.** A line in `Trait.java`, then `Gear.has(player, Trait.YOURS)` wherever it should matter.
+
+**A reforge.** One line in `Reforge.java`.
+
+**An enemy type.** Copy one in `Archetype.java`: its body, where it likes to stand, who it goes after, and its attacks. Then use it in a room's list in `Dungeon.java` (`roster`). Elite modifiers are in `Modifier.java`, and where enemies walk is in `Footwork.java`.
+
 **A boss or a mob with attacks.** Give any mob a brain and hand it attacks. Later phases start at a share of its health, and it can't be hurt while it changes.
 
 ```java
@@ -76,7 +121,7 @@ Brain.give(mob)
 	.phase(0.5, Attacks.shockwave(22, 3, 3.5, 35), Attacks.volley(18, 12, 360, 3, 20, 0xB06CFF));
 ```
 
-Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon`. The first number is mostly the warning time in ticks (20 is a second). Ground warnings come from the same shape as the hit, so what you see is what hurts. For a new attack, use `new Attack(...)` and copy one from `Attacks.java`.
+Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon`, and smaller ones for regular enemies: `strike`, `stab`, `lunge`, `snipe`, `burst`, `hex`, `mend`, `shelter`. The first number is mostly the warning time in ticks (20 is a second). Ground warnings come from the same shape as the hit, so what you see is what hurts. For a new attack, use `new Attack(...)` and copy one from `Attacks.java`.
 
 **A cutscene.** One line per shot in `Cutscene.java`: how long, where the camera starts and looks, where it ends and looks. Play it with `Cutscenes.play`.
 
@@ -90,10 +135,13 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 - `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
-- `Gear.java`, `ModItems.java`: the items and what they give.
+- `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
+- `Arsenal.java`, `Thrown.java`, `Orbs.java`, `Bolt.java`: what weapons do, and everything that flies.
+- `Foe.java`, `Squad.java`: how enemies think and work together.
+- `Equipment.java`, `Smith.java`, `Crates.java`, `Downed.java`: equipment slots, the blacksmith, chests and crates, and going down.
 - `Progress.java`: what's saved. `Riches.java`: what coins look like.
 - `Dungeon.java`: ready up, clearing rooms, which mobs live where, the portal, the boss, and loot.
 - `Layout.java`: plans a dungeon: sizes per floor, room shapes, doors, and what each room is.
 - `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
-- `src/gametest`: plays all five floors by itself on every push.
+- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player.

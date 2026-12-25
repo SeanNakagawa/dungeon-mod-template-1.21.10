@@ -232,8 +232,9 @@ public class PlaythroughTest implements FabricClientGameTest {
 				chests++;
 			}
 		});
+		List<net.minecraft.core.BlockPos> here = ask(server -> List.copyOf(net.sean.dungeonmod.Crates.crates())); // more show up as doors open
 		for (int i = 0; i < 3; i++) {
-			server(server -> List.copyOf(net.sean.dungeonmod.Crates.crates()).forEach(pos -> {
+			server(server -> here.forEach(pos -> {
 				net.sean.dungeonmod.Crates.hit(player(server), pos);
 				crates++;
 			}));
@@ -243,7 +244,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			chestShot = true;
 			shot("17-chest");
 		}
-		check(ask(server -> net.sean.dungeonmod.Crates.crates().isEmpty()), "three hits should break a crate");
+		check(ask(server -> here.stream().noneMatch(net.sean.dungeonmod.Crates.crates()::contains)), "three hits should break a crate");
 	}
 
 	private boolean chestShot;
