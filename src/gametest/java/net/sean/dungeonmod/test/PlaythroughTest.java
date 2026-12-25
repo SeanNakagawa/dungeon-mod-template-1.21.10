@@ -107,6 +107,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		server(server -> check(!Dungeon.mobs().isEmpty(), "the next rooms should already have mobs"));
 		shot("06-start");
+		int before = ask(server -> Hero.coins(player(server))); // the moves below may already clear the room
 		visit();
 		context.waitTicks(20);
 		shot("07-first-fight");
@@ -125,7 +126,6 @@ public class PlaythroughTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		shots(Slot.ULTIMATE, "14-worldbreaker", 9, 12);
 		context.waitTicks(15);
-		int before = ask(server -> Hero.coins(player(server)));
 		clear();
 		context.waitTicks(35);
 		shot("15-coins");
