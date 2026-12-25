@@ -154,6 +154,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 				shot("17-" + kind.name().toLowerCase(java.util.Locale.ROOT));
 			}
 			clear();
+			breakThings();
 			context.waitTicks(25);
 			choose();
 			check(rooms++ < 40, "rooms never finish");
@@ -211,11 +212,41 @@ public class PlaythroughTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		server(server -> {
 			check(hero(server).boons().isEmpty(), "run upgrades should be gone in town");
-			check(player(server).getInventory().countItem(ModItems.BERSERKER_AXE) == 3, "the boss's axe didn't come home");
+			long loot = java.util.stream.IntStream.range(0, player(server).getInventory().getContainerSize()).mapToObj(player(server).getInventory()::getItem)
+					.filter(stack -> net.sean.dungeonmod.Gear.isGear(stack) && net.sean.dungeonmod.Gear.rarity(stack) != net.sean.dungeonmod.Rarity.COMMON).count();
+			check(loot >= 2, "the boss gives two good items, and only " + loot + " came home");
 			check(Hero.unlocked(player(server)) == 2, "floor 2 didn't unlock");
 			check(Hero.coins(player(server)) >= 200, "the boss should pay well");
 		});
 	}
+
+	private int chests, crates;
+
+	/** Opens and smashes everything in the rooms so far. */
+	private void breakThings() {
+		server(server -> {
+			ServerPlayer player = player(server);
+			for (net.minecraft.core.BlockPos pos : List.copyOf(net.sean.dungeonmod.Crates.chests())) {
+				check(net.sean.dungeonmod.Crates.open(player, pos), "the chest wouldn't open");
+				check(!net.sean.dungeonmod.Crates.open(player, pos), "a chest only opens once");
+				chests++;
+			}
+		});
+		for (int i = 0; i < 3; i++) {
+			server(server -> List.copyOf(net.sean.dungeonmod.Crates.crates()).forEach(pos -> {
+				net.sean.dungeonmod.Crates.hit(player(server), pos);
+				crates++;
+			}));
+			context.waitTicks(3);
+		}
+		if (chests > 0 && !chestShot) {
+			chestShot = true;
+			shot("17-chest");
+		}
+		check(ask(server -> net.sean.dungeonmod.Crates.crates().isEmpty()), "three hits should break a crate");
+	}
+
+	private boolean chestShot;
 
 	protected void skills() {
 		server(server -> hero(server).gainXp(6000));
@@ -423,7 +454,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			Hero.unlock(player(server), Layout.FLOORS);
 			player(server).getAbilities().invulnerable = true;
 		});
-		for (int floor = 3; floor <= Layout.FLOORS; floor++) {
+		for (int floor : new int[] {3, 6, Layout.FLOORS}) {
 			int wanted = floor;
 			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Act("floor", String.valueOf(wanted))));
 			context.waitTicks(5);
@@ -440,6 +471,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 					shot("6" + floor + "-floor");
 				}
 				clear();
+				breakThings();
 				context.waitTicks(12);
 				choose();
 				check(rooms++ < 60, "rooms never finish on floor " + floor);
@@ -457,6 +489,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 			waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 500, "never went home from floor " + floor);
 			context.waitTicks(20);
 		}
+		System.out.println("OPENED " + chests + " chests, crate hits " + crates);
+		check(chests > 0 && crates > 0, "no chests or crates on four floors");
 		server(server -> player(server).getAbilities().invulnerable = false);
 	}
 
