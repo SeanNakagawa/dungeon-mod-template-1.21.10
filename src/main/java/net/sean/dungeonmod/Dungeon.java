@@ -457,7 +457,10 @@ public final class Dungeon {
 			if (owner != null && !drop.item.isRemoved()) {
 				ItemStack stack = drop.item.getItem().copy();
 				if (!owner.getInventory().add(stack)) {
-					owner.drop(stack, false);
+					// Full pockets: it's waiting where you appear in town.
+					ItemEntity waiting = new ItemEntity(owner.level(), Places.TOWN_SPAWN.x, Places.TOWN_SPAWN.y, Places.TOWN_SPAWN.z, stack);
+					waiting.setTarget(owner.getUUID());
+					owner.level().addFreshEntity(waiting);
 				}
 				drop.item.discard();
 			}
