@@ -49,13 +49,13 @@ public final class ModItems {
 	public static final Item LONGSWORD = weapon("iron_longsword", WeaponType.LONGSWORD, 62, StatBlock.of(Stat.BRUTE, 8));
 	public static final Item SHORTSWORD = weapon("duelist_shortsword", WeaponType.SHORTSWORD, 30, StatBlock.of(Stat.CRIT_CHANCE, 3));
 	public static final Item DAGGER = weapon("shadow_dagger", WeaponType.DAGGER, 17, StatBlock.of(Stat.CRIT_CHANCE, 5, Stat.MULTI_HIT, 5));
-	public static final Item HAMMER = weapon("stone_hammer", WeaponType.HAMMER, 90, StatBlock.of(Stat.DEFENSE, 6));
+	public static final Item HAMMER = weapon("stone_hammer", WeaponType.HAMMER, 82, StatBlock.of(Stat.DEFENSE, 6));
 	public static final Item SPEAR = weapon("guard_spear", WeaponType.SPEAR, 44, StatBlock.of(Stat.CRIT_DAMAGE, 10));
 	public static final Item CHAIN_WHIP = weapon("chain_whip", WeaponType.CHAIN, 48, StatBlock.of(Stat.ATTACK_POWER, 6));
 
-	public static final Item TRAINING_STAFF = weapon("training_staff", WeaponType.STAFF, 46, StatBlock.of(Stat.MANA, 20));
-	public static final Item WAND = weapon("apprentice_wand", WeaponType.WAND, 20, StatBlock.of(Stat.MANA_REGEN, 0.5));
-	public static final Item TOME = weapon("grave_tome", WeaponType.TOME, 95, StatBlock.of(Stat.ARCANA, 8));
+	public static final Item TRAINING_STAFF = weapon("training_staff", WeaponType.STAFF, 58, StatBlock.of(Stat.MANA, 20));
+	public static final Item WAND = weapon("apprentice_wand", WeaponType.WAND, 26, StatBlock.of(Stat.MANA_REGEN, 0.5));
+	public static final Item TOME = weapon("grave_tome", WeaponType.TOME, 120, StatBlock.of(Stat.ARCANA, 8));
 	public static final Item MENDING_ORB = orb("mending_orb", OrbKind.MENDING, 20, StatBlock.of(Stat.MENDING, 15));
 	public static final Item WARDING_ORB = orb("warding_orb", OrbKind.WARDING, 20, StatBlock.of(Stat.DEFENSE, 10));
 	public static final Item STINGING_ORB = orb("stinging_orb", OrbKind.STINGING, 20, StatBlock.of(Stat.ARCANA, 8));
@@ -67,7 +67,7 @@ public final class ModItems {
 	public static final Item CROSSBOW = weapon("heavy_crossbow", WeaponType.CROSSBOW, 70, StatBlock.of(Stat.PIERCE, 50));
 	public static final Item REPEATER = weapon("repeating_crossbow", WeaponType.REPEATER, 13, StatBlock.of(Stat.MULTISHOT, 10));
 	public static final Item PISTOL = weapon("flintlock_pistol", WeaponType.PISTOL, 15, StatBlock.of(Stat.MOVE_SPEED, 3));
-	public static final Item RIFLE = weapon("flintlock_rifle", WeaponType.RIFLE, 34, StatBlock.of(Stat.DEADEYE, 15));
+	public static final Item RIFLE = weapon("flintlock_rifle", WeaponType.RIFLE, 30, StatBlock.of(Stat.DEADEYE, 15));
 	public static final Item HANDCANNON = weapon("handcannon", WeaponType.HANDCANNON, 70, StatBlock.NONE);
 	public static final Item KNIFE = weapon("throwing_knife", WeaponType.KNIFE, 18, StatBlock.of(Stat.CRIT_CHANCE, 5));
 	public static final Item TOMAHAWK = weapon("tomahawk", WeaponType.TOMAHAWK, 40, StatBlock.of(Stat.CRIT_DAMAGE, 10));

@@ -13,14 +13,14 @@ public enum WeaponType {
 	SHORTSWORD("Shortsword", Hold.DUAL, Formulas.Kind.MELEE, 30, 7, 3.3, 130),
 	DAGGER("Dagger", Hold.DUAL, Formulas.Kind.MELEE, 17, 4, 2.7, 90),
 	AXE("Axe", Hold.DUAL, Formulas.Kind.MELEE, 35, 8, 3.4, 156),
-	HAMMER("Hammer", Hold.TWO_HANDED, Formulas.Kind.MELEE, 90, 19, 3.2, 360),
+	HAMMER("Hammer", Hold.TWO_HANDED, Formulas.Kind.MELEE, 82, 19, 3.2, 360),
 	SPEAR("Spear", Hold.TWO_HANDED, Formulas.Kind.MELEE, 44, 10, 6, 0),
 	CHAIN("Chain Whip", Hold.TWO_HANDED, Formulas.Kind.MELEE, 48, 14, 10, 0),
 
 	// Magic. reach is how far it flies.
-	STAFF("Staff", Hold.TWO_HANDED, Formulas.Kind.MAGIC, 46, 17, 32, 0),
-	WAND("Wand", Hold.ONE_HANDED, Formulas.Kind.MAGIC, 20, 6, 28, 0),
-	TOME("Tome", Hold.TWO_HANDED, Formulas.Kind.MAGIC, 95, 30, 20, 0),
+	STAFF("Staff", Hold.TWO_HANDED, Formulas.Kind.MAGIC, 58, 17, 32, 0),
+	WAND("Wand", Hold.ONE_HANDED, Formulas.Kind.MAGIC, 26, 6, 28, 0),
+	TOME("Tome", Hold.TWO_HANDED, Formulas.Kind.MAGIC, 120, 30, 20, 0),
 	ORB("Orb", Hold.OFF_HAND, Formulas.Kind.MAGIC, 20, 0, 14, 0),
 
 	// Marksman. swing is the reload, except for the longbow, where it's a full draw.
@@ -29,7 +29,7 @@ public enum WeaponType {
 	CROSSBOW("Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 70, 18, 60, 0),
 	REPEATER("Repeating Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 13, 3, 38, 0),
 	PISTOL("Flintlock Pistol", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 15, 3, 34, 0),
-	RIFLE("Flintlock Rifle", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 34, 6, 70, 0),
+	RIFLE("Flintlock Rifle", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 30, 6, 70, 0),
 	HANDCANNON("Handcannon", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 70, 16, 30, 0),
 	KNIFE("Throwing Knife", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 18, 4, 24, 0),
 	TOMAHAWK("Tomahawk", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 40, 9, 22, 0),

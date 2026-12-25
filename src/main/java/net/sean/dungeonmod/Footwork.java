@@ -44,6 +44,15 @@ public interface Footwork {
 	Footwork SURROUND = (foe, target) -> {
 		int many = Math.max(1, foe.squad.count(Archetype.Role.FRONT));
 		double turn = foe.squad.slot(foe, Archetype.Role.FRONT) * Math.PI * 2 / many + foe.squad.turn;
+		Vec3 out = foe.mob.position().subtract(target.position());
+		double now = Math.atan2(out.z, out.x), left = wrap(turn - now), away = Math.hypot(out.x, out.z);
+		if (away < 6 && Math.abs(left) > 0.8) { // around the outside first, not through the middle
+			double step = now + Math.signum(left) * 0.8;
+			Vec3 around = target.position().add(Math.cos(step) * 3, 0, Math.sin(step) * 3);
+			if (foe.canStand(around)) {
+				return around;
+			}
+		}
 		Vec3 spot = target.position().add(Math.cos(turn) * 1.4, 0, Math.sin(turn) * 1.4);
 		return foe.mob.position().distanceTo(spot) < 0.8 ? null : foe.canStand(spot) ? spot : target.position();
 	};
