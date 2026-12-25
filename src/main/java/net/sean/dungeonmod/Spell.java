@@ -45,12 +45,20 @@ public final class Spell {
 		return level.players().stream().filter(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(center) <= radius).toList();
 	}
 
-	/** Where the player is pointing on the ground, up to range blocks away. */
+	/** Where the player is pointing, up to range blocks away: under the enemy they're aiming at, or else on the ground. */
 	public static Vec3 aimedGround(Hero hero, double range) {
 		ServerPlayer player = hero.player;
 		Vec3 eye = player.getEyePosition(), end = eye.add(player.getLookAngle().scale(range));
 		Vec3 hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
-		hit = hit.subtract(player.getLookAngle().scale(0.3));
+		Vec3 wall = hit;
+		Mob aimed = player.level().getEntitiesOfClass(Mob.class, new AABB(eye, wall).inflate(1), mob -> isTarget(mob)
+				&& mob.getBoundingBox().inflate(0.4).clip(eye, wall).isPresent()).stream()
+				.min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(eye))).orElse(null);
+		if (aimed != null) {
+			hit = aimed.position().add(0, 0.5, 0);
+		} else {
+			hit = hit.subtract(player.getLookAngle().scale(0.3));
+		}
 		Vec3 below = player.level().clip(new ClipContext(hit, hit.add(0, -12, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getLocation();
 		return new Vec3(hit.x, below.y, hit.z);
 	}
