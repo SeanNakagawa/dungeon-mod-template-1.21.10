@@ -65,6 +65,11 @@ public final class Foe {
 	private final Set<Bolt> noticed = Collections.newSetFromMap(new WeakHashMap<>());
 	private int dodgeReady, reflectReady, curseReady;
 	private int empowered, guarded;
+	private float roomDamage = 1;
+	/** From its room: faster when hurt, and after anyone who's alone. */
+	boolean roomFrenzy, hunts;
+	/** A place it goes for instead of players, unless one gets close. */
+	Vec3 siege;
 
 	private Foe(Mob mob, Archetype type, int level, List<Modifier> modifiers, int floor, int home, boolean special) {
 		this.mob = mob;
@@ -86,9 +91,7 @@ public final class Foe {
 	 * their number. players makes it tougher for bigger parties.
 	 */
 	public static Foe give(Mob mob, Archetype type, int level, int floor, int home, List<Modifier> modifiers, float health) {
-		mob.removeAllGoals(goal -> true);
-		mob.getGoalSelector().removeAllGoals(goal -> true);
-		((TargetGoals) mob).dungeon$targets().removeAllGoals(goal -> true);
+		strip(mob);
 		Foe foe = new Foe(mob, type, level, modifiers, floor, home, false);
 		boolean elite = !modifiers.isEmpty();
 		float full = BASE_HEALTH * type.health * Formulas.mobHealth(level) * health * (elite ? 1.7F : 1);
@@ -104,6 +107,28 @@ public final class Foe {
 				.waitFor(() -> foe.awake && squad(foe).mayAttack(foe, now));
 		foe.name(mob.getType().getDescription().getString());
 		return foe;
+	}
+
+	/** Switches off everything the game would have it do. */
+	static void strip(Mob mob) {
+		mob.removeAllGoals(goal -> true);
+		mob.getGoalSelector().removeAllGoals(goal -> true);
+		((TargetGoals) mob).dungeon$targets().removeAllGoals(goal -> true);
+	}
+
+	/** Hits harder for a while. */
+	void empower(int ticks) {
+		empowered = Math.max(empowered, now + ticks);
+	}
+
+	/** What its room does to it, once, right after it's made. */
+	void change(float health, float damage, double speed) {
+		set(mob, Attributes.MAX_HEALTH, mob.getMaxHealth() * health);
+		mob.setHealth(mob.getMaxHealth());
+		roomDamage = damage;
+		if (speed != 1) {
+			set(mob, Attributes.MOVEMENT_SPEED, mob.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() * speed);
+		}
 	}
 
 	/** Only gives a boss a level, Defense and modifiers. Its brain and body are already set up. */
@@ -247,7 +272,7 @@ public final class Foe {
 			lastSeen = null;
 			return;
 		}
-		Vec3 next = type.feet.next(this, target);
+		Vec3 next = siege != null && target.distanceTo(mob) > 5 ? mob.position().distanceTo(siege) > 2.4 ? siege : null : type.feet.next(this, target);
 		if (next == null) {
 			going = null;
 			mob.getNavigation().stop();
@@ -286,7 +311,7 @@ public final class Foe {
 		for (Modifier modifier : modifiers) {
 			((ServerLevel) mob.level()).sendParticles(new DustParticleOptions(modifier.color, 1), mob.getX(), mob.getY(0.7), mob.getZ(), 3, mob.getBbWidth() / 2, 0.4, mob.getBbWidth() / 2, 0);
 		}
-		if (is(Modifier.FRENZIED)) {
+		if (is(Modifier.FRENZIED) || roomFrenzy) {
 			AttributeInstance speed = mob.getAttribute(Attributes.MOVEMENT_SPEED);
 			speed.addOrUpdateTransientModifier(new AttributeModifier(DungeonMod.id("frenzy"), frenzy(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 			brain.pause((int) (type.pause * (1 - frenzy())));
@@ -295,7 +320,7 @@ public final class Foe {
 	}
 
 	private double frenzy() {
-		return is(Modifier.FRENZIED) ? Modifier.FRENZY * (1 - mob.getHealth() / mob.getMaxHealth()) : 0;
+		return is(Modifier.FRENZIED) || roomFrenzy ? Modifier.FRENZY * (1 - mob.getHealth() / mob.getMaxHealth()) : 0;
 	}
 
 	/** It wants to go somewhere and isn't getting there. First it tries another way, and in the end it's put somewhere open. */
@@ -366,7 +391,7 @@ public final class Foe {
 		double score = 0.2 + eyes.close() * Math.max(0, 1 - far / 24);
 		score += eyes.weak() * (1 - player.getHealth() / player.getMaxHealth());
 		boolean alone = players.size() > 1 && players.stream().noneMatch(other -> other != player && other.distanceTo(player) < 8);
-		score += alone ? eyes.alone() : 0;
+		score += alone ? eyes.alone() + (hunts ? Config.get().roomModifiers.predatorAlone : 0) : 0;
 		score += loudest > 0 ? eyes.threat() * threat.getOrDefault(player.getUUID(), 0F) / loudest : 0;
 		score += Hero.of(player).isHelping() ? eyes.helper() : 0;
 		if (eyes.seen() > 0 && mob.hasLineOfSight(player)) {
@@ -475,7 +500,7 @@ public final class Foe {
 	/** How much harder this one hits right now. */
 	public static float dealing(Mob mob) {
 		Foe foe = ALL.get(mob);
-		return foe != null && now < foe.empowered ? Modifier.EMPOWER : 1;
+		return foe == null ? 1 : (now < foe.empowered ? Modifier.EMPOWER : 1) * foe.roomDamage;
 	}
 
 	/** One of its attacks reached a player. */

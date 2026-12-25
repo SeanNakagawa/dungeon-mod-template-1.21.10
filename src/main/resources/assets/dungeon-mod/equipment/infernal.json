@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon-mod:infernal"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon-mod:infernal"
+      }
+    ]
+  }
+}

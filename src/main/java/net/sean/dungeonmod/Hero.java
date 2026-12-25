@@ -97,7 +97,16 @@ public class Hero {
 	private final List<Repeat> repeats = new ArrayList<>();
 
 	List<Integer> sentStatus = List.of(), sentChart = List.of();
-	String sentSheet = "", sentProgress = "", sentOffer = "";
+	String sentSheet = "", sentProgress = "", sentOffer = "", sentBoard = "", sentRoom = "", sentRun = "", sentBuffs = "";
+
+	/** What's switched on by gear, sets, upgrades and this run, each one once. */
+	private Map<String, Perk> perks = Map.of();
+	private final Map<String, Integer> resting = new HashMap<>(), counting = new HashMap<>();
+	private Vec3 stood0 = Vec3.ZERO;
+	private int movedAt;
+	/** Spells and abilities to pick a target for, see Aim. */
+	Ability aiming;
+	int aimingUntil;
 
 	private Hero(ServerPlayer player) {
 		this.player = player;
@@ -119,6 +128,9 @@ public class Hero {
 	}
 
 	public static void forget(ServerPlayer player) {
+		if (HEROES.containsKey(player.getUUID())) {
+			Evolution.settle(HEROES.get(player.getUUID()));
+		}
 		Equipment.save(player);
 		Downed.stand(player);
 		HEROES.remove(player.getUUID());
@@ -267,6 +279,69 @@ public class Hero {
 		}
 	}
 
+	/** Loadouts are for town. what is the upgrade, and after a colon the one that makes room for it. */
+	public void equipUpgrade(String what) {
+		String[] parts = what.split(":");
+		if (!Dungeon.isFighting(player) && Upgrade.equip(progress, unlocked(player), parts[0], parts.length > 1 ? parts[1] : "")) {
+			save();
+			sound(SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.8F, 1.3F);
+		}
+	}
+
+	public void unequipUpgrade(String what) {
+		if (!Dungeon.isFighting(player) && progress.track().equipped.remove(what)) {
+			save();
+		}
+	}
+
+	/** Puts a run reward in their pool, or takes it out. */
+	public void togglePool(String what) {
+		if (!Dungeon.isFighting(player) && Boon.toggle(progress, unlocked(player), what)) {
+			save();
+		}
+	}
+
+	/** Locked items can't be salvaged, and sorting leaves them where they are. what is the inventory slot. */
+	public void lock(String what) {
+		ItemStack stack = Smith.stack(player, what);
+		if (Gear.isGear(stack)) {
+			if (Gear.isLocked(stack)) {
+				stack.remove(Gear.LOCKED);
+			} else {
+				stack.set(Gear.LOCKED, 1);
+			}
+		}
+	}
+
+	/** Sorts the backpack, not the hotbar: gear first, best first by what they asked for, then everything else. */
+	public void sort(String by) {
+		java.util.Comparator<ItemStack> order = switch (by) {
+			case "rarity" -> java.util.Comparator.comparingInt(stack -> -Gear.rarity(stack).ordinal());
+			case "level" -> java.util.Comparator.comparingInt(stack -> -Gear.itemLevel(stack));
+			case "power" -> java.util.Comparator.comparingDouble(stack -> -Gear.score(stack, heroClass()));
+			case "newest" -> java.util.Comparator.comparingInt(stack -> -stack.getOrDefault(Gear.FOUND, 0));
+			default -> null;
+		};
+		if (order == null) {
+			return;
+		}
+		List<Integer> slots = new ArrayList<>();
+		List<ItemStack> stacks = new ArrayList<>();
+		for (int i = 9; i < 36; i++) {
+			ItemStack stack = player.getInventory().getItem(i);
+			if (!Gear.isLocked(stack)) {
+				slots.add(i);
+				if (!stack.isEmpty()) {
+					stacks.add(stack);
+				}
+			}
+		}
+		stacks.sort(java.util.Comparator.<ItemStack>comparingInt(stack -> Gear.isGear(stack) ? 0 : 1).thenComparing((a, b) -> Gear.isGear(a) && Gear.isGear(b) ? order.compare(a, b) : 0));
+		for (int i = 0; i < slots.size(); i++) {
+			player.getInventory().setItem(slots.get(i), i < stacks.size() ? stacks.get(i) : ItemStack.EMPTY);
+		}
+	}
+
 	/** Free for now, but not in the middle of a run. */
 	public void resetSkills() {
 		if (!Dungeon.isFighting(player)) {
@@ -297,14 +372,47 @@ public class Hero {
 		parts.put("Base", base);
 		parts.put(hero.label, hero.base.plus(hero.perLevel.times(level() - 1)));
 		parts.put("Gear", Gear.worn(player, hero));
+		StatBlock sets = StatBlock.NONE;
+		List<GearSet.Tier> tiers = GearSet.active(player);
+		for (GearSet.Tier tier : tiers) {
+			sets = sets.plus(tier.stats());
+		}
+		parts.put("Sets", sets);
 		parts.put("Skills", SkillTree.stats(hero, progress.track()));
-		parts.put("Upgrades", progress.upgradeStats());
+		StatBlock owned = progress.upgradeStats();
+		List<Upgrade> equipped = Upgrade.equipped(progress, unlocked(player));
+		for (Upgrade upgrade : equipped) {
+			owned = owned.plus(upgrade.stats());
+		}
+		parts.put("Upgrades", owned);
+		// Collect every perk once, whatever it comes from.
+		Map<String, Perk> on = new LinkedHashMap<>();
+		Gear.active(player).forEach(stack -> Gear.perks(stack).forEach(id -> on.put(id, Perks.get(id))));
+		tiers.forEach(tier -> on.put(String.valueOf(tier.perk()), Perks.get(tier.perk())));
+		equipped.forEach(upgrade -> on.put(String.valueOf(upgrade.perk()), Perks.get(upgrade.perk())));
+		boons.forEach(boon -> on.put(String.valueOf(boon.perk()), Perks.get(boon.perk())));
+		on.values().removeIf(java.util.Objects::isNull);
+		perks = on;
 		StatBlock run = StatBlock.NONE;
 		for (Boon boon : boons) {
 			run = run.plus(boon.stats());
 		}
 		parts.put("This dungeon", run);
-		StatBlock now = StatBlock.NONE;
+		StatBlock given = StatBlock.NONE;
+		if (Run.now() != null && Dungeon.isFighting(player)) {
+			for (Sacrifice sacrifice : Run.now().sacrifices()) {
+				given = given.plus(sacrifice.stats());
+			}
+			given = given.plus(RoomModifier.stats(player));
+		}
+		parts.put("Altars and rooms", given);
+		StatBlock moment = StatBlock.NONE;
+		for (Perk perk : on.values()) {
+			if (perk.live != null) {
+				moment = moment.plus(perk.live.apply(this));
+			}
+		}
+		StatBlock now = moment;
 		for (Buff buff : buffs.values()) {
 			now = now.plus(buff.stats);
 		}
@@ -312,6 +420,11 @@ public class Hero {
 		StatBlock total = StatBlock.NONE;
 		for (StatBlock part : parts.values()) {
 			total = total.plus(part);
+		}
+		if (Run.made("soul_contract") && Dungeon.isFighting(player)) { // a part of what they have, so it's worked out last
+			StatBlock price = StatBlock.of(Stat.MAX_HEALTH, total.get(Stat.MAX_HEALTH) * Config.get().altars.health / 100);
+			parts.put("Soul Contract", price);
+			total = total.plus(price);
 		}
 		sources = parts;
 		stats = Formulas.effective(total, hero.roles);
@@ -384,6 +497,7 @@ public class Hero {
 		repeats.clear();
 		later.clear();
 		buffs.clear();
+		aiming = null;
 		landed = null;
 		leapStart = drawStart = -1;
 		rendUntil = 0;
@@ -397,6 +511,9 @@ public class Hero {
 	/** Before and after every run. */
 	public void startFresh() {
 		stood = false;
+		aiming = null;
+		resting.clear();
+		counting.clear();
 		rendUntil = 0;
 		drawStart = -1;
 		orbs.callBack();
@@ -449,9 +566,16 @@ public class Hero {
 			bankRiches();
 		}
 		if (now - lastHurt > 100 && now % 40 == 0 && !Downed.is(player)) {
-			player.heal(player.getMaxHealth() * 0.03F);
+			player.heal(player.getMaxHealth() * 0.03F * (Status.has(player, Status.CURSED) ? 0.5F : 1));
 		}
-		mana = Math.min(stats.get(Stat.MANA), mana + stats.get(Stat.MANA_REGEN) / 20);
+		mana = Math.min(stats.get(Stat.MANA), mana + Math.max(0, stats.get(Stat.MANA_REGEN)) / 20 * RoomModifier.regen(player));
+		if (player.position().distanceToSqr(stood0) > 0.0025) {
+			movedAt = now;
+			stood0 = player.position();
+		}
+		if (aiming != null && (now > aimingUntil || Downed.is(player) || Status.isHelpless(player))) {
+			aiming = null;
+		}
 		chargeUltimate(ULTIMATE_PER_TICK);
 		if (now >= shieldUntil) {
 			shield = 0;
@@ -479,6 +603,7 @@ public class Hero {
 			action.run();
 		}
 		if (!ItemStack.isSameItem(holding, player.getMainHandItem())) { // put it away halfway through
+			Evolution.settle(this);
 			holding = player.getMainHandItem().copy();
 			drawStart = -1;
 			combo = 0;
@@ -521,6 +646,10 @@ public class Hero {
 		}
 		switch (slot) {
 			case PRIMARY -> {
+				if (aiming != null) {
+					confirm();
+					return;
+				}
 				if (now >= nextPrimary && now >= busyUntil) {
 					if (now > comboEnds) {
 						combo = 0;
@@ -543,9 +672,24 @@ public class Hero {
 					}
 					nextPrimary = now + Arsenal.primary(this, weapon, combo++);
 					comboEnds = nextPrimary + 14;
+					if (weapon.kind() == Formulas.Kind.MAGIC) {
+						casted(null);
+					}
 				}
 			}
-			case SECONDARY, ABILITY_1, ABILITY_2, ULTIMATE -> cast(equipped(slot));
+			case SECONDARY, ABILITY_1, ABILITY_2, ULTIMATE -> {
+				if (aiming != null) {
+					boolean same = aiming == equipped(slot);
+					aiming = null; // right click, or the same button again, calls it off
+					if (same || slot == Slot.SECONDARY) {
+						return;
+					}
+				}
+				if (slot == Slot.ULTIMATE && Combos.press(this)) {
+					return;
+				}
+				cast(equipped(slot));
+			}
 			case EXTRA -> {
 				if (equipped(slot) != null) {
 					cast(equipped(slot));
@@ -583,32 +727,76 @@ public class Hero {
 		nextPrimary = now;
 	}
 
+	/** Whether it could be used right now. */
+	private boolean canCast(Ability ability) {
+		return now >= busyUntil && (ability.ultimate() ? ultimate >= 100 : cooldownLeft(ability) <= 0
+				&& (mana >= Formulas.cost(ability.mana(), stats) || Gear.has(player, Trait.BLOOD_PACT)));
+	}
+
 	private void cast(Ability ability) {
-		if (now < busyUntil) {
+		if (ability.aim() != null) { // first they pick someone, see confirm
+			if (canCast(ability)) {
+				aiming = ability;
+				aimingUntil = now + Aim.TICKS;
+				sound(SoundEvents.SPYGLASS_USE, 0.8F, 1.4F);
+			}
 			return;
 		}
+		if (pay(ability)) {
+			ability.cast().accept(this);
+			casted(ability);
+		}
+	}
+
+	/** Left click while picking someone. The server looks for itself who that is. */
+	private void confirm() {
+		Ability ability = aiming;
+		net.minecraft.world.entity.LivingEntity target = Aim.find(player, ability.aim(), ability.range());
+		if (target == null) {
+			sound(SoundEvents.DISPENSER_FAIL, 0.6F, 1.4F);
+			return;
+		}
+		aiming = null;
+		if (pay(ability)) {
+			ability.on().accept(this, target);
+			casted(ability);
+		}
+		nextPrimary = Math.max(nextPrimary, now + 8);
+	}
+
+	/** Uses up a full ultimate for a combo. */
+	void spendUltimate() {
+		ultimate = 0;
+	}
+
+	/** Takes what it costs. Returns false and takes nothing if they can't use it now. */
+	private boolean pay(Ability ability) {
+		if (now < busyUntil) {
+			return false;
+		}
+		int price = Formulas.cost(ability.mana(), stats);
 		if (ability.ultimate()) {
 			if (ultimate < 100) {
-				return;
+				return false;
 			}
 			ultimate = 0;
 		} else {
 			if (cooldownLeft(ability) > 0) {
-				return;
+				return false;
 			}
-			if (mana >= ability.mana()) {
-				mana -= ability.mana();
+			if (mana >= price) {
+				mana -= price;
 			} else if (Gear.has(player, Trait.BLOOD_PACT)) {
-				player.setHealth(Math.max(1, player.getHealth() - ability.mana() * 0.1F / Formulas.SHOWN));
+				player.setHealth(Math.max(1, player.getHealth() - price * 0.1F / Formulas.SHOWN));
 				world().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xB3122A, 1.2F), player.getX(), player.getY() + 1, player.getZ(), 12, 0.3, 0.5, 0.3, 0);
 				sound(SoundEvents.WARDEN_HEARTBEAT, 1, 1.4F);
 			} else {
-				return;
+				return false;
 			}
 			int wait = Formulas.cooldown(ability.cooldown(), stats);
 			cooldowns.put(ability.id(), new Cooldown(now + wait, wait));
 		}
-		ability.cast().accept(this);
+		return true;
 	}
 
 	public int cooldownLeft(Ability ability) {
@@ -635,6 +823,12 @@ public class Hero {
 			return false;
 		}
 		lastHurt = now;
+		float before = player.getHealth();
+		later.add(new Later(now + 1, () -> {
+			if (player.getHealth() < before) {
+				hurt(before - player.getHealth());
+			}
+		}));
 		return true;
 	}
 
@@ -658,7 +852,7 @@ public class Hero {
 		safeFor(30);
 		repeat(100, tick -> {
 			if (tick % 10 == 0) {
-				player.heal(player.getMaxHealth() * 0.02F);
+				receive(player.getMaxHealth() * 0.02F, this);
 			}
 		});
 		sound(SoundEvents.TOTEM_USE, 0.8F, 1.2F);
@@ -766,14 +960,191 @@ public class Hero {
 		shieldUntil = now + ticks;
 	}
 
+	/** Shields a teammate, or themself. */
+	public void ward(ServerPlayer target, float amount, int ticks) {
+		Hero.of(target).shield(amount * (1 + stats.get(Stat.MENDING) / 100), ticks);
+		if (target != player) {
+			helpedAt = now;
+			helped(target, amount);
+		}
+	}
+
 	/** Heals someone, in shown health. Mending makes it bigger. */
 	public void mend(ServerPlayer target, float amount) {
 		float healed = amount * (1 + stats.get(Stat.MENDING) / 100);
-		target.heal(healed / Formulas.SHOWN);
+		healed = Hero.of(target).receive(healed / Formulas.SHOWN, this) * Formulas.SHOWN;
+		helped(target, healed);
 		if (target != player) {
 			helpedAt = now;
 		}
 		Net.number(world(), target, Math.round(healed), Combat.HEAL, 0x7BE07A, Combat.NO_ICON);
+	}
+
+	/**
+	 * Every heal ends up here, in game health. What they take from it depends on their own Healing Received and on curses.
+	 * from is who gets the credit. Returns what it would heal with room for it.
+	 */
+	public float receive(float amount, Hero from) {
+		if (Downed.is(player) || !player.isAlive() || amount <= 0) {
+			return 0;
+		}
+		amount *= Math.max(0, 1 + stats.get(Stat.HEALING) / 100) * (Status.has(player, Status.CURSED) ? 0.5F : 1);
+		float missing = player.getMaxHealth() - player.getHealth();
+		player.heal(amount);
+		Run.healed(from, player, Math.min(amount, missing) * Formulas.SHOWN);
+		return amount;
+	}
+
+	/** Heals a part of their own health and shows it. */
+	void restore(float part) {
+		float healed = receive(player.getMaxHealth() * part, this) * Formulas.SHOWN;
+		if (healed >= 1) {
+			Net.number(world(), player, Math.round(healed), Combat.HEAL, 0x7BE07A, Combat.NO_ICON);
+		}
+	}
+
+	// ---- Perks. See Perk for what sets them off. ----
+
+	public boolean hasPerk(String id) {
+		return perks.containsKey(id);
+	}
+
+	public java.util.Collection<Perk> perks() {
+		return perks.values();
+	}
+
+	private boolean rested(Perk perk) {
+		return resting.getOrDefault(perk.id, 0) <= now;
+	}
+
+	private void rest(Perk perk) {
+		if (perk.rest > 0) {
+			resting.put(perk.id, now + perk.rest);
+		}
+	}
+
+	/** Percent of extra damage for this hit from everything with a condition, up to the cap. */
+	float more(net.minecraft.world.entity.Mob mob, Hit hit) {
+		double more = 0;
+		for (Perk perk : perks.values()) {
+			if (perk.more != null) {
+				more += perk.more.percent(this, mob, hit);
+			}
+		}
+		return (float) Math.min(Config.get().upgrades.conditionalDamageCap, more);
+	}
+
+	/** How much longer their statuses last: 1.5 is half again as long. */
+	float lasting(Status status) {
+		float longer = 1;
+		for (Perk perk : perks.values()) {
+			longer += perk.lasting.getOrDefault(status, 0F);
+		}
+		return Math.min(2, longer);
+	}
+
+	/** How many enemies lightning jumps to after the first. */
+	public int jumps(int plain) {
+		return plain + perks.values().stream().mapToInt(perk -> perk.jumps).sum();
+	}
+
+	void struck(Perk.Struck struck) {
+		for (Perk perk : List.copyOf(perks.values())) {
+			if (perk.onHit != null && rested(perk) && perk.hitWhen.test(struck)) {
+				rest(perk);
+				perk.onHit.accept(struck);
+			}
+		}
+	}
+
+	/** They finished off a mob. hit is null when a burn or something like it did. */
+	void slew(net.minecraft.world.entity.Mob mob, Hit hit) {
+		Run.killed(this, mob);
+		if (Dungeon.counts(mob)) {
+			Evolution.add(this, "kills");
+		}
+		RoomModifier.slain(this, mob);
+		if (hit != null && hit.proc) {
+			return; // what a perk kills doesn't set off more perks
+		}
+		Perk.Slain slain = new Perk.Slain(this, mob, hit);
+		for (Perk perk : List.copyOf(perks.values())) {
+			if (perk.onKill != null && rested(perk) && perk.killWhen.test(slain)) {
+				rest(perk);
+				perk.onKill.accept(slain);
+			}
+		}
+	}
+
+	/** A spell or ability went off. ability is null for a magic weapon's main attack. */
+	void casted(Ability ability) {
+		for (Perk perk : List.copyOf(perks.values())) {
+			if (perk.onCast != null && rested(perk) && perk.castWhen.test(this, ability)) {
+				rest(perk);
+				perk.onCast.accept(this, ability);
+			}
+		}
+	}
+
+	private void helped(ServerPlayer target, float amount) {
+		Perk.Helped helped = new Perk.Helped(this, target, amount);
+		for (Perk perk : List.copyOf(perks.values())) {
+			if (perk.onHelp != null && rested(perk) && perk.helpWhen.test(helped)) {
+				rest(perk);
+				perk.onHelp.accept(helped);
+			}
+		}
+	}
+
+	/** After they really lost health, in game health. */
+	void hurt(float amount) {
+		if (Downed.is(player) || !player.isAlive()) {
+			return;
+		}
+		for (Perk perk : List.copyOf(perks.values())) {
+			if (perk.onHurt != null && rested(perk) && perk.hurtWhen.test(this)) {
+				rest(perk);
+				perk.onHurt.accept(this, amount * Formulas.SHOWN);
+			}
+		}
+	}
+
+	/** True every time this has been asked so many times. */
+	boolean count(String what, int every) {
+		int next = counting.merge(what, 1, Integer::sum);
+		if (next >= every) {
+			counting.remove(what);
+			return true;
+		}
+		return false;
+	}
+
+	/** A buff that builds up with every call, up to most of them. */
+	void stack(String id, int most, StatBlock each, int ticks) {
+		int many = buffs.containsKey(id) ? Math.min(most, counting.getOrDefault(id, 0) + 1) : 1;
+		counting.put(id, many);
+		buffs.put(id, new Buff(each.times(many), now + ticks));
+	}
+
+	/** Ticks since they last moved. */
+	public int still() {
+		return now - movedAt;
+	}
+
+	/** Takes this many ticks off every cooldown. */
+	void hasten(int ticks) {
+		cooldowns.replaceAll((id, cooldown) -> new Cooldown(cooldown.ready - ticks, cooldown.full));
+	}
+
+	void refund(Ability ability) {
+		cooldowns.remove(ability.id());
+	}
+
+	/** What's helping them right now, as id and ticks left. */
+	Map<String, Integer> buffsLeft() {
+		Map<String, Integer> left = new LinkedHashMap<>();
+		buffs.forEach((id, buff) -> left.put(id, buff.until - now));
+		return left;
 	}
 
 	/** Whether they've been keeping others alive lately. Smart enemies notice. */

@@ -51,6 +51,7 @@ public final class Downed {
 
 	static void fall(ServerPlayer player) {
 		ALL.put(player.getUUID(), new State());
+		Run.fell(player);
 		player.setAttached(DOWN, true);
 		player.setHealth(player.getMaxHealth() * 0.3F);
 		Hero hero = Hero.of(player);
@@ -104,6 +105,7 @@ public final class Downed {
 					Hero.of(player).sound(SoundEvents.NOTE_BLOCK_HARP.value(), 0.5F, 0.7F + state.progress / (float) REVIVE_TICKS);
 				}
 				if (state.progress >= REVIVE_TICKS) {
+					Run.revived(state.helper);
 					stand(player);
 					player.setHealth(player.getMaxHealth() * 0.4F);
 					Hero.of(player).safeFor(40);

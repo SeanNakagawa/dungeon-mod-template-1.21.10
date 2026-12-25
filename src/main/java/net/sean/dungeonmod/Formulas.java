@@ -16,19 +16,6 @@ public final class Formulas {
 
 	public enum Kind { MELEE, PROJECTILE, MAGIC }
 
-	/** A type of magic. Its own stat, if it has one, adds to Arcana. */
-	public enum School {
-		ARCANE(null, 0x9B7BFF), BLOOD(Stat.BLOOD_ARCANA, 0xD0213A);
-
-		public final Stat stat;
-		public final int color;
-
-		School(Stat stat, int color) {
-			this.stat = stat;
-			this.color = color;
-		}
-	}
-
 	private Formulas() {
 	}
 
@@ -56,7 +43,7 @@ public final class Formulas {
 			case MELEE -> (1 + stats.get(Stat.ATTACK_POWER) / 100) * (1 + stats.get(Stat.BLOODLUST) / 100 * (1 - clamp(health)));
 			case PROJECTILE -> (1 + stats.get(Stat.DEADEYE) / 100)
 					* (1 + stats.get(Stat.LONGSHOT) / 100 * clamp((float) (distance - NO_LONGSHOT) / (FULL_LONGSHOT - NO_LONGSHOT)));
-			case MAGIC -> 1 + (stats.get(Stat.ARCANA) + (school == null || school.stat == null ? 0 : stats.get(school.stat))) / 100;
+			case MAGIC -> 1 + (stats.get(Stat.ARCANA) + (school == null || school.stat == null ? 0 : stats.get(school.stat))) / 100; // only its own school
 		};
 	}
 
@@ -120,6 +107,11 @@ public final class Formulas {
 	/** Multiplies the odds of the good stuff. 100 Luck doubles them. */
 	public static float luck(StatBlock stats) {
 		return 1 + Math.max(0, stats.get(Stat.LUCK)) / 100;
+	}
+
+	/** What an ability costs with Mana Efficiency. */
+	public static int cost(int mana, StatBlock stats) {
+		return Math.max(0, Math.round(mana * (1 - stats.get(Stat.THRIFT) / 100)));
 	}
 
 	/** XP to get from this level to the next. */

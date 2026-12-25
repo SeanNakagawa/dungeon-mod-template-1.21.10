@@ -27,6 +27,8 @@ public final class Hud {
 	};
 
 	private static final int CELL = 13; // one dungeon cell on the map, in pixels
+	/** Where the free space starts under what's at the top, and under the map. */
+	static int below = 6, mapBottom = 4;
 
 	private Hud() {
 	}
@@ -54,6 +56,15 @@ public final class Hud {
 		}
 		HudElementRegistry.addLast(DungeonMod.id("cutscene"), (graphics, delta) -> CutscenePlayer.draw(graphics, Minecraft.getInstance().font, delta.getGameTimeDeltaPartialTick(true)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, DungeonMod.id("bars"), Hud::draw);
+		// Ours says a lot more than the game's own list of names.
+		HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, vanilla -> (graphics, delta) -> {
+			Minecraft client = Minecraft.getInstance();
+			if (ClientState.get(Field.PHASE) == 0 || ClientState.board.isEmpty()) {
+				vanilla.extractRenderState(graphics, delta);
+			} else if (client.options.keyPlayerList.isDown() && !CutscenePlayer.isPlaying()) {
+				Overlay.board(graphics, client.font);
+			}
+		});
 	}
 
 	private static void draw(GuiGraphicsExtractor graphics, DeltaTracker delta) {
@@ -64,6 +75,9 @@ public final class Hud {
 		}
 		int middle = graphics.guiWidth() / 2, bottom = graphics.guiHeight();
 		status(graphics, client.font, middle);
+		if (ClientState.get(Field.PHASE) > 0) {
+			Overlay.draw(graphics, client.font, delta.getGameTimeDeltaPartialTick(true));
+		}
 		Popups.draw(graphics, client.font);
 		downed(graphics, client.font, middle);
 		if (player.isSpectator() || player.isCreative() && !DungeonModClient.fighting()) {
@@ -239,23 +253,30 @@ public final class Hud {
 			top = "Dungeon in progress";
 			under = "You can join the next run";
 		} else if (phase == 4) {
-			top = "Grab your loot";
-			under = "Back to town in " + seconds;
+			top = "Dungeon cleared";
+			under = "Step into the exit when you're done, " + Ui.clock(seconds) + " left. " + key + " for the results";
 		} else {
 			int won = ClientState.get(Field.CLEARED), needed = ClientState.get(Field.NEEDED), boss = ClientState.get(Field.BOSS);
-			top = "Floor " + ClientState.get(Field.FLOOR);
+			int left = ClientState.get(Field.LEFT);
+			// The clock turns into a countdown once it matters.
+			top = "Floor " + ClientState.get(Field.FLOOR) + "   " + (left < 300 ? Ui.clock(left) + " left" : Ui.clock(ClientState.get(Field.TIME)));
 			int alive = ClientState.get(Field.ALIVE), inside = ClientState.get(Field.IN_PORTAL);
 			under = !ClientState.offer.isEmpty() ? "Press " + key + " to choose your upgrade" : boss == 2 ? "Beat the boss" : inside > 0 && inside < alive ? inside + " of " + alive + " in the portal" : won < needed ? "Clear " + (needed - won) + " more " + (needed - won == 1 ? "room" : "rooms") + " to open the boss door"
 					: boss == 0 ? "Find the boss door" : alive > 1 ? "Everyone into the portal" : "Step into the portal";
 		}
 		boolean quiet = phase == 3 && ClientState.get(Field.BOSS) == 2 && ClientState.offer.isEmpty(); // the boss bar says enough
+		int y = Overlay.boss(graphics, font, middle);
+		if (phase == 3 && ClientState.get(Field.MINI) > 0) {
+			y = Math.max(y, 24); // under the miniboss's bar
+		}
 		if (!quiet) {
-			int y = phase == 3 && (ClientState.get(Field.BOSS) == 2 || ClientState.get(Field.MINI) > 0) ? 24 : 6; // under the boss bar
 			int width = Math.max(font.width(top), font.width(under)) + 12;
 			graphics.fill(middle - width / 2, y, middle + width / 2, y + (under.isEmpty() ? 14 : 25), 0xB0120B19);
 			graphics.text(font, top, middle - font.width(top) / 2, y + 3, INK, true);
 			graphics.text(font, under, middle - font.width(under) / 2, y + 14, DIM, true);
+			y += under.isEmpty() ? 17 : 28;
 		}
+		below = Overlay.room(graphics, font, middle, y);
 		String coins = String.format(java.util.Locale.ROOT, "%,d", ClientState.get(Field.COINS));
 		int right = graphics.guiWidth() - 6;
 		graphics.text(font, coins, right - font.width(coins), 8, 0xFFFFD35C, true);
@@ -267,6 +288,10 @@ public final class Hud {
 			purse = 56;
 		}
 		int points = ClientState.get(Field.POINTS);
+		if (phase < 3) {
+			String character = DungeonModClient.CHARACTER.getTranslatedKeyMessage().getString() + ": Character";
+			graphics.text(font, character, right - font.width(character), purse + (points > 0 ? 11 : 0), DIM, true);
+		}
 		if (points > 0 && phase < 3) {
 			String spend = DungeonModClient.SKILLS.getTranslatedKeyMessage().getString() + ": " + points + (points == 1 ? " skill point" : " skill points");
 			graphics.text(font, spend, right - font.width(spend), purse, INK, true);
@@ -277,10 +302,12 @@ public final class Hud {
 	/** Rooms you've found, top left. Grey ones are still waiting, bright ones are cleared, and a red bar is a shut door. */
 	private static void map(GuiGraphicsExtractor graphics, Font font) {
 		java.util.List<Integer> chart = ClientState.chart;
+		mapBottom = 4;
 		if (chart.size() < 2) {
 			return;
 		}
 		int wide = chart.get(0), deep = chart.get(1), left = 8, top = 8;
+		mapBottom = top + deep * CELL + 4;
 		graphics.fill(left - 4, top - 4, left + wide * CELL + 4, top + deep * CELL + 4, 0xB0120B19);
 		for (int z = 0; z < deep; z++) {
 			for (int x = 0; x < wide; x++) {

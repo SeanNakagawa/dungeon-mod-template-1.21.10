@@ -16,7 +16,7 @@ public final class Combat {
 	/** How a damage number looks. */
 	public static final int NORMAL = 0, CRIT = 1, OVER_TIME = 2, IMMUNE = 3, HEAL = 4;
 	/** The little picture beside it, by what did the damage. */
-	public static final int NO_ICON = 0, BLOOD_ICON = 1, FIRE_ICON = 2, FROST_ICON = 3, SHIELD_ICON = 4;
+	public static final int NO_ICON = 0, BLOOD_ICON = 1, FIRE_ICON = 2, FROST_ICON = 3, SHIELD_ICON = 4, LEAF_ICON = 5, ZAP_ICON = 6, DARK_ICON = 7;
 
 	private static final float ULTIMATE_PER_DAMAGE = 0.04F; // percent
 
@@ -35,7 +35,8 @@ public final class Combat {
 			return false;
 		}
 		Gear.Weapon weapon = hit.weapon == null ? Gear.held(player) : hit.weapon;
-		StatBlock stats = hero.stats();
+		// Everything that adds damage is one sum, so nothing multiplies out of hand.
+		StatBlock stats = hero.stats().plus(StatBlock.of(Stat.DAMAGE, hero.more(mob, hit) + (hit.isAbility() ? hero.stats().get(Stat.ABILITY_DAMAGE) : 0)));
 		float damage = Formulas.damage(hit.kind, hit.school, hit.weapon == null ? weapon.power() : weapon.damage(), hit.strength, weapon.fits(hero.heroClass()), stats,
 				player.getHealth() / player.getMaxHealth(), hit.distance) * Status.taken(mob) * Status.dealt(player);
 		damage *= 0.95F + player.getRandom().nextFloat() * 0.1F;
@@ -44,16 +45,18 @@ public final class Combat {
 			damage = Formulas.crit(damage, stats);
 		}
 		damage = Foe.soften(mob, damage);
+		float left = mob.getHealth() * Formulas.SHOWN;
 		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
 		net.minecraft.world.phys.Vec3 moving = mob.getDeltaMovement();
 		if (!mob.hurtServer(level, level.damageSources().playerAttack(player), damage / Formulas.SHOWN)) {
 			return false;
 		}
 		boolean cold = hit.status == Status.CHILL || hit.status == Status.FREEZE, hot = hit.status == Status.BURN;
-		boolean magic = hit.kind == Formulas.Kind.MAGIC, blood = magic && hit.school == Formulas.School.BLOOD;
+		boolean magic = hit.kind == Formulas.Kind.MAGIC, blood = magic && hit.school == School.BLOOD;
+		int icon = !magic ? NO_ICON : cold ? FROST_ICON : hot ? FIRE_ICON : schoolIcon(hit.school);
 		Net.number(level, mob, Math.max(1, Math.round(damage)), crit ? CRIT : NORMAL,
 				crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
-				blood ? BLOOD_ICON : magic && cold ? FROST_ICON : magic && hot ? FIRE_ICON : NO_ICON);
+				blood ? BLOOD_ICON : icon);
 		Foe.hurtBy(mob, hero, damage);
 		// Only our own push counts, not the knockback the game adds to every hit. Fast weapons would throw enemies out of reach.
 		double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
@@ -61,17 +64,28 @@ public final class Combat {
 		mob.needsSync = true;
 		if (hit.status != null) {
 			// Burns and bleeds do a fifth of the hit's normal damage each pulse.
-			boolean ticks = hit.status == Status.BURN || hit.status == Status.BLEED;
-			Status.put(mob, hit.status, hit.statusTicks, hit.stacks, ticks ? damage / Math.max(0.5F, hit.strength) / 5 : 0, hero);
+			boolean ticks = hit.status == Status.BURN || hit.status == Status.BLEED || hit.status == Status.POISON;
+			Status.put(mob, hit.status, Math.round(hit.statusTicks * hero.lasting(hit.status)), hit.stacks, ticks ? damage / Math.max(0.5F, hit.strength) / 5 : 0, hero);
+		}
+		if (magic && !hit.proc) {
+			Reactions.check(hero, mob, hit, damage);
+		}
+		Run.dealt(hero, mob, Math.min(damage, left));
+		Evolution.hit(hero, mob, hit, Math.min(damage, left), crit);
+		if (!hit.proc) {
+			hero.struck(new Perk.Struck(hero, mob, hit, damage, crit));
+		}
+		if (mob.isDeadOrDying()) {
+			hero.slew(mob, hit);
 		}
 		hero.gainMana(hit.mana);
-		if (hit.kind == Formulas.Kind.MELEE && !hit.echo && player.getRandom().nextFloat() * 100 < stats.get(Stat.MULTI_HIT)) {
+		if (hit.kind == Formulas.Kind.MELEE && !hit.echo && !hit.proc && player.getRandom().nextFloat() * 100 < stats.get(Stat.MULTI_HIT)) {
 			Hit second = hit.again();
 			hero.after(3, () -> hit(hero, mob, second));
 		}
 		hero.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
 		if (hit.kind != Formulas.Kind.MAGIC && stats.get(Stat.LIFESTEAL) > 0) {
-			player.heal(damage / Formulas.SHOWN * stats.get(Stat.LIFESTEAL) / 100);
+			hero.receive(Math.min(damage, left) / Formulas.SHOWN * stats.get(Stat.LIFESTEAL) / 100, hero);
 		}
 		if (crit) {
 			level.sendParticles(ParticleTypes.CRIT, mob.getX(), mob.getY(0.6), mob.getZ(), 12, 0.2, 0.2, 0.2, 0.4);
@@ -88,6 +102,7 @@ public final class Combat {
 			return;
 		}
 		target.damageCooldownTime = 0;
+		float left = target.getHealth() * Formulas.SHOWN;
 		net.minecraft.world.phys.Vec3 moving = target.getDeltaMovement();
 		if (target.hurtServer(level, level.damageSources().magic(), damage / Formulas.SHOWN)) {
 			if (target instanceof Mob) {
@@ -96,6 +111,10 @@ public final class Combat {
 			Net.number(level, target, Math.max(1, Math.round(damage)), OVER_TIME, color, icon);
 			if (from != null && target instanceof Mob) {
 				from.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
+				Run.dealt(from, (Mob) target, Math.min(damage, left));
+				if (target.isDeadOrDying()) {
+					from.slew((Mob) target, null);
+				}
 			}
 		}
 	}
@@ -127,6 +146,33 @@ public final class Combat {
 			Net.number(player.level(), player, Math.max(1, Math.round(amount * Formulas.SHOWN)), NORMAL, left > 0 ? 0xFF8A8A : 0xBFD8FF, left > 0 ? NO_ICON : SHIELD_ICON);
 		}
 		return left;
+	}
+
+	/** A trap goes off under a player. percent is of their full health, and Defense, shields and dodging all still count. */
+	public static boolean trap(ServerPlayer player, float percent) {
+		Hero hero = Hero.of(player);
+		if (hero.isSafe() || player.isSpectator() || player.isCreative()) {
+			return false;
+		}
+		float before = player.getHealth() + hero.shieldShown() / Formulas.SHOWN;
+		if (!player.hurtServer(player.level(), player.level().damageSources().stalagmite(), player.getMaxHealth() * percent / 100)) {
+			return false;
+		}
+		float lost = (before - player.getHealth() - hero.shieldShown() / Formulas.SHOWN) * Formulas.SHOWN;
+		Net.number(player.level(), player, Math.max(1, Math.round(lost)), NORMAL, 0xFF8A8A, NO_ICON);
+		return true;
+	}
+
+	private static int schoolIcon(School school) {
+		return switch (school) {
+			case FIRE -> FIRE_ICON;
+			case WATER -> FROST_ICON;
+			case NATURE -> LEAF_ICON;
+			case STORM -> ZAP_ICON;
+			case DARK -> DARK_ICON;
+			case BLOOD -> BLOOD_ICON;
+			default -> NO_ICON;
+		};
 	}
 
 	private static int brighten(int color) {

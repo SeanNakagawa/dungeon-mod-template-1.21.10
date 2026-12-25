@@ -33,7 +33,7 @@ public final class Net {
 		}
 	}
 
-	/** The player picked something on a screen: floor, class, learn, equip, reset, boon, skip, salvage or reforge, or let go of a drawn bow. */
+	/** The player picked something on a screen, see register for all of them: floor, class, learn, equip, reset, boon, skip, salvage or reforge, or let go of a drawn bow. */
 	public record Act(String what, String which) implements CustomPacketPayload {
 		public static final Type<Act> TYPE = new Type<>(DungeonMod.id("act"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.composite(
@@ -45,7 +45,7 @@ public final class Net {
 		}
 	}
 
-	/** News for one player, by topic: sheet, progress, offer, cutscene, votes, level, blessed. */
+	/** News for one player, by topic, see DungeonModClient.hear for all of them: sheet, progress, offer, cutscene, votes, level, blessed. */
 	public record Tell(String topic, String text) implements CustomPacketPayload {
 		public static final Type<Tell> TYPE = new Type<>(DungeonMod.id("tell"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Tell> CODEC = StreamCodec.composite(
@@ -165,6 +165,18 @@ public final class Net {
 		}
 	}
 
+	/** Every status on someone: which one, stacks and ticks left, over and over. */
+	public record Effects(int entity, List<Integer> values) implements CustomPacketPayload {
+		public static final Type<Effects> TYPE = new Type<>(DungeonMod.id("effects"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Effects> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Effects::entity, ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list()), Effects::values, Effects::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Everything the HUD shows, in the order of Field. */
 	public record Status(List<Integer> values) implements CustomPacketPayload {
 		public static final Type<Status> TYPE = new Type<>(DungeonMod.id("status"));
@@ -197,7 +209,9 @@ public final class Net {
 		MANA, MAX_MANA, ULTIMATE, BUFFED, SHIELD, LEVEL, XP, XP_NEXT, POINTS,
 		COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, SKILL_1, SKILL_2, SKILL_3, SKILL_4,
 		PHASE, READY, PLAYERS, READY_COUNT, SECONDS, COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, IN_PORTAL, ALIVE, OFFERS,
-		ESSENCE, AETHER, DRAW, EXTRA, EXTRA_COOL, EXTRA_FULL, DOWN, REVIVE, MINI
+		ESSENCE, AETHER, DRAW, EXTRA, EXTRA_COOL, EXTRA_FULL, DOWN, REVIVE, MINI,
+		/** Seconds until it falls apart, seconds so far, the deepest floor this player can enter, the ability they're picking someone for plus 1, and see Combos. */
+		LEFT, TIME, DEEPEST, AIMING, COMBO, COMBO_WITH, COMBO_LEFT
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -218,6 +232,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Effects.TYPE, Effects.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Status.TYPE, Status.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (payload, context) -> {
@@ -240,6 +255,16 @@ public final class Net {
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
 				case "release" -> hero.release();
+				case "ping" -> Pings.make(context.player());
+				case "altar" -> Altar.answer(context.player(), payload.which);
+				case "buy" -> Merchant.buy(hero, payload.which);
+				case "upgrade" -> hero.equipUpgrade(payload.which);
+				case "unequip" -> hero.unequipUpgrade(payload.which);
+				case "pool" -> hero.togglePool(payload.which);
+				case "claim" -> Collections.claim(hero, payload.which);
+				case "evolve" -> Evolution.evolve(hero, payload.which);
+				case "lock" -> hero.lock(payload.which);
+				case "sort" -> hero.sort(payload.which);
 				case "salvage" -> Smith.salvage(hero, payload.which);
 				case "reforge" -> Smith.reforge(hero, payload.which);
 				default -> {
@@ -286,6 +311,9 @@ public final class Net {
 			put(values, Field.EXTRA_COOL, hero.cooldownLeft(extra));
 			put(values, Field.EXTRA_FULL, hero.cooldownFull(extra));
 		}
+		put(values, Field.DEEPEST, Hero.unlocked(player));
+		put(values, Field.AIMING, hero.aiming == null ? 0 : 1 + all.indexOf(hero.aiming));
+		Combos.fillStatus(hero, values);
 		Downed.fillStatus(player, values);
 		Dungeon.fillStatus(player, values);
 		List<Integer> status = List.of(values);
@@ -314,6 +342,16 @@ public final class Net {
 		});
 		hero.sentSheet = tellIfNew(player, "sheet", GSON.toJson(sheet), hero.sentSheet);
 		hero.sentProgress = tellIfNew(player, "progress", hero.progress.save(), hero.sentProgress);
+		// What this run gave so far, and what's on them right now.
+		String run = Run.now() == null || !Dungeon.isFighting(player) ? "" : String.join(",", hero.boons().stream().map(Boon::id).toList()) + "|"
+				+ String.join(",", Run.now().sacrifices().stream().map(Sacrifice::id).toList());
+		hero.sentRun = tellIfNew(player, "run", run, hero.sentRun);
+		Map<String, Integer> buffs = hero.buffsLeft();
+		String names = String.join(",", buffs.keySet());
+		if (!names.equals(hero.sentBuffs) || !buffs.isEmpty() && player.tickCount % 20 == 0) {
+			hero.sentBuffs = names;
+			tell(player, "buffs", String.join(",", buffs.entrySet().stream().map(buff -> buff.getKey() + ":" + buff.getValue()).toList()));
+		}
 		hero.sentOffer = tellIfNew(player, "offer", hero.offered() == null ? "" : String.join(",", hero.offered().stream().map(Boon::id).toList()), hero.sentOffer);
 	}
 

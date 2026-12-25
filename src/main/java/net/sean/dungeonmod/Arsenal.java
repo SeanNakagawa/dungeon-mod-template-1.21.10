@@ -20,6 +20,10 @@ public final class Arsenal {
 
 	/** step counts up through a combo. Returns how many ticks until the next one. */
 	static int primary(Hero hero, Gear.Weapon weapon, int step) {
+		Casts.Cast own = Casts.get(weapon.cast());
+		if (own != null) { // this one has its own way of doing it
+			return own.primary().cast(hero, weapon, step);
+		}
 		return switch (weapon.type()) {
 			case AXE -> axe(hero, weapon, step % 3);
 			case SHORTSWORD, DAGGER -> blade(hero, weapon, step);
@@ -30,6 +34,7 @@ public final class Arsenal {
 			case STAFF -> staff(hero, weapon);
 			case WAND -> wand(hero, weapon);
 			case TOME -> tome(hero, weapon);
+			case CATALYST -> catalyst(hero, weapon);
 			case SHORTBOW -> shortbow(hero, weapon);
 			case CROSSBOW -> crossbow(hero, weapon);
 			case REPEATER -> repeater(hero, weapon);
@@ -43,7 +48,7 @@ public final class Arsenal {
 
 	// ---- Melee ----
 
-	private static int swing(Hero hero, Gear.Weapon weapon) {
+	static int swing(Hero hero, Gear.Weapon weapon) {
 		return Formulas.swing(weapon.type().swing, hero.stats());
 	}
 
@@ -211,6 +216,16 @@ public final class Arsenal {
 			Bolt.from(hero.player).speed(1.7).size(0.25).range(weapon.type().reach).homing(home(hero, 0.1)).pierce(pierce(hero)).color(weapon.school().color)
 					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.magic(weapon.school(), 1).using(weapon).push(hero.look().scale(0.12)))).fire(way);
 		}
+		return swing(hero, weapon);
+	}
+
+	/** A steady beam for as long as you hold on. */
+	private static int catalyst(Hero hero, Gear.Weapon weapon) {
+		if (hero.count("beam", 5)) {
+			hero.play(Move.CAST);
+			hero.sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7F, 1.4F);
+		}
+		Spell.beam(hero, weapon.type().reach, 0.5, weapon.school().color, mob -> Combat.hit(hero, mob, Hit.magic(weapon.school(), 1).using(weapon)));
 		return swing(hero, weapon);
 	}
 

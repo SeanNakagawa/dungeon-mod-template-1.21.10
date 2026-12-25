@@ -33,7 +33,7 @@ public final class Bolt {
 	private int spin;
 	private double lookSize = 1;
 	private Prop prop;
-	private boolean quiet;
+	private boolean quiet, swallowed;
 	private final ServerLevel level;
 	private final Set<LivingEntity> hit = new HashSet<>();
 	private Vec3 at, speed;
@@ -161,6 +161,11 @@ public final class Bolt {
 		return owner;
 	}
 
+	/** Gone, without going off. */
+	public void swallow() {
+		swallowed = true;
+	}
+
 	/** Sends it back the other way, as someone else's shot. */
 	public void turn(LivingEntity by, Vec3 direction, BiConsumer<LivingEntity, Double> onHit) {
 		owner = by;
@@ -192,6 +197,9 @@ public final class Bolt {
 	}
 
 	private boolean step() {
+		if (swallowed) {
+			return false;
+		}
 		if (homing > 0) {
 			if (chasing == null || !chasing.isAlive() || hit.contains(chasing) || !targets.test(chasing)) {
 				Vec3 way = speed.normalize();

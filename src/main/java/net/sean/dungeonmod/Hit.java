@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3;
 /** One hit on one enemy: what kind it is, how strong, and what it does besides damage. */
 public final class Hit {
 	final Formulas.Kind kind;
-	final Formulas.School school;
+	final School school;
 	final float strength;
 	Vec3 push;
 	double distance;
@@ -16,7 +16,10 @@ public final class Hit {
 	float mana = 3;
 	boolean echo; // the second half of a Multi-Hit
 
-	private Hit(Formulas.Kind kind, Formulas.School school, float strength) {
+	/** Set off by a perk, a set or an item. Can't set off any more of them. */
+	boolean proc;
+
+	private Hit(Formulas.Kind kind, School school, float strength) {
 		this.kind = kind;
 		this.school = school;
 		this.strength = strength;
@@ -24,16 +27,16 @@ public final class Hit {
 
 	/** strength is compared to a normal swing: 2 hits twice as hard. */
 	public static Hit melee(double strength) {
-		return new Hit(Formulas.Kind.MELEE, Formulas.School.ARCANE, (float) strength);
+		return new Hit(Formulas.Kind.MELEE, School.ARCANE, (float) strength);
 	}
 
-	public static Hit magic(Formulas.School school, double strength) {
+	public static Hit magic(School school, double strength) {
 		return new Hit(Formulas.Kind.MAGIC, school, (float) strength);
 	}
 
 	/** distance is how far it flew, for Longshot. */
 	public static Hit projectile(double strength, double distance) {
-		Hit hit = new Hit(Formulas.Kind.PROJECTILE, Formulas.School.ARCANE, (float) strength);
+		Hit hit = new Hit(Formulas.Kind.PROJECTILE, School.ARCANE, (float) strength);
 		hit.distance = distance;
 		return hit;
 	}
@@ -45,7 +48,20 @@ public final class Hit {
 		copy.weapon = weapon;
 		copy.mana = 0;
 		copy.echo = true;
+		copy.proc = proc;
 		return copy;
+	}
+
+	/** Marks it as the work of a perk. */
+	public Hit proc() {
+		proc = true;
+		mana = 0;
+		return this;
+	}
+
+	/** From an ability or an ultimate, not a main attack. */
+	boolean isAbility() {
+		return weapon == null && !proc;
 	}
 
 	/** Hits with this weapon's own Attack. */

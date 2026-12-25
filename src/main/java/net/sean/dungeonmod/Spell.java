@@ -145,6 +145,30 @@ public final class Spell {
 		return out;
 	}
 
+	/** A crooked bolt of lightning between two points. */
+	public static void zap(ServerLevel level, Vec3 from, Vec3 to, int color) {
+		Vec3 last = from;
+		var random = level.getRandom();
+		int steps = Math.max(2, (int) (from.distanceTo(to) / 1.6));
+		for (int i = 1; i <= steps; i++) {
+			Vec3 next = i == steps ? to : from.lerp(to, i / (double) steps).add(random.nextGaussian() * 0.25, random.nextGaussian() * 0.25, random.nextGaussian() * 0.25);
+			Net.line(level, 0, last, next, 0.07, 0xFF000000 | color, 5);
+			last = next;
+		}
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 6, 0.2, 0.2, 0.2, 0.2);
+	}
+
+	/** Moves a mob toward a spot. Bosses and heavy ones barely budge. */
+	public static void drag(Mob mob, Vec3 to, double speed) {
+		Vec3 way = to.subtract(mob.position());
+		double weight = 1 - mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+		if (Brain.isSteady(mob) || weight <= 0 || way.length() < 0.6) {
+			return;
+		}
+		mob.setDeltaMovement(way.normalize().scale(speed * weight).add(0, 0.08, 0));
+		mob.needsSync = true;
+	}
+
 	public static Vec3 away(Vec3 from, LivingEntity target) {
 		Vec3 out = new Vec3(target.getX() - from.x, 0, target.getZ() - from.z);
 		return out.lengthSqr() < 0.001 ? new Vec3(0, 0, 1) : out.normalize();

@@ -66,6 +66,10 @@ public final class StatsPanel {
 		});
 	}
 
+	static void close() {
+		open = false;
+	}
+
 	private static int left(InventoryScreen screen) {
 		return ((ContainerScreenAccessor) screen).dungeon$left();
 	}
@@ -214,6 +218,7 @@ public final class StatsPanel {
 	private static boolean click(Minecraft client, InventoryScreen screen, double mouseX, double mouseY) {
 		if (overButton(screen, mouseX, mouseY)) {
 			open = !open;
+			LootFilter.close(); // they share a spot
 			scroll = 0;
 			tap(client);
 			return true;

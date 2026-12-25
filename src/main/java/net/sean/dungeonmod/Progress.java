@@ -1,7 +1,9 @@
 package net.sean.dungeonmod;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.Gson;
@@ -18,6 +20,10 @@ public final class Progress {
 		/** Slot name to ability id, only for slots that were changed. */
 		public Map<String, String> picks = new HashMap<>();
 		public boolean kit;
+		/** Permanent upgrades in this class's slots. */
+		public List<String> equipped = new ArrayList<>();
+		/** Run rewards they want to come up, or null while it's left to the game. */
+		public List<String> pool;
 
 		public int rank(SkillTree.Node node) {
 			return nodes.getOrDefault(node.id(), 0);
@@ -36,6 +42,25 @@ public final class Progress {
 	public Map<String, Track> tracks = new HashMap<>();
 	/** Permanent stat upgrades by stat id, for shops and quests later. */
 	public Map<String, Float> upgrades = new HashMap<>();
+
+	/** Permanent upgrades by id, oldest first. */
+	public List<String> owned = new ArrayList<>();
+	/** Bosses beaten by id, and which milestones were claimed. */
+	public Map<String, Integer> bosses = new HashMap<>();
+	public Map<String, List<Integer>> claimed = new HashMap<>();
+	/** Titles earned, and the pages of the dungeon's story they found. */
+	public List<String> titles = new ArrayList<>(), pages = new ArrayList<>();
+	/** Counts everything they pick up, so new things can be sorted first. */
+	public int found;
+
+	/** Returns whether it's new. */
+	public boolean own(String id) {
+		if (Upgrade.byId(id) == null || owned.contains(id)) {
+			return false;
+		}
+		owned.add(id);
+		return true;
+	}
 
 	public HeroClass heroClass() {
 		return HeroClass.byId(hero);

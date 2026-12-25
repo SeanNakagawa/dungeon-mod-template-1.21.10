@@ -65,14 +65,14 @@ import net.sean.dungeonmod.client.SmithScreen;
 /** Weapons, equipment, the blacksmith, enemy AI and playing with a second person. Keeps going after a problem and lists them all at the end. */
 @SuppressWarnings("UnstableApiUsage")
 public class SystemsTest extends PlaythroughTest {
-	private final List<String> problems = new ArrayList<>();
-	private static final Vec3 PIT = Rooms.ARENA;
+	protected final List<String> problems = new ArrayList<>();
+	protected static final Vec3 PIT = Rooms.ARENA;
 
-	private interface Step {
+	protected interface Step {
 		void run();
 	}
 
-	private void step(String name, Step step) {
+	protected void step(String name, Step step) {
 		System.out.println("STEP " + name);
 		try {
 			step.run();
@@ -131,9 +131,9 @@ public class SystemsTest extends PlaythroughTest {
 	// ---- Helpers ----
 
 	/** Everything that isn't the player, gone. */
-	private static void calm(MinecraftServer server) {
+	protected static void calm(MinecraftServer server) {
 		ServerLevel level = player(server).level();
-		level.getEntitiesOfClass(Mob.class, player(server).getBoundingBox().inflate(80)).stream().filter(mob -> !Smith.is(mob)).forEach(Mob::discard);
+		level.getEntitiesOfClass(Mob.class, player(server).getBoundingBox().inflate(80)).stream().filter(mob -> net.sean.dungeonmod.Npc.of(mob) == null).forEach(Mob::discard);
 		Bolt.clearAll();
 		Status.clearAll();
 		Hero hero = hero(server);
@@ -141,14 +141,14 @@ public class SystemsTest extends PlaythroughTest {
 		hero.recharge();
 	}
 
-	private void at(double x, double z, float yaw) {
+	protected void at(double x, double z, float yaw) {
 		server(server -> player(server).teleportTo(PIT.x + x, PIT.y, PIT.z + z));
 		context.getInput().lookAt(yaw, 1);
 		context.waitTicks(3);
 	}
 
 	/** Holds this in the first slot, as the class it's for. */
-	private void hold(Item item) {
+	protected void hold(Item item) {
 		server(server -> {
 			ServerPlayer player = player(server);
 			player.getInventory().clearContent();
@@ -169,7 +169,7 @@ public class SystemsTest extends PlaythroughTest {
 		server(server -> hero(server).recharge());
 	}
 
-	private Mob target(double ahead, double aside) {
+	protected Mob target(double ahead, double aside) {
 		return ask(server -> {
 			ServerPlayer player = player(server);
 			Mob mob = EntityTypes.ZOMBIE.create(player.level(), EntitySpawnReason.TRIGGERED);
@@ -183,7 +183,7 @@ public class SystemsTest extends PlaythroughTest {
 		});
 	}
 
-	private Foe foe(Archetype type, double x, double z, Modifier... modifiers) {
+	protected Foe foe(Archetype type, double x, double z, Modifier... modifiers) {
 		return ask(server -> {
 			Foe foe = Dungeon.spawnFoe(player(server).level(), type, PIT.add(x, 0, z), 1, -1, List.of(modifiers));
 			foe.wake();
@@ -195,7 +195,7 @@ public class SystemsTest extends PlaythroughTest {
 		return ask(server -> (double) mob.distanceTo(player(server)));
 	}
 
-	private void sturdy(boolean on) {
+	protected void sturdy(boolean on) {
 		server(server -> {
 			hero(server).progress.upgrades.clear();
 			if (on) {
@@ -251,7 +251,7 @@ public class SystemsTest extends PlaythroughTest {
 		shot("71-smith-reforge");
 	}
 
-	private void act(String what, String which) {
+	protected void act(String what, String which) {
 		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new Net.Act(what, which)));
 		context.waitTicks(4);
 	}
@@ -1040,7 +1040,7 @@ public class SystemsTest extends PlaythroughTest {
 		});
 	}
 
-	private static void kill(ServerPlayer player) {
+	protected static void kill(ServerPlayer player) {
 		player.damageCooldownTime = 0;
 		player.hurtServer(player.level(), player.damageSources().genericKill(), 100000);
 	}

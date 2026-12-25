@@ -22,34 +22,44 @@ public final class Rooms {
 	public static final int DOOR_FROM = 10, DOOR_TO = 13, DOOR_HEIGHT = 5;
 	private static final int CLEARANCE = 14; // blocks above the floor that get rewritten every time
 
-	private record Look(Block[] floor, Block[] wall, Block pillar, Block trim) {
+	/** green is how overgrown it is, from 0 to 5. */
+	private record Look(Block[] floor, Block[] wall, Block pillar, Block trim, int green) {
 	}
 
 	private Rooms() {
 	}
 
+	/**
+	 * The first theme: catacombs that nature is taking back. Every kind of room has its own stone and its own amount of green,
+	 * so they feel like parts of one place without looking the same.
+	 */
 	private static Look look(Layout.Kind kind) {
 		return switch (kind) {
-			case START -> new Look(all(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS),
-					all(Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.CHISELED_STONE_BRICKS, Blocks.LANTERN);
-			case BOSS -> new Look(all(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES),
-					all(Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS), Blocks.CRYING_OBSIDIAN, Blocks.AMETHYST_BLOCK);
-			case TREASURE -> new Look(all(Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE), all(Blocks.SANDSTONE, Blocks.CUT_SANDSTONE),
-					Blocks.CHISELED_SANDSTONE, Blocks.GOLD_BLOCK);
-			case SHRINE -> new Look(all(Blocks.SMOOTH_QUARTZ, Blocks.QUARTZ_BRICKS), all(Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BLOCK),
-					Blocks.QUARTZ_PILLAR, Blocks.SEA_LANTERN);
-			case CRYPT -> new Look(all(Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES), all(Blocks.DEEPSLATE_BRICKS, Blocks.COBBLED_DEEPSLATE),
-					Blocks.POLISHED_BASALT, Blocks.AMETHYST_BLOCK);
-			case BONES -> new Look(all(Blocks.SMOOTH_BASALT, Blocks.BLACKSTONE), all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS),
-					Blocks.BONE_BLOCK, Blocks.SOUL_LANTERN);
-			case NEST -> new Look(all(Blocks.MOSS_BLOCK, Blocks.ROOTED_DIRT, Blocks.COARSE_DIRT), all(Blocks.MOSSY_COBBLESTONE, Blocks.COBBLESTONE),
-					Blocks.MOSSY_STONE_BRICKS, Blocks.BROWN_MUSHROOM);
-			case LAIR -> new Look(all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.GILDED_BLACKSTONE), all(Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE_BRICKS),
-					Blocks.CHISELED_POLISHED_BLACKSTONE, Blocks.LANTERN);
-			case BARRACKS -> new Look(all(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.STRIPPED_SPRUCE_LOG), all(Blocks.STONE_BRICKS, Blocks.COBBLESTONE),
-					Blocks.SPRUCE_LOG, Blocks.HAY_BLOCK);
-			case EMBER -> new Look(all(Blocks.NETHER_BRICKS, Blocks.NETHER_BRICKS, Blocks.BLACKSTONE), all(Blocks.RED_NETHER_BRICKS, Blocks.NETHER_BRICKS),
-					Blocks.CHISELED_NETHER_BRICKS, Blocks.SHROOMLIGHT);
+			case START -> new Look(all(Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.MOSS_BLOCK),
+					all(Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.CHISELED_STONE_BRICKS, Blocks.LANTERN, 3);
+			case BOSS -> new Look(all(Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.MOSS_BLOCK),
+					all(Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS, Blocks.MOSSY_COBBLESTONE), Blocks.CRYING_OBSIDIAN, Blocks.AMETHYST_BLOCK, 2);
+			case TREASURE -> new Look(all(Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF), all(Blocks.TUFF_BRICKS, Blocks.CHISELED_TUFF_BRICKS, Blocks.TUFF_BRICKS, Blocks.MOSSY_STONE_BRICKS),
+					Blocks.CHISELED_TUFF, Blocks.GOLD_BLOCK, 2);
+			case SHRINE -> new Look(all(Blocks.POLISHED_DIORITE, Blocks.CALCITE, Blocks.MOSS_BLOCK), all(Blocks.CALCITE, Blocks.DIORITE, Blocks.POLISHED_DIORITE),
+					Blocks.QUARTZ_PILLAR, Blocks.SEA_LANTERN, 4);
+			// Burial chambers
+			case CRYPT -> new Look(all(Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.COBBLESTONE), all(Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS),
+					Blocks.CHISELED_STONE_BRICKS, Blocks.MOSSY_COBBLESTONE, 2);
+			// Where the bones went
+			case BONES -> new Look(all(Blocks.TUFF, Blocks.COBBLED_DEEPSLATE, Blocks.GRAVEL), all(Blocks.COBBLED_DEEPSLATE, Blocks.TUFF_BRICKS, Blocks.DEEPSLATE_BRICKS),
+					Blocks.BONE_BLOCK, Blocks.SOUL_LANTERN, 1);
+			// Given up to the roots
+			case NEST -> new Look(all(Blocks.MOSS_BLOCK, Blocks.ROOTED_DIRT, Blocks.MOSS_BLOCK, Blocks.COARSE_DIRT), all(Blocks.MOSSY_COBBLESTONE, Blocks.MOSSY_STONE_BRICKS, Blocks.PACKED_MUD),
+					Blocks.MANGROVE_ROOTS, Blocks.BROWN_MUSHROOM_BLOCK, 5);
+			case LAIR -> new Look(all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS, Blocks.GILDED_BLACKSTONE), all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.DEEPSLATE_BRICKS),
+					Blocks.CHISELED_POLISHED_BLACKSTONE, Blocks.LANTERN, 1);
+			// An abandoned chapel
+			case BARRACKS -> new Look(all(Blocks.SPRUCE_PLANKS, Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS), all(Blocks.STONE_BRICKS, Blocks.ANDESITE, Blocks.MOSSY_STONE_BRICKS),
+					Blocks.DARK_OAK_LOG, Blocks.BOOKSHELF, 2);
+			// Still warm, for some reason
+			case EMBER -> new Look(all(Blocks.MUD_BRICKS, Blocks.PACKED_MUD, Blocks.NETHER_BRICKS), all(Blocks.MUD_BRICKS, Blocks.MUD_BRICKS, Blocks.RED_NETHER_BRICKS),
+					Blocks.CHISELED_NETHER_BRICKS, Blocks.SHROOMLIGHT, 1);
 		};
 	}
 
@@ -87,7 +97,7 @@ public final class Rooms {
 	}
 
 	public static AABB bounds() {
-		return new AABB(ORIGIN_X - 4, Places.FLOOR - 30, ORIGIN_Z - 4, ORIGIN_X + Layout.MAX_WIDTH * CELL + 4, Places.FLOOR + 40, ORIGIN_Z + Layout.MAX_DEPTH * CELL + 4);
+		return new AABB(ORIGIN_X - 14, Places.FLOOR - 30, ORIGIN_Z - 14, ORIGIN_X + Layout.MAX_WIDTH * CELL + 14, Places.FLOOR + 40, ORIGIN_Z + Layout.MAX_DEPTH * CELL + 14);
 	}
 
 	/** A free spot to stand in this room, away from everyone in it. */
@@ -148,6 +158,7 @@ public final class Rooms {
 			return;
 		}
 		furnish(level, layout.rooms.get(id), look, x0, y, z0, random);
+		overgrow(level, layout.rooms.get(id), look, x0, y, z0, random);
 		// Unseen lights, so you can read the fight.
 		for (int i = 4; i < CELL; i += 5) {
 			for (int k = 4; k < CELL; k += 5) {
@@ -218,6 +229,122 @@ public final class Rooms {
 		}
 	}
 
+	/** Everything that makes it old: plants, broken things and graves. Kept away from doorways and the middle, where people fight. */
+	private static void overgrow(ServerLevel level, Layout.Room room, Look look, int x0, int y, int z0, RandomSource random) {
+		// Vines down the walls and roots from the ceiling.
+		for (int n = 0; n < look.green * 7; n++) {
+			boolean alongX = random.nextBoolean(), near = random.nextBoolean();
+			int along = 2 + random.nextInt(CELL - 4), x = x0 + (alongX ? along : near ? 1 : CELL - 2), z = z0 + (alongX ? near ? 1 : CELL - 2 : along);
+			int wx = alongX ? x : x + (near ? -1 : 1), wz = alongX ? z + (near ? -1 : 1) : z;
+			if (along >= DOOR_FROM - 1 && along <= DOOR_TO + 1 || level.getBlockState(new BlockPos(wx, y + 5, wz)).isAir()) {
+				continue;
+			}
+			var side = alongX ? near ? net.minecraft.world.level.block.state.properties.BlockStateProperties.NORTH : net.minecraft.world.level.block.state.properties.BlockStateProperties.SOUTH
+					: near ? net.minecraft.world.level.block.state.properties.BlockStateProperties.WEST : net.minecraft.world.level.block.state.properties.BlockStateProperties.EAST;
+			for (int h = HEIGHT, end = HEIGHT - 2 - random.nextInt(6); h >= Math.max(1, end); h--) {
+				if (level.getBlockState(new BlockPos(x, y + h, z)).isAir()) {
+					level.setBlock(new BlockPos(x, y + h, z), Blocks.VINE.defaultBlockState().setValue(side, true), 2 | 16);
+				}
+			}
+		}
+		for (int n = 0; n < look.green * 5; n++) {
+			int x = x0 + 2 + random.nextInt(CELL - 4), z = z0 + 2 + random.nextInt(CELL - 4);
+			if (level.getBlockState(new BlockPos(x, y + HEIGHT, z)).isAir()) {
+				put(level, x, y + HEIGHT, z, random.nextInt(3) == 0 ? Blocks.SPORE_BLOSSOM : Blocks.HANGING_ROOTS);
+			}
+			x = x0 + 2 + random.nextInt(CELL - 4);
+			z = z0 + 2 + random.nextInt(CELL - 4);
+			if (level.getBlockState(new BlockPos(x, y + 1, z)).isAir() && level.getBlockState(new BlockPos(x, y, z)).isCollisionShapeFullBlock(level, new BlockPos(x, y, z))) {
+				put(level, x, y + 1, z, Blocks.MOSS_CARPET);
+			}
+		}
+		// One or two bigger things, each in its own corner of the cell.
+		int[][] corners = {{2, 8}, {8, 2}, {15, 21}, {21, 15}, {2, 15}, {15, 2}, {21, 8}, {8, 21}};
+		int first = random.nextInt(corners.length);
+		for (int n = 0; n < 1 + random.nextInt(2); n++) {
+			int[] at = corners[(first + n * 3) % corners.length];
+			int x = x0 + at[0], z = z0 + at[1];
+			boolean free = level.getBlockState(new BlockPos(x, y + 1, z)).canBeReplaced() && !level.getBlockState(new BlockPos(x, y, z)).isAir();
+			if (!free) {
+				continue;
+			}
+			switch (room.kind) {
+				case CRYPT, BONES, LAIR -> { // a stone coffin, one half of it open
+					boolean along = at[0] == 2 || at[0] == 21;
+					put(level, x, y + 1, z, Blocks.POLISHED_TUFF);
+					put(level, x + (along ? 0 : 1), y + 1, z + (along ? 1 : 0), random.nextBoolean() ? Blocks.POLISHED_TUFF : Blocks.BONE_BLOCK);
+					put(level, x, y + 2, z, Blocks.POLISHED_TUFF_SLAB);
+				}
+				case START, BARRACKS, SHRINE -> { // what's left of a statue
+					put(level, x, y + 1, z, Blocks.CHISELED_STONE_BRICKS);
+					put(level, x, y + 2, z, Blocks.STONE_BRICK_WALL);
+					if (random.nextBoolean()) {
+						put(level, x, y + 3, z, Blocks.CHISELED_STONE_BRICKS);
+					} else {
+						put(level, x + (at[0] < 12 ? 1 : -1), y + 1, z, Blocks.STONE_BRICK_SLAB);
+					}
+				}
+				case NEST, TREASURE -> { // a shallow pool
+					for (int a = 0; a < 2; a++) {
+						for (int b = 0; b < 2; b++) {
+							int px = x + (at[0] < 12 ? a : -a), pz = z + (at[1] < 12 ? b : -b);
+							if (level.getBlockState(new BlockPos(px, y + 1, pz)).canBeReplaced()) {
+								put(level, px, y, pz, Blocks.WATER);
+								put(level, px, y + 1, pz, Blocks.AIR);
+							}
+						}
+					}
+				}
+				default -> {
+					put(level, x, y + 1, z, Blocks.DECORATED_POT);
+				}
+			}
+		}
+		// Old seals in the floor.
+		if ((room.kind == Layout.Kind.CRYPT || room.kind == Layout.Kind.LAIR || room.kind == Layout.Kind.START) && random.nextInt(3) > 0) {
+			for (int n = 0; n < 16; n++) {
+				double turn = n * Math.PI / 8;
+				int x = x0 + 12 + (int) Math.round(Math.cos(turn) * 3.4 - 0.5), z = z0 + 12 + (int) Math.round(Math.sin(turn) * 3.4 - 0.5);
+				put(level, x, y, z, n % 4 == 0 ? Blocks.CRYING_OBSIDIAN : Blocks.CHISELED_TUFF);
+			}
+		}
+		// Traps, in the open where you'd run.
+		if (room.kind.hasMobs() && random.nextFloat() < Config.get().traps.chance) {
+			Block trap = room.kind == Layout.Kind.EMBER ? ModItems.FLAME_VENT : ModItems.SPIKE_TRAP;
+			boolean along = random.nextBoolean();
+			int from = 7 + random.nextInt(2), row = random.nextBoolean() ? 8 : 15;
+			for (int n = 0; n < 8; n += 1 + random.nextInt(2)) {
+				int x = x0 + (along ? from + n : row), z = z0 + (along ? row : from + n);
+				if (level.getBlockState(new BlockPos(x, y + 1, z)).canBeReplaced()) {
+					put(level, x, y, z, trap);
+					put(level, x, y + 1, z, Blocks.AIR);
+				}
+			}
+		}
+	}
+
+	/** Beside the way through, for something you can walk up to: an altar or someone to trade with. */
+	public static Vec3 nook(Layout.Room room, boolean far) {
+		Layout.Cell cell = far ? room.cells.getLast() : room.cells.getFirst();
+		return new Vec3(ORIGIN_X + cell.x() * CELL + (far ? 15.5 : 8.5), Places.FLOOR, ORIGIN_Z + cell.z() * CELL + (far ? 19.5 : 4.5));
+	}
+
+	/** Clears the space around the grid, where the last dungeon's secrets were. One strip each time it's called. */
+	public static final int EDGES = Layout.MAX_DEPTH * 2 + Layout.MAX_WIDTH;
+
+	public static void clearEdge(ServerLevel level, int strip) {
+		boolean north = strip >= Layout.MAX_DEPTH * 2;
+		int along = north ? strip - Layout.MAX_DEPTH * 2 : strip / 2;
+		for (int a = 0; a < CELL; a++) {
+			for (int out = 1; out <= 11; out++) {
+				int x = ORIGIN_X + (north ? along * CELL + a : strip % 2 == 0 ? -out : Layout.MAX_WIDTH * CELL - 1 + out), z = ORIGIN_Z + (north ? -out : along * CELL + a);
+				for (int h = -1; h <= 7; h++) {
+					put(level, x, Places.FLOOR - 1 + h, z, Blocks.AIR);
+				}
+			}
+		}
+	}
+
 	/** Where the way to the arena is: the middle of the boss's room. */
 	public static final double PORTAL_RADIUS = 3;
 
@@ -254,19 +381,39 @@ public final class Rooms {
 				Block block = Blocks.AIR;
 				if (far <= half) {
 					boolean wall = far > ARENA_RADIUS;
+					int moss = random.nextInt(9);
 					if (h == -1 || h == tall + 1) {
 						block = Blocks.DEEPSLATE;
 					} else if (h == 0) {
-						block = wall ? look.wall[0] : Math.abs(far - 9) < 0.6 || Math.abs(far - 18) < 0.6 ? Blocks.CRYING_OBSIDIAN
+						block = wall ? look.wall[0] : far > 20 && moss < 4 || moss == 0 ? Blocks.MOSS_BLOCK : Math.abs(far - 9) < 0.6 || Math.abs(far - 18) < 0.6 ? Blocks.CRYING_OBSIDIAN
 								: (Math.abs(i) < 1 || Math.abs(k) < 1) && far > 9 ? Blocks.POLISHED_DEEPSLATE : Places.pick(random, look.floor);
 					} else if (wall) {
-						block = h % 5 == 3 && Math.floorMod(i + k, 6) == 0 ? Blocks.AMETHYST_BLOCK : Places.pick(random, look.wall);
+						block = h % 5 == 3 && Math.floorMod(i + k, 6) == 0 ? Blocks.AMETHYST_BLOCK : moss < 2 ? Blocks.MOSSY_COBBLESTONE : Places.pick(random, look.wall);
 					} else if (h == 5 && Math.floorMod(i, 5) == 0 && Math.floorMod(k, 5) == 0) {
 						block = Blocks.LIGHT;
 					}
 				}
 				put(level, cx + i, y + h, cz + k, block);
 			}
+		}
+	}
+
+	/** Where the way out opens once the boss is gone: under an arch against the south wall. */
+	public static final Vec3 EXIT = ARENA.add(0, 0, -21);
+
+	public static void buildExit(ServerLevel level) {
+		int cx = (int) Math.floor(EXIT.x), cz = (int) Math.floor(EXIT.z) - 1;
+		for (int x = -3; x <= 3; x++) {
+			for (int h = 0; h < 6; h++) {
+				boolean frame = Math.abs(x) == 3 || h == 5;
+				put(level, cx + x, Places.FLOOR + h, cz, !frame ? Blocks.AIR : (x + h) % 3 == 0 ? Blocks.CHISELED_STONE_BRICKS : Blocks.MOSSY_STONE_BRICKS);
+			}
+		}
+		for (int x = -2; x <= 2; x++) {
+			put(level, cx + x, Places.FLOOR + 4, cz, Blocks.HANGING_ROOTS);
+		}
+		for (int side : new int[] {-3, 3}) {
+			put(level, cx + side, Places.FLOOR + 6, cz, Blocks.LANTERN);
 		}
 	}
 

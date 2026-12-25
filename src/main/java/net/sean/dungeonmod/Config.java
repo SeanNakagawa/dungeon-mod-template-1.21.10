@@ -1,0 +1,172 @@
+package net.sean.dungeonmod;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import net.fabricmc.loader.api.FabricLoader;
+
+/**
+ * Balance numbers you might want to change without touching code. The game writes all of them to
+ * config/dungeon-mod-defaults.json so you can see them. To change some, put just those in config/dungeon-mod-balance.json,
+ * in the same shape, and use /dungeon reload.
+ */
+public final class Config {
+	public static final class Run {
+		/** The dungeon falls apart after this many minutes. */
+		public int minutes = 45;
+		/** How long you can stay after the last boss. */
+		public int secondsAfterBoss = 120;
+		/** Seconds of standing in the exit before you go. */
+		public float exitSeconds = 1;
+	}
+
+	public static final class Events {
+		/** Chance for each fitting room, and more on deeper floors. */
+		public float chance = 0.22F, perFloor = 0.015F;
+		/** The most in one dungeon. No kind comes up twice. */
+		public int most = 3;
+		public int survivalWaves = 3, survivalSeconds = 18;
+		public int defendSeconds = 45;
+		public int portals = 3;
+		public int timedSeconds = 50;
+		public int shrineSeconds = 30;
+		/** How much harder each floor makes all of them. */
+		public float harderPerFloor = 0.06F;
+	}
+
+	public static final class RoomModifiers {
+		public float chance = 0.18F, perFloor = 0.025F;
+		/** From this floor a room can have two. */
+		public int twoFromFloor = 6;
+		public float bloodMoonHealth = 1.3F, bloodMoonDamage = 1.2F, bloodMoonLuck = 1.6F;
+		public float instabilityMana = 35, instabilityChance = 0.2F;
+		public int reinforcementWaves = 2, reinforcementSeconds = 11;
+		public float cursedStandSeconds = 2.5F;
+		public float empowerSeconds = 20;
+		public float collapseSeconds = 7;
+		public float droughtRegen = 0.35F, droughtManaPerKill = 15;
+		public float predatorSpeed = 1.2F, predatorAlone = 3;
+		public float treasureDamage = 1.15F, treasureCoins = 2, treasureLuck = 1.8F;
+	}
+
+	public static final class Secrets {
+		/** Chance that a dungeon has one, and for a second one after that. */
+		public float first = 0.8F, second = 0.35F;
+		public int wallHits = 4;
+	}
+
+	public static final class Altars {
+		public float chance = 0.5F;
+		public int firstFloor = 1;
+		/** Someone who opened it and walked off gives it up after this long. */
+		public int lockSeconds = 45;
+		public float bossHealth = 1.35F, bossLuck = 2.5F, damage = 20, health = -20, luck = 60, elites = 0.15F, timeLeft = 0.5F, attackSpeed = 15,
+				abilityDamage = 30, manaRegen = -2, defense = 40, foeHealth = 1.25F, lifesteal = 5, healing = -40, essence = 1.75F;
+		public int foeLevels = 4;
+	}
+
+	public static final class Traps {
+		public float chance = 0.35F;
+		/** Percent of whoever steps on it. Defense, shields and dodging still help. */
+		public float spikePercent = 15, ventPercent = 6;
+		public int warnTicks = 9, outTicks = 14, restTicks = 30;
+	}
+
+	public static final class Merchants {
+		public float dungeonChance = 0.45F;
+		public int dungeonStock = 5;
+		/** Coins by rarity, common first. */
+		public int[] prices = {250, 600, 1400, 3200, 7500, 16000};
+		/** What an upgrade for just this run costs, by rarity. */
+		public int[] runPrices = {90, 160, 300, 520, 900, 1500};
+		public float dungeonMarkup = 1.15F;
+	}
+
+	public static final class Upgrades {
+		public int slots = 6;
+		/** The seventh slot at this level of any class, the eighth and ninth when these floors open. */
+		public int seventhLevel = 10, eighthFloor = 5, ninthFloor = 9;
+		/** All the "more damage when..." effects together never go past this. */
+		public float conditionalDamageCap = 60;
+	}
+
+	public static final class Rewards {
+		/** How many can be in the pool, and how few. */
+		public int pool = 15, least = 6;
+	}
+
+	public static final class Scoring {
+		/** What each part is worth. They don't have to add up to 100. */
+		public float completion = 25, speed = 15, exploration = 20, combat = 15, survival = 15, teamwork = 10;
+		public float s = 90, a = 76, b = 60;
+		/** A lost run with at least this much is a D. */
+		public float d = 28;
+		/** Minutes that still count as fast, and minutes that are worth nothing, on floor 1. Every floor adds perFloor. */
+		public float fastMinutes = 5, slowMinutes = 16, minutesPerFloor = 1.5F;
+		public float downCost = 0.15F, deathCost = 0.3F;
+		/** XP, Essence and Aether for a plain clear of floor 1, and what each rank multiplies it by: S A B C D F. */
+		public float xp = 120, essence = 12, aether = 2;
+		public float[] rank = {2, 1.6F, 1.3F, 1, 0.35F, 0.15F};
+		public float moreEachFloor = 0.35F;
+	}
+
+	public static final class Pings {
+		public int seconds = 10;
+		public double range = 80;
+	}
+
+	public static final class Combos {
+		public double range = 24;
+		public float seconds = 4;
+	}
+
+	public static final class Collections {
+		public int[] kills = {1, 5, 10, 25, 50};
+	}
+
+	public static final class Evolution {
+		/** Multiplies every requirement. */
+		public float effort = 1;
+		public float attack = 1.15F;
+	}
+
+	public Run run = new Run();
+	public Events events = new Events();
+	public RoomModifiers roomModifiers = new RoomModifiers();
+	public Secrets secrets = new Secrets();
+	public Altars altars = new Altars();
+	public Traps traps = new Traps();
+	public Merchants merchants = new Merchants();
+	public Upgrades upgrades = new Upgrades();
+	public Rewards rewards = new Rewards();
+	public Scoring scoring = new Scoring();
+	public Pings pings = new Pings();
+	public Combos combos = new Combos();
+	public Collections collections = new Collections();
+	public Evolution evolution = new Evolution();
+
+	private static Config now = new Config();
+
+	public static Config get() {
+		return now;
+	}
+
+	/** Returns whether the file could be read. Without one, everything is at its default. */
+	public static boolean load() {
+		Gson gson = new GsonBuilder().setPrettyPrinting().create();
+		Path folder = FabricLoader.getInstance().getConfigDir(), mine = folder.resolve("dungeon-mod-balance.json");
+		try {
+			Files.writeString(folder.resolve("dungeon-mod-defaults.json"), gson.toJson(new Config()));
+			Config loaded = Files.exists(mine) ? gson.fromJson(Files.readString(mine), Config.class) : null;
+			now = loaded == null ? new Config() : loaded;
+			return true;
+		} catch (IOException | JsonParseException problem) {
+			DungeonMod.LOGGER.error("Couldn't read {}, using what was there before", mine, problem);
+			return false;
+		}
+	}
+}

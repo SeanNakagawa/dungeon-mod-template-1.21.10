@@ -29,11 +29,24 @@ public enum Status {
 	/** Deals a quarter less damage. */
 	WEAK(1, 0x8A8A9C, "Weakened"),
 	/** Takes a quarter more damage. */
-	EXPOSED(1, 0xFF5AC8, "Exposed");
+	EXPOSED(1, 0xFF5AC8, "Exposed"),
+	/** Damage over time from plants and venom. */
+	POISON(5, 0x9BD66B, "Poisoned"),
+	/** A third slower. */
+	SLOW(1, 0x9A8F7A, "Slowed"),
+	/** Can't walk, but can still fight. */
+	ROOT(1, 0x4FAE5B, "Rooted"),
+	/** Lightning hits harder and spreads. Puts fires out. */
+	SOAKED(1, 0x4FA0FF, "Soaked"),
+	/** Heals do half, and everything hurts a little more. */
+	CURSED(1, 0x8E5AC8, "Cursed");
 
 	private static final int PULSE = 10; // ticks between burn and bleed damage
-	private static final float CHILL_SLOW = 0.12F;
+	private static final float CHILL_SLOW = 0.12F, SLOW_BY = 0.35F;
 	private static final int FREEZE_TICKS = 40;
+
+	/** Whoever changed since everyone nearby last heard about it. */
+	private static final java.util.Set<LivingEntity> CHANGED = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
 	public final int most, color;
 	public final String label;
@@ -42,6 +55,38 @@ public enum Status {
 		this.most = most;
 		this.color = color;
 		this.label = label;
+	}
+
+	/** The picture for it, in textures/gui. */
+	public String icon() {
+		return switch (this) {
+			case BURN -> "flame";
+			case BLEED -> "drop";
+			case CHILL, FREEZE -> "frost";
+			case STUN -> "star";
+			case WEAK -> "weak";
+			case EXPOSED -> "target";
+			case POISON -> "poison";
+			case SLOW -> "boot";
+			case ROOT -> "leaf";
+			case SOAKED -> "water";
+			case CURSED -> "skull";
+		};
+	}
+
+	/** One line about what it does. */
+	public String description() {
+		return switch (this) {
+			case BURN, BLEED, POISON -> "Damage over time.";
+			case CHILL -> "Slower with every stack. The fifth one freezes.";
+			case FREEZE, STUN -> "Can't move or act.";
+			case WEAK -> "Deals a quarter less damage.";
+			case EXPOSED -> "Takes a quarter more damage.";
+			case SLOW -> "A third slower.";
+			case ROOT -> "Can't walk.";
+			case SOAKED -> "Lightning hits harder.";
+			case CURSED -> "Heals do half, and hits hurt more.";
+		};
 	}
 
 	private static final class Active {
@@ -54,7 +99,14 @@ public enum Status {
 	private static int now;
 
 	public static void put(LivingEntity target, Status status, int ticks, int stacks, float damage, Hero from) {
-		if ((status == FREEZE || status == STUN) && target instanceof Mob mob && Brain.isSteady(mob)) {
+		if ((status == FREEZE || status == STUN || status == ROOT) && target instanceof Mob mob && Brain.isSteady(mob)) {
+			return;
+		}
+		CHANGED.add(target);
+		if (status == SOAKED && has(target, BURN)) {
+			ALL.get(target).remove(BURN);
+		} else if (status == BURN && has(target, SOAKED)) {
+			ALL.get(target).remove(SOAKED); // it dries first
 			return;
 		}
 		Active active = ALL.computeIfAbsent(target, key -> new EnumMap<>(Status.class)).computeIfAbsent(status, key -> new Active());
@@ -82,8 +134,18 @@ public enum Status {
 	public static void end(LivingEntity target, Status status) {
 		if (has(target, status)) {
 			ALL.get(target).remove(status);
+			CHANGED.add(target);
 			apply(target);
 		}
+	}
+
+	/** Every status on them, as number, stacks and ticks left. */
+	static java.util.List<Integer> list(LivingEntity target) {
+		java.util.List<Integer> list = new java.util.ArrayList<>();
+		if (ALL.containsKey(target)) {
+			ALL.get(target).forEach((status, active) -> list.addAll(java.util.List.of(status.ordinal(), active.stacks, active.left)));
+		}
+		return list;
 	}
 
 	/** Whether anything bad is on them. */
@@ -98,6 +160,7 @@ public enum Status {
 	public static void cleanse(LivingEntity target) {
 		if (ALL.containsKey(target)) {
 			ALL.get(target).clear();
+			CHANGED.add(target);
 			apply(target);
 			ALL.remove(target);
 		}
@@ -105,7 +168,7 @@ public enum Status {
 
 	/** How much more or less damage this one takes. */
 	public static float taken(LivingEntity target) {
-		return has(target, EXPOSED) ? 1.25F : 1;
+		return 1 + (has(target, EXPOSED) ? 0.25F : 0) + (has(target, CURSED) ? 0.1F : 0);
 	}
 
 	/** How much more or less damage this one deals. */
@@ -115,10 +178,19 @@ public enum Status {
 
 	public static void clearAll() {
 		ALL.clear();
+		CHANGED.clear();
 	}
 
 	public static void tickAll() {
 		now++;
+		if (now % 4 == 0) { // hits come fast, so news goes out in one go
+			for (LivingEntity target : CHANGED) {
+				if (target.level() instanceof ServerLevel level && target.isAlive()) {
+					Net.near(level, new Net.Effects(target.getId(), list(target)), target.getX(), target.getZ(), 64);
+				}
+			}
+			CHANGED.clear();
+		}
 		for (LivingEntity target : java.util.List.copyOf(ALL.keySet())) {
 			EnumMap<Status, Active> active = ALL.get(target);
 			if (!target.isAlive() || target.isRemoved() || !(target.level() instanceof ServerLevel level)) {
@@ -134,7 +206,7 @@ public enum Status {
 					level.sendParticles(status.particle(), target.getX(), target.getY(0.5), target.getZ(), 2, target.getBbWidth() / 3, target.getBbHeight() / 4, target.getBbWidth() / 3, 0.01);
 				}
 				if (on.damage > 0 && now % PULSE == 0) {
-					Combat.pulse(target, on.damage * on.stacks, status.color, status == BURN ? Combat.FIRE_ICON : Combat.BLOOD_ICON, on.from);
+					Combat.pulse(target, on.damage * on.stacks, status.color, status == BURN ? Combat.FIRE_ICON : status == POISON ? Combat.LEAF_ICON : Combat.BLOOD_ICON, on.from);
 					if (!target.isAlive()) {
 						break;
 					}
@@ -142,6 +214,7 @@ public enum Status {
 				if (--on.left <= 0) {
 					it.remove();
 					changed = true;
+					CHANGED.add(target);
 				}
 			}
 			if (changed) {
@@ -157,6 +230,7 @@ public enum Status {
 		return switch (this) {
 			case BURN -> ParticleTypes.FLAME;
 			case CHILL, FREEZE -> ParticleTypes.SNOWFLAKE;
+			case SOAKED -> ParticleTypes.FALLING_WATER;
 			default -> new DustParticleOptions(color, 0.8F);
 		};
 	}
@@ -164,7 +238,7 @@ public enum Status {
 	// Slows and stops them to match what's on them now.
 	private static void apply(LivingEntity target) {
 		boolean stopped = has(target, FREEZE) || has(target, STUN);
-		float slow = stopped ? 1 : stacks(target, CHILL) * CHILL_SLOW;
+		float slow = stopped || has(target, ROOT) ? 1 : Math.min(0.8F, stacks(target, CHILL) * CHILL_SLOW + (has(target, SLOW) ? SLOW_BY : 0));
 		AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (speed != null) {
 			if (slow > 0) {

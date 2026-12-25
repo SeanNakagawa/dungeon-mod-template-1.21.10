@@ -58,10 +58,32 @@ public final class Loot {
 		}
 		stack.set(Gear.STATS, round(StatBlock.of(stats)));
 		stack.set(Gear.RARITY, rarity.id());
+		stack.set(Gear.ITEM_LEVEL, itemLevel(floor, rarity));
 		if (rarity.ordinal() > 0) {
 			String name = NAMES[random.nextInt(NAMES.length)] + " " + stack.getHoverName().getString().replace("Berserker ", "").replace("Training ", "");
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(rarity.color).withItalic(false)));
 		}
+		return stack;
+	}
+
+	/** How deep it's from, plus a little for its rarity. */
+	private static int itemLevel(int floor, Rarity rarity) {
+		return Formulas.mobLevel(floor, 0) + rarity.ordinal();
+	}
+
+	/** A unique keeps its name and always has the same kinds of stats. Only how strong they are changes. */
+	public static ItemStack unique(Item item, int floor, RandomSource random) {
+		ItemStack stack = new ItemStack(item);
+		Rarity rarity = Gear.rarity(stack);
+		float grown = 1 + (floor - 1) * PER_FLOOR;
+		Gear.Weapon plain = stack.get(Gear.WEAPON);
+		if (plain != null) {
+			stack.set(Gear.WEAPON, plain.withDamage(Math.round(plain.damage() * grown * vary(random))));
+		}
+		Map<Stat, Float> stats = new EnumMap<>(Stat.class);
+		stack.getOrDefault(Gear.STATS, StatBlock.NONE).values().forEach((stat, amount) -> stats.put(stat, amount * vary(random)));
+		stack.set(Gear.STATS, round(StatBlock.of(stats)));
+		stack.set(Gear.ITEM_LEVEL, itemLevel(floor, rarity));
 		return stack;
 	}
 
@@ -80,16 +102,17 @@ public final class Loot {
 	private static List<Stat> extras(HeroClass hero) {
 		return switch (hero) {
 			case BERSERKER -> List.of(Stat.ATTACK_POWER, Stat.BLOODLUST, Stat.BRUTE, Stat.MULTI_HIT, Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.MAX_HEALTH, Stat.DEFENSE, Stat.LUCK);
-			case MAGE -> List.of(Stat.ARCANA, Stat.BLOOD_ARCANA, Stat.MANA, Stat.MANA_REGEN, Stat.COOLDOWN, Stat.MENDING, Stat.MAX_HEALTH, Stat.LUCK);
+			case MAGE -> List.of(Stat.ARCANA, Stat.FIRE_ARCANA, Stat.WATER_ARCANA, Stat.NATURE_ARCANA, Stat.DARK_ARCANA, Stat.RUNE_ARCANA, Stat.STORM_ARCANA, Stat.MANA, Stat.MANA_REGEN, Stat.COOLDOWN, Stat.THRIFT, Stat.MENDING, Stat.MAX_HEALTH, Stat.LUCK);
 			case MARKSMAN -> List.of(Stat.DEADEYE, Stat.LONGSHOT, Stat.MULTISHOT, Stat.PIERCE, Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.ATTACK_SPEED, Stat.MOVE_SPEED, Stat.LUCK);
 		};
 	}
 
 	/** A fair amount of each stat for one roll on a common item. */
-	private static double typical(Stat stat) {
+	static double typical(Stat stat) {
 		return switch (stat) {
 			case MAX_HEALTH, MANA, BLOODLUST, LONGSHOT, MULTISHOT, PIERCE -> 12;
 			case MANA_REGEN -> 0.7;
+			case THRIFT, HEALING, ABILITY_DAMAGE -> 4;
 			case CRIT_CHANCE, COOLDOWN, MOVE_SPEED -> 3;
 			case BRUTE, ATTACK_SPEED, MULTI_HIT -> 5;
 			default -> 8;

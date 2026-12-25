@@ -34,7 +34,10 @@ public enum WeaponType {
 	KNIFE("Throwing Knife", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 18, 4, 24, 0),
 	TOMAHAWK("Tomahawk", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 40, 9, 22, 0),
 	JAVELIN("Throwing Spear", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 62, 13, 34, 0),
-	CHAKRAM("Chakram", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 34, 11, 18, 0);
+	CHAKRAM("Chakram", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 34, 11, 18, 0),
+
+	/** Magic you hold down instead of throwing: it streams for as long as you keep the button pressed. */
+	CATALYST("Catalyst", Hold.ONE_HANDED, Formulas.Kind.MAGIC, 15, 4, 15, 0);
 
 	public enum Hold {
 		TWO_HANDED("Two-handed. Your off hand doesn't count."),

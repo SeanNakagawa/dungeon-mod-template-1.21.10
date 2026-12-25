@@ -60,6 +60,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		this.context = context;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			this.world = world;
+			quick();
 			world.getServer().waitFor(server -> !server.getPlayerList().getPlayers().isEmpty() && Dungeon.isHere(player(server)), 400);
 			context.waitTicks(60);
 			camera(CameraType.THIRD_PERSON_BACK);
@@ -75,6 +76,15 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	// ---- The pieces ----
+
+	/** Shorter events and a shorter stay after the boss, so the test doesn't take all day. */
+	protected static void quick() {
+		net.sean.dungeonmod.Config config = net.sean.dungeonmod.Config.get();
+		config.events.defendSeconds = 7;
+		config.events.survivalSeconds = 5;
+		config.events.shrineSeconds = 7;
+		config.run.secondsAfterBoss = 14;
+	}
 
 	protected void town() {
 		shot("01-town");
@@ -206,8 +216,15 @@ public class PlaythroughTest implements FabricClientGameTest {
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 100, "the boss didn't count");
 		context.waitTicks(30);
 		shot("27-loot");
-		context.waitTicks(40);
-		shot("28-crowns");
+		context.waitTicks(70);
+		shot("28-results");
+		check(context.computeOnClient(client -> client.gui.screen() instanceof net.sean.dungeonmod.client.ResultsScreen), "the results didn't open");
+		choose();
+		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z + 4));
+		context.getInput().lookAt(180, 8);
+		context.waitTicks(10);
+		shot("28-exit");
+		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z));
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 400, "never went home");
 		context.waitTicks(20);
 		server(server -> {
@@ -413,8 +430,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 			}
 			// Rewards are three different ones this class can use
 			for (int i = 0; i < 200; i++) {
-				List<Boon> offer = Boon.offer(HeroClass.MAGE, 1, i % 2 == 0, player.getRandom());
-				check(offer.stream().distinct().count() == 3 && offer.stream().allMatch(b -> b.hero() == null || b.hero() == HeroClass.MAGE), "bad offer " + offer);
+				List<Boon> offer = Boon.offer(hero, i % 2 == 0, player.getRandom());
+				check(offer.stream().distinct().count() == 3 && offer.stream().allMatch(b -> b.hero() == null || b.hero() == hero.heroClass()), "bad offer " + offer);
 			}
 			// Nothing wears out
 			for (var item : List.of(ModItems.BERSERKER_CHESTPLATE, Items.WOODEN_SWORD)) {
@@ -442,6 +459,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 100, "the run kept going");
 		context.waitTicks(20);
+		shot("61-failed");
+		choose();
 		server(server -> {
 			ServerPlayer player = player(server);
 			check(Dungeon.isHere(player) && player.getX() < 100 && !player.isSpectator() && player.getHealth() == player.getMaxHealth() && Hero.coins(player) >= coins,
@@ -487,6 +506,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 			shot("6" + floor + "-boss");
 			clear();
 			waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 200, "the boss didn't count on floor " + floor);
+			context.waitTicks(70);
+			choose();
 			waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 500, "never went home from floor " + floor);
 			context.waitTicks(20);
 		}
@@ -592,7 +613,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.waitTicks(8);
 		}
 		context.runOnClient(client -> {
-			if (client.gui.screen() instanceof ChoiceScreen) {
+			if (client.gui.screen() instanceof ChoiceScreen || client.gui.screen() instanceof net.sean.dungeonmod.client.ResultsScreen) {
 				client.gui.setScreen(null);
 			}
 		});
@@ -636,16 +657,30 @@ public class PlaythroughTest implements FabricClientGameTest {
 		return went;
 	}
 
-	/** Beats every mob in the room you're in, or everything at the boss. */
+	/** Beats every mob in the room you're in until it counts as cleared, or everything at the boss. */
 	protected void clear() {
-		server(server -> {
-			int here = Rooms.roomAt(Dungeon.layout(), player(server).position());
-			for (Mob mob : List.copyOf(Dungeon.mobs())) {
-				if (Dungeon.atBoss() || Rooms.roomAt(Dungeon.layout(), mob.position()) == here) {
-					mob.hurtServer(player(server).level(), mob.damageSources().genericKill(), 100000);
+		for (int i = 0; i < 250; i++) {
+			boolean done = ask(server -> {
+				if (Dungeon.phase() != Dungeon.Phase.FIGHT) {
+					return true;
 				}
+				int here = Dungeon.atBoss() ? -1 : Rooms.roomAt(Dungeon.layout(), player(server).position());
+				for (Mob mob : List.copyOf(Dungeon.mobs())) {
+					if (mob.isAlive() && (Dungeon.atBoss() || Rooms.roomAt(Dungeon.layout(), mob.position()) == here)) {
+						mob.hurtServer(player(server).level(), mob.damageSources().genericKill(), 100000);
+					}
+				}
+				if (!Dungeon.atBoss()) { // something may have thrown us out of the way
+					player(server).setHealth(player(server).getMaxHealth());
+				}
+				return !Dungeon.atBoss() && (here < 0 || Dungeon.state(here) == Dungeon.DONE);
+			});
+			if (done) {
+				return;
 			}
-		});
+			context.waitTicks(4);
+		}
+		check(false, "that room never got cleared");
 	}
 
 	protected static ServerPlayer player(MinecraftServer server) {

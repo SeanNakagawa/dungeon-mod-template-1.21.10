@@ -21,19 +21,25 @@ import net.minecraft.world.item.ItemStack;
 
 /** What our items carry: weapons have a type and Attack, and anything can have a rarity, stats, a reforge and special effects. */
 public final class Gear {
-	/** damage is what the player sees as Attack. */
-	public record Weapon(WeaponType type, float damage, Formulas.School school) {
+	/** damage is what the player sees as Attack. cast is the id of its own way of casting in Casts, or empty for what its type does. */
+	public record Weapon(WeaponType type, float damage, School school, String cast) {
+		public Weapon(WeaponType type, float damage, School school) {
+			this(type, damage, school, "");
+		}
+
 		private static final Codec<Weapon> CODEC = RecordCodecBuilder.create(builder -> builder.group(
 				Codec.STRING.optionalFieldOf("type", "").forGetter(weapon -> weapon.type.id()),
 				Codec.STRING.optionalFieldOf("kind", "MELEE").forGetter(weapon -> weapon.kind().name()),
 				Codec.FLOAT.fieldOf("damage").forGetter(Weapon::damage),
-				Codec.STRING.xmap(Formulas.School::valueOf, Enum::name).optionalFieldOf("school", Formulas.School.ARCANE).forGetter(Weapon::school)
-		).apply(builder, (type, kind, damage, school) -> new Weapon(WeaponType.byId(type, Formulas.Kind.valueOf(kind)), damage, school)));
+				Codec.STRING.xmap(School::valueOf, Enum::name).optionalFieldOf("school", School.ARCANE).forGetter(Weapon::school),
+				Codec.STRING.optionalFieldOf("cast", "").forGetter(Weapon::cast)
+		).apply(builder, (type, kind, damage, school, cast) -> new Weapon(WeaponType.byId(type, Formulas.Kind.valueOf(kind)), damage, school, cast)));
 		private static final StreamCodec<RegistryFriendlyByteBuf, Weapon> STREAM = StreamCodec.composite(
 				ByteBufCodecs.STRING_UTF8, weapon -> weapon.type.name(),
 				ByteBufCodecs.FLOAT, Weapon::damage,
 				ByteBufCodecs.STRING_UTF8, weapon -> weapon.school.name(),
-				(type, damage, school) -> new Weapon(WeaponType.valueOf(type), damage, Formulas.School.valueOf(school)));
+				ByteBufCodecs.STRING_UTF8, Weapon::cast,
+				(type, damage, school, cast) -> new Weapon(WeaponType.valueOf(type), damage, School.valueOf(school), cast));
 
 		public Formulas.Kind kind() {
 			return type.kind;
@@ -57,7 +63,7 @@ public final class Gear {
 		}
 
 		public Weapon withDamage(float amount) {
-			return new Weapon(type, amount, school);
+			return new Weapon(type, amount, school, cast);
 		}
 	}
 
@@ -74,7 +80,16 @@ public final class Gear {
 	public static final DataComponentType<List<String>> TRAITS = register("traits", DataComponentType.<List<String>>builder()
 			.persistent(Codec.STRING.listOf()).networkSynchronized(ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list())).build());
 
-	static final Weapon FISTS = new Weapon(WeaponType.SHORTSWORD, 5, Formulas.School.ARCANE);
+	/** Which GearSet it's in, which Evolution path it took, and the line a unique item says about itself. */
+	public static final DataComponentType<String> SET = text("set"), PATH = text("path"), UNIQUE = text("unique");
+	/** What a weapon has done so far, for Evolution. */
+	public static final DataComponentType<Map<String, Integer>> GROWTH = register("growth", DataComponentType.<Map<String, Integer>>builder()
+			.persistent(Codec.unboundedMap(Codec.STRING, Codec.INT)).networkSynchronized(ByteBufCodecs.<RegistryFriendlyByteBuf, String, Integer, Map<String, Integer>>map(
+					java.util.HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT)).build());
+	/** How deep it came from, in what order it was found, and whether its owner locked it. */
+	public static final DataComponentType<Integer> ITEM_LEVEL = number("item_level"), FOUND = number("found"), LOCKED = number("locked");
+
+	static final Weapon FISTS = new Weapon(WeaponType.SHORTSWORD, 5, School.ARCANE);
 	/** How much of an orb anyone but a mage gets. */
 	public static final float BORROWED_ORB = 0.35F;
 
@@ -91,6 +106,10 @@ public final class Gear {
 
 	private static DataComponentType<String> text(String name) {
 		return register(name, DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8.<RegistryFriendlyByteBuf>cast()).build());
+	}
+
+	private static DataComponentType<Integer> number(String name) {
+		return register(name, DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast()).build());
 	}
 
 	private static StatBlock fromNames(Map<String, Float> names) {
@@ -130,9 +149,13 @@ public final class Gear {
 		return Reforge.byId(stack.getOrDefault(REFORGE, ""));
 	}
 
-	/** An item's own stats plus its reforge. */
+	/** An item's own stats plus its reforge and what it evolved into. */
 	public static StatBlock stats(ItemStack stack) {
 		StatBlock stats = stack.getOrDefault(STATS, StatBlock.NONE);
+		Evolution.Path path = Evolution.taken(stack);
+		if (path != null) {
+			stats = stats.plus(path.stats());
+		}
 		Reforge reforge = reforge(stack);
 		return reforge == null ? stats : stats.plus(reforge.statsFor(rarity(stack)));
 	}
@@ -223,6 +246,48 @@ public final class Gear {
 		return active(player).stream().anyMatch(stack -> stack.getOrDefault(TRAITS, List.<String>of()).contains(trait.id()));
 	}
 
+	/** Ids of everything special on this item. */
+	public static List<String> perks(ItemStack stack) {
+		List<String> perks = new ArrayList<>(stack.getOrDefault(TRAITS, List.<String>of()));
+		Evolution.Path path = Evolution.taken(stack);
+		if (path != null && path.perk() != null) {
+			perks.add(path.perk());
+		}
+		return perks;
+	}
+
+	public static boolean isUnique(ItemStack stack) {
+		return stack.has(UNIQUE);
+	}
+
+	public static boolean isLocked(ItemStack stack) {
+		return stack.getOrDefault(LOCKED, 0) > 0;
+	}
+
+	public static int itemLevel(ItemStack stack) {
+		return stack.getOrDefault(ITEM_LEVEL, 1);
+	}
+
+	/** A rough single number for how good something is, only for sorting and pointing out upgrades. */
+	public static float score(ItemStack stack, HeroClass hero) {
+		float score = 0;
+		for (Map.Entry<Stat, Float> entry : stats(stack).values().entrySet()) {
+			Stat stat = entry.getKey();
+			boolean mine = stat.role == Stat.Role.ANY || hero.roles.contains(stat.role);
+			boolean useful = switch (stat.group) {
+				case MELEE -> hero == HeroClass.BERSERKER;
+				case RANGED -> hero == HeroClass.MARKSMAN;
+				default -> true;
+			};
+			score += (float) (entry.getValue() / Loot.typical(stat)) * (mine ? 1 : 0.5F) * (useful ? 1 : 0.2F);
+		}
+		Weapon weapon = stack.get(WEAPON);
+		if (weapon != null) {
+			score += weapon.damage / weapon.type.attack * 10 * (weapon.fits(hero) ? 1 : Formulas.WRONG_WEAPON);
+		}
+		return score + perks(stack).size() * 1.5F;
+	}
+
 	public static boolean has(ItemStack stack, Trait trait) {
 		return stack.getOrDefault(TRAITS, List.<String>of()).contains(trait.id());
 	}
@@ -232,7 +297,8 @@ public final class Gear {
 	/** The item's name in its color, with its reforge in front. */
 	public static Component name(ItemStack stack) {
 		Reforge reforge = reforge(stack);
-		String name = stack.getHoverName().getString();
+		Evolution.Path path = Evolution.taken(stack);
+		String name = path != null ? path.name() : stack.getHoverName().getString();
 		return Component.literal(reforge == null ? name : reforge.name() + " " + name).withStyle(style -> style.withColor(rarity(stack).color).withItalic(false));
 	}
 
@@ -269,9 +335,17 @@ public final class Gear {
 			String gives = String.join(", ", reforge.statsFor(rarity(stack)).values().entrySet().stream().map(e -> e.getKey().showChange(e.getValue()) + " " + e.getKey().brief).toList());
 			lines.add(Component.literal(reforge.name() + ": ").withStyle(ChatFormatting.AQUA).append(Component.literal(gives).withStyle(ChatFormatting.DARK_AQUA)));
 		}
-		for (String id : stack.getOrDefault(TRAITS, List.<String>of())) {
+		if (Evolution.taken(stack) != null) {
+			String gives = String.join(", ", Evolution.taken(stack).stats().values().entrySet().stream().map(e -> e.getKey().showChange(e.getValue()) + " " + e.getKey().brief).toList());
+			lines.add(Component.literal("Evolved: ").withStyle(ChatFormatting.LIGHT_PURPLE).append(Component.literal(gives).withStyle(ChatFormatting.DARK_PURPLE)));
+		}
+		for (String id : perks(stack)) {
 			Trait trait = Trait.byId(id);
-			if (trait != null) {
+			Perk perk = Perks.get(id);
+			if (perk != null) {
+				lines.add(Component.literal(perk.label).withStyle(ChatFormatting.GOLD));
+				wrap(lines, perk.description);
+			} else if (trait != null) {
 				lines.add(Component.literal(trait.label).withStyle(ChatFormatting.GOLD));
 				wrap(lines, trait.description);
 			}
@@ -284,6 +358,25 @@ public final class Gear {
 				lines.add(Component.literal("Extra: " + extra.name()).withStyle(ChatFormatting.GOLD));
 				wrap(lines, extra.description());
 			}
+		}
+		Casts.Cast cast = weapon == null ? null : Casts.get(weapon.cast);
+		if (cast != null) {
+			lines.add(Component.literal(weapon.school.label + " magic").withStyle(style -> style.withColor(weapon.school.color)));
+			wrap(lines, cast.description());
+		}
+		Evolution evolution = Evolution.of(stack);
+		if (evolution != null && Evolution.taken(stack) == null) {
+			lines.add(Component.literal(evolution.isReady(stack) ? "Ready to evolve at the blacksmith" : "Evolves after").withStyle(ChatFormatting.LIGHT_PURPLE));
+			Evolution.COUNTS.forEach((count, label) -> {
+				if (evolution.needs().containsKey(count)) {
+					int done = Evolution.done(stack, count), need = evolution.need(count);
+					lines.add(Component.literal(" " + label + ": ").withStyle(ChatFormatting.GRAY)
+							.append(Component.literal(String.format(java.util.Locale.ROOT, "%,d / %,d", done, need)).withStyle(done >= need ? ChatFormatting.GREEN : ChatFormatting.WHITE)));
+				}
+			});
+		}
+		if (isUnique(stack)) {
+			wrap(lines, stack.get(UNIQUE), ChatFormatting.DARK_PURPLE);
 		}
 		if (weapon != null) {
 			wrap(lines, weapon.type.hold.description, ChatFormatting.DARK_GRAY);
@@ -319,9 +412,25 @@ public final class Gear {
 		lines.add(Component.literal(line.toString().trim()).withStyle(color));
 	}
 
+	/** The set it belongs to, with how many pieces this player has on and which bonuses that turns on. */
+	public static List<Component> describeSet(ItemStack stack, Player player) {
+		GearSet set = GearSet.of(stack);
+		if (set == null) {
+			return List.of();
+		}
+		List<Component> lines = new ArrayList<>();
+		int worn = player == null ? 0 : set.worn(player);
+		lines.add(Component.literal(set.name() + " (" + worn + " of " + set.size() + ")").withStyle(style -> style.withColor(set.color())));
+		for (GearSet.Tier tier : set.tiers()) {
+			boolean on = worn >= tier.pieces();
+			wrap(lines, tier.pieces() + ": " + tier.text(), on ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY);
+		}
+		return lines;
+	}
+
 	/** Legendary Wand. Goes at the very bottom. */
 	public static Component bottom(ItemStack stack) {
 		Rarity rarity = rarity(stack);
-		return Component.literal((rarity.label + " " + typeName(stack)).trim()).withStyle(style -> style.withColor(rarity.color).withBold(true).withItalic(false));
+		return Component.literal((rarity.label + (isUnique(stack) ? " Unique " : " ") + typeName(stack)).trim() + (stack.has(ITEM_LEVEL) ? "  Lv " + itemLevel(stack) : "") + (isLocked(stack) ? "  Locked" : "")).withStyle(style -> style.withColor(rarity.color).withBold(true).withItalic(false));
 	}
 }

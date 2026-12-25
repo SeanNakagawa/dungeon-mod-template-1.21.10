@@ -74,6 +74,6 @@ public record Reforge(String id, String name, For use, StatBlock stats) {
 			return weapon.kind() == Formulas.Kind.MAGIC;
 		}
 		return stack.getOrDefault(Gear.STATS, StatBlock.NONE).values().entrySet().stream()
-				.anyMatch(entry -> entry.getKey().group == Stat.Group.MAGIC && entry.getKey() != Stat.COOLDOWN && entry.getValue() > 0);
+				.anyMatch(entry -> (entry.getKey().group == Stat.Group.MAGIC || entry.getKey().group == Stat.Group.SCHOOLS) && entry.getKey() != Stat.COOLDOWN && entry.getValue() > 0);
 	}
 }

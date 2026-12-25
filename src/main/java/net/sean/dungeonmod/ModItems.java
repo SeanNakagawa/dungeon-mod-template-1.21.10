@@ -74,6 +74,34 @@ public final class ModItems {
 	public static final Item JAVELIN = weapon("throwing_spear", WeaponType.JAVELIN, 62, StatBlock.of(Stat.PIERCE, 100));
 	public static final Item CHAKRAM = weapon("chakram", WeaponType.CHAKRAM, 34, StatBlock.of(Stat.PIERCE, 300));
 
+	// ---- Magic, one for each school. How each one casts is in Casts. The five strange ones only come from bosses and secrets. ----
+
+	public static final Item EMBERWAKE = magic("emberwake_staff", WeaponType.STAFF, 48, School.FIRE, "ember", StatBlock.of(Stat.FIRE_ARCANA, 8));
+	public static final Item TIDECALLER = magic("tidecaller", WeaponType.STAFF, 44, School.WATER, "tide", StatBlock.of(Stat.WATER_ARCANA, 8));
+	public static final Item THORNROOT = magic("thornroot_staff", WeaponType.STAFF, 46, School.NATURE, "thorns", StatBlock.of(Stat.NATURE_ARCANA, 6, Stat.MENDING, 8));
+	public static final Item SOUL_LANTERN = magic("soul_lantern", WeaponType.CATALYST, 15, School.DARK, "siphon", StatBlock.of(Stat.DARK_ARCANA, 8));
+	public static final Item RUNEWEAVER = magic("runeweaver", WeaponType.WAND, 34, School.ARCANE, "runes", StatBlock.of(Stat.RUNE_ARCANA, 8));
+	public static final Item STORMCALLER = magic("stormcaller", WeaponType.WAND, 27, School.STORM, "bolt", StatBlock.of(Stat.STORM_ARCANA, 8));
+	public static final Item SINGULARITY = strange("singularity", WeaponType.TOME, 120, School.GRAVITY, "well", StatBlock.of(Stat.MANA, 40), "It was heavier yesterday.");
+	public static final Item HOURGLASS = strange("borrowed_hourglass", WeaponType.WAND, 30, School.TIME, "echo", StatBlock.of(Stat.COOLDOWN, 6), "Whoever lent it wants it back.");
+	public static final Item STARFALL_CODEX = strange("starfall_codex", WeaponType.TOME, 135, School.COSMIC, "stars", StatBlock.of(Stat.MANA_REGEN, 1.5), "The pages are warm at night.");
+	public static final Item RIFTBLADE = strange("riftblade", WeaponType.WAND, 32, School.VOID, "rift", StatBlock.of(Stat.THRIFT, 8), "It has only ever had one edge.");
+	public static final Item CRIMSON_CHALICE = strange("crimson_chalice", WeaponType.CATALYST, 26, School.BLOOD, "lances", StatBlock.of(Stat.BLOOD_ARCANA, 15, Stat.MAX_HEALTH, 15), "Never quite empty.");
+
+	// ---- Uniques. Who drops them is in Drops, and what they do in Perks. ----
+
+	public static final Item UNBURIED_GREATSWORD = item("unburied_greatsword", Item::new, unique("epic", StatBlock.of(Stat.BRUTE, 12, Stat.BLOODLUST, 20), "They buried him holding it.", "unburied_wrath")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.LONGSWORD, 88, School.ARCANE)));
+	public static final Item WIDOWS_CHAIN = item("widows_chain", Item::new, unique("epic", StatBlock.of(Stat.ATTACK_POWER, 14, Stat.MULTI_HIT, 8), "She doesn't need it anymore.", "widows_grip")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.CHAIN, 68, School.ARCANE)));
+	public static final Item GATEBREAKER = item("gatebreaker", Item::new, unique("rare", StatBlock.of(Stat.ATTACK_POWER, 10, Stat.DEFENSE, 8), "There used to be a gate.", "gatebreaker")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.HAMMER, 105, School.ARCANE)));
+	public static final Item WARDENS_OATH = item("wardens_oath", Item::new, unique("rare", StatBlock.of(Stat.MAX_HEALTH, 22, Stat.DEFENSE, 10), "Nobody passes.", "wardens_oath").component(Gear.EQUIP, EquipSlot.NECKLACE.kind));
+	public static final Item HEARTWOOD_LOCKET = item("heartwood_locket", Item::new, unique("epic", StatBlock.of(Stat.MAX_HEALTH, 20, Stat.HEALING, 12, Stat.NATURE_ARCANA, 10), "Something in it is still growing.", "heartwood").component(Gear.EQUIP, EquipSlot.NECKLACE.kind));
+	public static final Item TWIN_BAND = item("twin_band", Item::new, unique("epic", StatBlock.of(Stat.CRIT_CHANCE, 5, Stat.MAX_HEALTH, 12), "There's another one somewhere.", "twin_bond").component(Gear.EQUIP, EquipSlot.RING_1.kind));
+	public static final Item MAGISTERS_EYE = item("magisters_eye", Item::new, unique("legendary", StatBlock.of(Stat.MANA, 60, Stat.ABILITY_DAMAGE, 12), "It still reads ahead.", "magisters_eye").component(Gear.EQUIP, EquipSlot.HEADWEAR.kind));
+	public static final Item BROKEN_CREST = item("broken_crest", Item::new, unique("rare", StatBlock.of(Stat.DEFENSE, 14, Stat.CRIT_DAMAGE, 12), "Half of a promise.", "broken_crest").component(Gear.EQUIP, EquipSlot.BRACELET.kind));
+
 	// ---- Equipment, for the slots beside your armor ----
 
 	public static final Item CIRCLET = equipment("oracle_circlet", EquipSlot.HEADWEAR, StatBlock.of(Stat.MANA, 25, Stat.COOLDOWN, 4));
@@ -90,30 +118,77 @@ public final class ModItems {
 	// The helmet has its own 3D model with horns. The rest is drawn like any other armor.
 	public static final Item BERSERKER_HELMET = item("berserker_helmet", Item::new, new Item.Properties().stacksTo(1)
 			.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER).build())
-			.component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 12, Stat.CRIT_CHANCE, 3)));
+			.component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 12, Stat.CRIT_CHANCE, 3)).component(Gear.SET, "bloodsworn"));
 	public static final Item BERSERKER_CHESTPLATE = item("berserker_chestplate", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.CHESTPLATE).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 22, Stat.MAX_HEALTH, 10)));
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.CHESTPLATE).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 22, Stat.MAX_HEALTH, 10)).component(Gear.SET, "bloodsworn"));
 	public static final Item BERSERKER_LEGGINGS = item("berserker_leggings", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.LEGGINGS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 16, Stat.ATTACK_POWER, 5)));
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.LEGGINGS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 16, Stat.ATTACK_POWER, 5)).component(Gear.SET, "bloodsworn"));
 	public static final Item BERSERKER_BOOTS = item("berserker_boots", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.BOOTS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 10, Stat.MOVE_SPEED, 4)));
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.BOOTS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 10, Stat.MOVE_SPEED, 4)).component(Gear.SET, "bloodsworn"));
+
+	// ---- Sets. What they do together is in GearSet. The art is the berserker's in other colors for now. ----
+
+	public static final List<Item> SETS = java.util.stream.Stream.of(
+			set("gravekeeper", StatBlock.of(Stat.DEFENSE, 12, Stat.MAX_HEALTH, 6), StatBlock.of(Stat.DEFENSE, 20, Stat.MAX_HEALTH, 14), StatBlock.of(Stat.DEFENSE, 16, Stat.HEALING, 5), StatBlock.of(Stat.DEFENSE, 10, Stat.MOVE_SPEED, 3)),
+			set("infernal", StatBlock.of(Stat.DEFENSE, 6, Stat.FIRE_ARCANA, 8), StatBlock.of(Stat.DEFENSE, 12, Stat.FIRE_ARCANA, 10), StatBlock.of(Stat.DEFENSE, 9, Stat.MANA, 20), StatBlock.of(Stat.DEFENSE, 5, Stat.FIRE_ARCANA, 5, Stat.MOVE_SPEED, 2)),
+			set("verdant", StatBlock.of(Stat.DEFENSE, 6, Stat.NATURE_ARCANA, 6, Stat.MENDING, 6), StatBlock.of(Stat.DEFENSE, 12, Stat.MAX_HEALTH, 12, Stat.MENDING, 8), StatBlock.of(Stat.DEFENSE, 9, Stat.NATURE_ARCANA, 8), StatBlock.of(Stat.DEFENSE, 5, Stat.HEALING, 8)),
+			set("astral", StatBlock.of(Stat.DEFENSE, 5, Stat.RUNE_ARCANA, 8, Stat.MANA, 15), StatBlock.of(Stat.DEFENSE, 10, Stat.RUNE_ARCANA, 10), StatBlock.of(Stat.DEFENSE, 8, Stat.THRIFT, 5), StatBlock.of(Stat.DEFENSE, 5, Stat.COOLDOWN, 3)))
+			.flatMap(List::stream).toList();
+
+	// ---- Trap blocks, to put in the floor of rooms ----
+
+	public static final net.minecraft.world.level.block.Block SPIKE_TRAP = trap("spike_trap", TrapBlock.Kind.SPIKES), FLAME_VENT = trap("flame_vent", TrapBlock.Kind.FLAMES);
 
 	private ModItems() {
 	}
 
+	private static net.minecraft.world.level.block.Block trap(String name, TrapBlock.Kind kind) {
+		Identifier id = DungeonMod.id(name);
+		net.minecraft.world.level.block.Block block = Registry.register(BuiltInRegistries.BLOCK, id, new TrapBlock(kind, net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+				.strength(2).sound(net.minecraft.world.level.block.SoundType.STONE).setId(ResourceKey.create(Registries.BLOCK, id))));
+		item(name, properties -> new net.minecraft.world.item.BlockItem(block, properties.useBlockDescriptionPrefix()), new Item.Properties());
+		return block;
+	}
+
+	/** Helmet, chestplate, leggings and boots of a set, by its GearSet id. */
+	private static List<Item> set(String id, StatBlock helmet, StatBlock chest, StatBlock legs, StatBlock boots) {
+		ArmorMaterial material = new ArmorMaterial(20, Map.of(ArmorType.HELMET, 0, ArmorType.CHESTPLATE, 0, ArmorType.LEGGINGS, 0, ArmorType.BOOTS, 0), 10, SoundEvents.ARMOR_EQUIP_LEATHER, 0, 0,
+				TagKey.create(Registries.ITEM, DungeonMod.id("repairs_" + id)), ResourceKey.create(EquipmentAssets.ROOT_ID, DungeonMod.id(id)));
+		return List.of(piece(id + "_helmet", id, material, ArmorType.HELMET, helmet), piece(id + "_chestplate", id, material, ArmorType.CHESTPLATE, chest),
+				piece(id + "_leggings", id, material, ArmorType.LEGGINGS, legs), piece(id + "_boots", id, material, ArmorType.BOOTS, boots));
+	}
+
+	private static Item piece(String name, String set, ArmorMaterial material, ArmorType type, StatBlock stats) {
+		return item(name, Item::new, new Item.Properties().humanoidArmor(material, type).component(Gear.RARITY, "common").component(Gear.STATS, stats).component(Gear.SET, set));
+	}
+
+	private static Item.Properties unique(String rarity, StatBlock stats, String line, String... perks) {
+		return new Item.Properties().stacksTo(1).component(Gear.RARITY, rarity).component(Gear.STATS, stats).component(Gear.UNIQUE, line).component(Gear.TRAITS, List.of(perks));
+	}
+
+	private static Item magic(String name, WeaponType type, float attack, School school, String cast, StatBlock stats) {
+		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(type, attack, school, cast)));
+	}
+
+	private static Item strange(String name, WeaponType type, float attack, School school, String cast, StatBlock stats, String line) {
+		return item(name, Item::new, unique("legendary", stats, line).component(Gear.WEAPON, new Gear.Weapon(type, attack, school, cast)));
+	}
+
 	/** Every type of weapon, then equipment, then armor. Loot and the creative menu read this. */
 	public static final List<Item> WEAPONS = List.of(BERSERKER_AXE, LONGSWORD, SHORTSWORD, DAGGER, HAMMER, SPEAR, CHAIN_WHIP,
-			TRAINING_STAFF, WAND, TOME, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
+			TRAINING_STAFF, WAND, TOME, EMBERWAKE, TIDECALLER, THORNROOT, SOUL_LANTERN, RUNEWEAVER, STORMCALLER, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
 			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
 	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
-	public static final List<Item> ARMOR = List.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS);
+	public static final List<Item> ARMOR = java.util.stream.Stream.concat(java.util.stream.Stream.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS), SETS.stream()).toList();
+	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
+			WARDENS_OATH, HEARTWOOD_LOCKET, TWIN_BAND, MAGISTERS_EYE, BROKEN_CREST);
 
 	private static Item weapon(String name, WeaponType type, float attack, StatBlock stats, Trait... traits) {
-		return item(name, Item::new, gear(stats, traits).component(Gear.WEAPON, new Gear.Weapon(type, attack, Formulas.School.ARCANE)));
+		return item(name, Item::new, gear(stats, traits).component(Gear.WEAPON, new Gear.Weapon(type, attack, School.ARCANE)));
 	}
 
 	private static Item orb(String name, OrbKind kind, float power, StatBlock stats) {
-		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(WeaponType.ORB, power, Formulas.School.ARCANE)).component(Gear.ORB, kind.id()));
+		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(WeaponType.ORB, power, School.ARCANE)).component(Gear.ORB, kind.id()));
 	}
 
 	private static Item equipment(String name, EquipSlot slot, StatBlock stats, Trait... traits) {
@@ -138,6 +213,9 @@ public final class ModItems {
 					WEAPONS.forEach(output::accept);
 					EQUIPMENT.forEach(output::accept);
 					ARMOR.forEach(output::accept);
+					UNIQUES.forEach(output::accept);
+					output.accept(SPIKE_TRAP);
+					output.accept(FLAME_VENT);
 					List.of(COIN, COIN_STACK, GEM, GOLD_BAR, CROWN, CHISEL).forEach(output::accept);
 				})
 				.build());

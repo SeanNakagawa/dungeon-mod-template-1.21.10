@@ -26,11 +26,13 @@ public final class Cutscene {
 	private static final Map<String, Cutscene> ALL = new HashMap<>();
 
 	static {
-		// Placeholder: shows off the system when a boss fight starts.
-		new Cutscene("boss_intro").fade(22, 14, true)
-				.shot(70, 9, 2.5, -12, 0, 2, 0, 5, 3, -9, 0, 3, 0)
-				.shot(45, -3, 1.2, -5, 0, 3.2, 0, 3, 1.6, -5, 0, 3.6, 0).title(76, 38, "The Gate Warden", "Keeper of this floor")
-				.fade(107, 8, false);
+		// Placeholder: the same shots for every boss, with its own name.
+		for (Bosses.Boss boss : Bosses.ALL) {
+			new Cutscene("intro_" + boss.id()).fade(22, 14, true)
+					.shot(70, 9, 2.5, -12, 0, 2, 0, 5, 3, -9, 0, 3, 0)
+					.shot(45, -3, 1.2, -5, 0, 3.2, 0, 3, 1.6, -5, 0, 3.6, 0).title(76, 38, boss.name(), boss.title())
+					.fade(107, 8, false);
+		}
 	}
 
 	public final String id;

@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "dungeon-mod:block/flame_vent"
+    },
+    "stage=1": {
+      "model": "dungeon-mod:block/flame_vent_armed"
+    },
+    "stage=2": {
+      "model": "dungeon-mod:block/flame_vent_armed"
+    },
+    "stage=3": {
+      "model": "dungeon-mod:block/flame_vent"
+    }
+  }
+}

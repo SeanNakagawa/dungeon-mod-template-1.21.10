@@ -51,7 +51,7 @@ public final class Abilities {
 					Spell.ripple(hero.world(), at, 3, ARCANE);
 					hero.soundAt(at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2F, 0.6F);
 					for (Mob mob : Spell.around(hero.world(), at, 3)) {
-						Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 1.8).push(Spell.away(at, mob).scale(0.4).add(0, 0.3, 0)));
+						Combat.hit(hero, mob, Hit.magic(School.ARCANE, 1.8).push(Spell.away(at, mob).scale(0.4).add(0, 0.3, 0)));
 					}
 				}).fire(hero.look());
 			}));
@@ -174,7 +174,7 @@ public final class Abilities {
 			hero.sound(SoundEvents.RAID_HORN.value(), 3, 1.4F);
 			Spell.ripple(hero.world(), hero.player.position(), 6, GOLD);
 			for (ServerPlayer ally : Spell.allies(hero.world(), hero.player.position(), 8)) {
-				Hero.of(ally).shield(30, 120);
+				hero.ward(ally, 30, 120);
 				Hero.of(ally).buff("war_cry", StatBlock.of(Stat.ATTACK_POWER, 20, Stat.ARCANA, 20, Stat.DEADEYE, 20), 120);
 			}
 		}));
@@ -192,7 +192,7 @@ public final class Abilities {
 			hero.soundAt(at, SoundEvents.GLASS_BREAK, 1, 0.6F);
 			Spell.zone(hero, at, 4, 100, 12, FROST, pulse -> {
 				for (Mob mob : Spell.around(hero.world(), at, 4)) {
-					Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 0.35).with(Status.CHILL, 60));
+					Combat.hit(hero, mob, Hit.magic(School.WATER, 0.35).with(Status.CHILL, 60));
 				}
 			});
 		}));
@@ -216,7 +216,7 @@ public final class Abilities {
 						hero.world().sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 2, 0.6, 0.2, 0.6, 0);
 						hero.soundAt(at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
 						for (Mob mob : Spell.around(hero.world(), at, 2.8)) {
-							Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 2.2).push(new Vec3(0, 0.35, 0)).with(Status.BURN, 80, 2));
+							Combat.hit(hero, mob, Hit.magic(School.FIRE, 2.2).push(new Vec3(0, 0.35, 0)).with(Status.BURN, 80, 2));
 						}
 					});
 				});
@@ -225,8 +225,8 @@ public final class Abilities {
 		add(Ability.of("chain_spark", "Chain Spark", "beam", 0xFFF27A, 30, 120, "Placeholder. Lightning that jumps between five enemies.", hero -> {
 			hero.play(Move.CAST);
 			hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.9F);
-			Bolt.from(hero.player).speed(3).range(24).color(0xFFF27A).onHit((mob, far) -> Spell.chain(hero.world(), (Mob) mob, 4, 7, 0xFFF27A,
-					next -> Combat.hit(hero, next, Hit.magic(Formulas.School.ARCANE, 1.3)))).fire(hero.look());
+			Bolt.from(hero.player).speed(3).range(24).color(0xFFF27A).onHit((mob, far) -> Spell.chain(hero.world(), (Mob) mob, hero.jumps(4), 7, 0xFFF27A,
+					next -> Combat.hit(hero, next, Hit.magic(School.STORM, 1.3)))).fire(hero.look());
 		}));
 		add(Ability.of("blink", "Blink", "dash", ARCANE, 25, 120, "Placeholder. Vanish and appear a few blocks ahead.", hero -> {
 			ServerPlayer player = hero.player;
@@ -251,7 +251,7 @@ public final class Abilities {
 					hero.sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.5F);
 				}
 				if (tick % 2 == 0) {
-					Spell.beam(hero, 22, 1, 0xD0213A, mob -> Combat.hit(hero, mob, Hit.magic(Formulas.School.BLOOD, 0.45)));
+					Spell.beam(hero, 22, 1, 0xD0213A, mob -> Combat.hit(hero, mob, Hit.magic(School.BLOOD, 0.45)));
 				}
 			});
 		}));
@@ -306,12 +306,33 @@ public final class Abilities {
 		}));
 		add(Ability.of("deadmans_reel", "Deadman's Reel", "charge", GOLD, 35, 280, "A harpoon that drags everyone it hits to you, straight into a handcannon.", Abilities::reel));
 
+		// ---- Picking someone first ----
+
+		add(Ability.aimed("empower", "Empower", "buff", 0x5AB4FF, 40, 300, Aim.Side.ALLY, 30, "Placeholder. Pick a teammate: 30% more damage and faster cooldowns for 8 seconds, and a heal.", (hero, target) -> {
+			ServerPlayer ally = (ServerPlayer) target;
+			hero.play(Move.CAST);
+			Spell.zap(hero.world(), hero.hand(), ally.getBoundingBox().getCenter(), 0x5AB4FF);
+			Spell.ripple(hero.world(), ally.position(), 2, 0x5AB4FF);
+			hero.soundAt(ally.position(), SoundEvents.BEACON_POWER_SELECT, 1, 1.5F);
+			hero.mend(ally, 30);
+			Hero.of(ally).buff("empower", StatBlock.of(Stat.DAMAGE, 30, Stat.COOLDOWN, 20), 160);
+		}));
+		add(Ability.aimed("doom", "Doom", "skull", 0xFF4A4A, 25, 260, Aim.Side.ENEMY, 34, "Placeholder. Pick an enemy: it's cursed and exposed for 8 seconds, wherever it goes.", (hero, target) -> {
+			hero.play(Move.CAST);
+			Spell.zap(hero.world(), hero.hand(), target.getBoundingBox().getCenter(), School.DARK.color);
+			hero.soundAt(target.position(), SoundEvents.WITHER_SHOOT, 0.7F, 0.7F);
+			Combat.hit(hero, (Mob) target, Hit.magic(School.DARK, 0.8).with(Status.CURSED, 160));
+			Status.put(target, Status.EXPOSED, 160, 1, 0, hero);
+		}));
+
 		// ---- Orbs, on the Extra button while one floats around you ----
 
 		add(Ability.of("mending_burst", "Mending Burst", "heart", GREEN, 40, 300, "All three fly out to heal and shield your allies.", hero -> hero.orbs.burst()));
 		add(Ability.of("ward_dome", "Ward Dome", "shield", 0x7FD4FF, 30, 320, "4 seconds where nothing shot at you gets through.", hero -> hero.orbs.ward()));
 		add(Ability.of("sting_swarm", "Sting Swarm", "bolt", 0xFF5AC8, 30, 200, "Each one jumps between three enemies.", hero -> hero.orbs.swarm()));
 		add(Ability.of("ring_storm", "Ring Storm", "zone", 0xFFB43C, 45, 240, "They whirl up in front of you, then shoot out one after another.", hero -> hero.orbs.storm()));
+		// Right click for weapons with their own way of casting.
+		Casts.ABILITIES.forEach(Abilities::add);
 	}
 
 	/** Out to 30 blocks, through everyone, back with everyone, and then the handcannon. */
@@ -424,6 +445,10 @@ public final class Abilities {
 
 	/** Right click with this weapon. */
 	public static Ability secondary(Gear.Weapon weapon) {
+		Casts.Cast own = Casts.get(weapon.cast());
+		if (own != null) {
+			return ALL.get(own.secondary());
+		}
 		return switch (weapon.type()) {
 			case TOME -> SPIRITS;
 			default -> switch (weapon.kind()) {

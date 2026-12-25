@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon-mod:gravekeeper"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon-mod:gravekeeper"
+      }
+    ]
+  }
+}

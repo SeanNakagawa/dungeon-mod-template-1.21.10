@@ -33,6 +33,11 @@ public final class Layout {
 		public final int id;
 		public final List<Cell> cells;
 		public Kind kind = Kind.CRYPT;
+		/** The id of its RoomEvent, or null. */
+		public String event;
+		public List<RoomModifier> modifiers = List.of();
+		/** Whether a Runic Altar or a peddler is in here. */
+		public boolean altar, merchant;
 
 		Room(int id, List<Cell> cells) {
 			this.id = id;
@@ -73,6 +78,7 @@ public final class Layout {
 	public final int floor, width, depth;
 	public final List<Room> rooms = new ArrayList<>();
 	public final List<Door> doors = new ArrayList<>();
+	public final List<Secret> secrets = new ArrayList<>();
 	public final Room start, boss;
 	/** Rooms with mobs to clear before the boss door opens. */
 	public final int needed;
@@ -95,6 +101,7 @@ public final class Layout {
 		fill(random);
 		connect(random);
 		decorate(random);
+		surprise(random);
 		int fights = (int) rooms.stream().filter(room -> room.kind.hasMobs()).count();
 		needed = Math.max(1, (int) Math.ceil(fights * BOSS_AFTER));
 	}
@@ -209,6 +216,81 @@ public final class Layout {
 			}
 		}
 		return far;
+	}
+
+	/** Everything that makes one dungeon different from the next: events, modifiers, altars, peddlers and secrets. */
+	private void surprise(Random random) {
+		Config config = Config.get();
+		List<RoomEvent.Kind> bag = new ArrayList<>(RoomEvent.KINDS.stream().filter(kind -> kind.firstFloor() <= floor).toList());
+		int many = 0;
+		List<Room> order = new ArrayList<>(rooms);
+		Collections.shuffle(order, random);
+		for (Room room : order) {
+			boolean fight = room.kind.hasMobs() && room.kind != Kind.LAIR;
+			// Optional ones only fit their own kind of room, so they don't use up the chances of the rest.
+			float chance = fight ? config.events.chance + floor * config.events.perFloor : 0.55F;
+			if ((!fight || many < config.events.most) && random.nextFloat() < chance) {
+				List<RoomEvent.Kind> fits = bag.stream().filter(kind -> kind.where() == room.kind || kind.where() == null && fight).toList();
+				RoomEvent.Kind kind = pick(fits, RoomEvent.Kind::weight, random);
+				if (kind != null) {
+					room.event = kind.id();
+					bag.remove(kind); // never the same one twice
+					many += fight ? 1 : 0;
+				}
+			}
+			if (room.kind.hasMobs() && !joined(room.id, start.id)) {
+				room.modifiers = RoomModifier.pick(floor, random);
+			}
+		}
+		List<Room> quiet = new ArrayList<>(order.stream().filter(room -> room != start && room != boss && room.event == null).toList());
+		if (floor >= config.altars.firstFloor && random.nextFloat() < config.altars.chance && !quiet.isEmpty()) {
+			quiet.removeFirst().altar = true;
+		}
+		if (random.nextFloat() < config.merchants.dungeonChance && !quiet.isEmpty()) {
+			quiet.removeFirst().merchant = true;
+		}
+		hide(config.secrets, random);
+	}
+
+	/** Hidden rooms go against the outside of the grid, where there's space behind the wall. */
+	private void hide(Config.Secrets config, Random random) {
+		List<Secret> spots = new ArrayList<>();
+		for (Room room : rooms) {
+			for (Cell cell : room.cells) {
+				for (int side = 0; side < 3; side++) {
+					if (room != boss && room.event == null && (side == 0 && cell.x == 0 || side == 1 && cell.x == width - 1 || side == 2 && cell.z == 0)) {
+						spots.add(new Secret(0, room, cell, side, null, null));
+					}
+				}
+			}
+		}
+		Collections.shuffle(spots, random);
+		List<Secret.What> whats = new ArrayList<>(List.of(Secret.What.values()));
+		List<Secret.Way> ways = new ArrayList<>(List.of(Secret.Way.values()));
+		Collections.shuffle(ways, random);
+		for (Secret spot : spots) {
+			if (secrets.size() >= 2 || random.nextFloat() >= (secrets.isEmpty() ? config.first : config.second)) {
+				break;
+			}
+			if (secrets.stream().anyMatch(other -> other.room() == spot.room())) {
+				continue;
+			}
+			Secret.What what = pick(whats, one -> one.weight, random);
+			whats.remove(what);
+			secrets.add(new Secret(secrets.size(), spot.room(), spot.cell(), spot.side(), ways.removeLast(), what));
+		}
+	}
+
+	/** One of these, more often the ones with more weight, or null if there are none. */
+	private static <T> T pick(List<T> from, java.util.function.ToDoubleFunction<T> weight, Random random) {
+		double left = random.nextDouble() * from.stream().mapToDouble(weight).sum();
+		for (T one : from) {
+			left -= weight.applyAsDouble(one);
+			if (left <= 0) {
+				return one;
+			}
+		}
+		return from.isEmpty() ? null : from.getLast();
 	}
 
 	private void decorate(Random random) {

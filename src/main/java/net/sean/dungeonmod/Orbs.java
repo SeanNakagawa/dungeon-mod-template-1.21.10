@@ -255,7 +255,7 @@ public final class Orbs {
 			ServerPlayer ally = allies.isEmpty() ? hero.player : allies.get(i % allies.size());
 			send(i, ally, at -> {
 				heal(ally, 1.6F);
-				Hero.of(ally).shield(power(), 100);
+				hero.ward(ally, power(), 100);
 				Spell.ripple(hero.world(), ally.position(), 1.8, kind.color);
 			});
 		}

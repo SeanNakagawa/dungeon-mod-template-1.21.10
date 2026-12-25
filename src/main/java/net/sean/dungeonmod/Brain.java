@@ -47,6 +47,7 @@ public final class Brain {
 	private float power = 1;
 	private int pause = 30, now, phase = -1;
 	private int untouchable;
+	private boolean sealed, halted;
 	private boolean steady;
 	private Attack attack, last;
 	private int tick, resting;
@@ -76,7 +77,26 @@ public final class Brain {
 	/** Starts the list of phases over with this one. */
 	Brain only(double from, Attack... attacks) {
 		phases.clear();
+		phase = Math.min(phase, 0);
+		if (attack != null) {
+			attack = null;
+			resting = pause;
+		}
 		return phase(from, attacks);
+	}
+
+	/** Nothing can hurt it until this is called with false. It keeps attacking. */
+	Brain seal(boolean on) {
+		sealed = on;
+		return this;
+	}
+
+	/** Stops attacking until this is called with false. */
+	Brain halt(boolean on) {
+		halted = on;
+		attack = null;
+		resting = pause;
+		return this;
 	}
 
 	/** Can't be frozen or stunned. */
@@ -115,9 +135,9 @@ public final class Brain {
 		return ALL.containsKey(mob) && ALL.get(mob).steady;
 	}
 
-	/** Between phases nothing hurts it. */
+	/** Between phases nothing hurts it, or for as long as it's sealed. */
 	public static boolean isUntouchable(Mob mob) {
-		return ALL.containsKey(mob) && ALL.get(mob).untouchable > 0;
+		return ALL.containsKey(mob) && (ALL.get(mob).untouchable > 0 || ALL.get(mob).sealed);
 	}
 
 	public static void clearAll() {
@@ -157,6 +177,10 @@ public final class Brain {
 		}
 		if (untouchable > 0) {
 			untouchable--;
+			hold();
+			return;
+		}
+		if (halted) {
 			hold();
 			return;
 		}

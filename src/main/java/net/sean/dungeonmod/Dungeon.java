@@ -50,7 +50,7 @@ public final class Dungeon {
 	/** What the map shows for each room. */
 	public static final int HIDDEN = 0, SEEN = 1, FIGHTING = 2, DONE = 3;
 
-	private static final int COUNTDOWN_TICKS = 60, LOOT_TICKS = 240;
+	private static final int COUNTDOWN_TICKS = 60;
 	private static final float HEALTH_PER_PLAYER = 0.4F;
 	private static final float CHEST_CHANCE = 0.22F, CRATE_CHANCE = 0.6F, STRAY_MINIBOSS = 0.06F;
 	private static final float MOB_LOOT = 0.025F, ELITE_LOOT = 0.18F;
@@ -71,8 +71,13 @@ public final class Dungeon {
 	private static final Set<UUID> down = new HashSet<>();
 	private static final List<Mob> mobs = new ArrayList<>();
 	private static final List<Drop> drops = new ArrayList<>();
-	private static Mob boss;
-	private static ServerBossEvent bossBar;
+	/** Rooms with something going on, by their number. */
+	private static final Map<Integer, Encounter> encounters = new HashMap<>();
+	/** Called in the middle of a fight. They give no loot and count for nothing, so nobody can farm them. */
+	private static final Set<Mob> summoned = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+	/** The boss, and whether its last body just fell. */
+	private static BossFight boss;
+	private static final Map<UUID, Integer> leaving = new HashMap<>();
 	/** Minibosses and the bar over the screen of anyone close to one. */
 	private static final Map<Mob, ServerBossEvent> minis = new HashMap<>();
 
@@ -104,7 +109,15 @@ public final class Dungeon {
 		mobs.clear();
 		drops.clear();
 		boss = null;
-		bossBar = null;
+		encounters.values().forEach(Encounter::mend);
+		encounters.clear();
+		summoned.clear();
+		leaving.clear();
+		Secrets.clearAll();
+		Altar.clearAll();
+		Merchant.clearAll();
+		Combos.clearAll();
+		Run.end();
 		minis.values().forEach(ServerBossEvent::removeAllPlayers);
 		minis.clear();
 		Crates.clearAll();
@@ -144,8 +157,117 @@ public final class Dungeon {
 		return inParty(player) && isHere(player);
 	}
 
+	/** The face of the boss fight, or null when there isn't one. */
 	public static Mob boss() {
+		return boss == null ? null : boss.main();
+	}
+
+	public static BossFight fight() {
 		return boss;
+	}
+
+	// ---- What events and other parts of a run ask for ----
+
+	static List<ServerPlayer> fighters(ServerLevel level) {
+		return here(level.getServer(), true);
+	}
+
+	/** The number of the room they're in, or -1. */
+	static int roomOf(ServerPlayer player) {
+		return layout == null || atBoss ? -1 : Rooms.roomAt(layout, player.position());
+	}
+
+	public static Encounter encounterOf(ServerPlayer player) {
+		return inParty(player) && isHere(player) ? encounters.get(roomOf(player)) : null;
+	}
+
+	static List<Mob> mobsOf(int room) {
+		return mobs.stream().filter(mob -> mob.isAlive() && homes.getOrDefault(mob, -1) == room).toList();
+	}
+
+	/** One of the dungeon's own enemies, worth something. */
+	static boolean counts(Mob mob) {
+		return Run.now() != null && homes.containsKey(mob) && !summoned.contains(mob);
+	}
+
+	/** Sends one more enemy into a room, already awake. type and elite can be left to chance with null and false. */
+	static Foe send(ServerLevel level, Layout.Room room, Archetype type, boolean elite, boolean extra) {
+		RandomSource random = level.getRandom();
+		List<Part> roster = roster(room.kind).stream().filter(part -> part.firstFloor <= floor && (type == null ? part.type != Archetype.SUPPORT : part.type == type)).toList();
+		if (roster.isEmpty()) {
+			roster = java.util.Arrays.stream(Layout.Kind.values()).filter(Layout.Kind::hasMobs).flatMap(kind -> roster(kind).stream()).filter(part -> part.type == type).toList();
+		}
+		Part part = roster.get(random.nextInt(roster.size()));
+		List<Vec3> avoid = fighters(level).stream().map(Entity::position).toList();
+		List<Modifier> modifiers = elite ? Modifier.pick(Modifier.most(floor), random) : List.of();
+		Foe foe = foe(level, part, Rooms.spot(level, room, avoid, random), Formulas.mobLevel(floor, random.nextFloat()), room.id, modifiers, party(fighters(level).size()));
+		if (extra) {
+			summoned.add(foe.mob);
+			Run.now().facts.killsMost--;
+		}
+		foe.wake();
+		return foe;
+	}
+
+	/** Something that stands still and has health, for enemies to come out of. */
+	static Mob portal(ServerLevel level, Layout.Room room, boolean armored) {
+		List<Vec3> avoid = new ArrayList<>(mobsOf(room.id).stream().map(Entity::position).toList());
+		Mob mob = spawn(level, EntityTypes.SHULKER, Rooms.spot(level, room, avoid, level.getRandom()), ItemStack.EMPTY);
+		Foe.strip(mob);
+		homes.put(mob, room.id);
+		summoned.add(mob);
+		int strength = Formulas.mobLevel(floor, 0);
+		set(mob, Attributes.MAX_HEALTH, (armored ? 60 : 85) * Formulas.mobHealth(strength) * party(fighters(level).size()));
+		mob.setHealth(mob.getMaxHealth());
+		set(mob, Attributes.KNOCKBACK_RESISTANCE, 1);
+		Foe.boss(mob, strength, floor, room.id, armored ? List.of(Modifier.ARMORED) : List.of()).name("Portal");
+		mob.setCustomNameVisible(true);
+		return mob;
+	}
+
+	/** Everyone left in a room goes up in smoke. */
+	static void dismiss(int room) {
+		for (Mob mob : mobsOf(room)) {
+			((ServerLevel) mob.level()).sendParticles(ParticleTypes.POOF, mob.getX(), mob.getY() + 0.6, mob.getZ(), 10, 0.3, 0.5, 0.3, 0.03);
+			mob.discard();
+		}
+	}
+
+	/** What an event gives. score is 0 to 1. */
+	static void prize(ServerLevel level, Layout.Room room, double score) {
+		Vec3 at = Rooms.center(room).add(0, 1, 0);
+		treasure(level, at, (int) (40 + 70 * score), (float) (0.4 + 0.5 * score), score >= 0.95 ? Rarity.RARE : score >= 0.6 ? Rarity.UNCOMMON : Rarity.COMMON);
+		here(level.getServer(), true).forEach(player -> Hero.of(player).gainXp((int) ((15 + 8 * floor) * (0.5 + score))));
+		if (score >= 0.55) {
+			reward(level, Rooms.center(room).add(0, 0, 3), false);
+		}
+	}
+
+	/** Right clicked a block in the dungeon. */
+	static void clicked(ServerPlayer player, BlockPos pos) {
+		if (!isHere(player) || layout == null || !inParty(player) || !isUp(player)) {
+			return;
+		}
+		if (boss != null && boss.click(player, pos) || Altar.click(player, pos)) {
+			return;
+		}
+		Encounter encounter = encounterOf(player);
+		if (encounter != null && encounter.event != null && !encounter.event.over && states[encounter.room.id] >= FIGHTING && encounter.event.click(player, pos)) {
+			return;
+		}
+		if (Secrets.click(player, pos)) {
+			return;
+		}
+		if (player.level().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.LECTERN)) {
+			Secrets.read(player);
+		} else {
+			Crates.open(player, pos);
+		}
+	}
+
+	/** A boss that isn't done yet, see BossFight. */
+	static boolean refusesDeath(LivingEntity entity) {
+		return boss != null && entity instanceof Mob mob && boss.refuseDeath(mob);
 	}
 
 	public static boolean atBoss() {
@@ -191,8 +313,15 @@ public final class Dungeon {
 
 	private static void leave(ServerPlayer player) {
 		ready.remove(player.getUUID());
+		if (inParty(player) && phase == Phase.CLEARED) {
+			bringHome(player); // you can go while the others look around
+		}
 		down.remove(player.getUUID());
 		if (party.remove(player.getUUID())) {
+			Evolution.settle(Hero.of(player));
+			Hero.of(player).sentBoard = "";
+			BossFight.show(List.of(player), null);
+			Encounter.show(player, null, "");
 			player.setCamera(player);
 			Hero.of(player).startFresh(); // this dungeon's upgrades stay in this dungeon
 		}
@@ -247,6 +376,8 @@ public final class Dungeon {
 			values[Net.Field.CLEARED.ordinal()] = fightsWon();
 			values[Net.Field.NEEDED.ordinal()] = layout.needed;
 			values[Net.Field.BOSS.ordinal()] = atBoss ? 2 : states[layout.boss.id] == HIDDEN ? 0 : 1;
+			values[Net.Field.LEFT.ordinal()] = Run.now() == null || phase != Phase.FIGHT ? 0 : Run.now().secondsLeft();
+			values[Net.Field.TIME.ordinal()] = Run.now() == null ? 0 : Run.now().ticks / 20;
 			values[Net.Field.MINI.ordinal()] = minis.values().stream().anyMatch(bar -> bar.getPlayers().contains(player)) ? 1 : 0;
 			List<ServerPlayer> alive = alive(player.level().getServer());
 			values[Net.Field.ALIVE.ordinal()] = alive.size();
@@ -276,7 +407,7 @@ public final class Dungeon {
 	}
 
 	/** In the run and on their feet. */
-	private static boolean isUp(ServerPlayer player) {
+	static boolean isUp(ServerPlayer player) {
 		return !player.isSpectator() && !down.contains(player.getUUID()) && !Downed.is(player);
 	}
 
@@ -325,7 +456,10 @@ public final class Dungeon {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (isHere(player) && player.getY() < 40) { // fell off the edge
 				if (inParty(player)) {
-					send(player, level, spawn(), 0);
+					Encounter encounter = encounterOf(player); // the floor gave way, or something odd happened
+					send(player, level, encounter == null || !encounter.isFighting() ? spawn() : Rooms.spot(level, encounter.room, List.of(), level.getRandom()), player.getYRot());
+					Hero.of(player).noFallFor(40);
+					Combat.trap(player, 15);
 				} else {
 					toTown(player);
 				}
@@ -336,9 +470,39 @@ public final class Dungeon {
 			case FIGHT -> fight(server, level);
 			case CLEARED -> {
 				tidy(level);
-				if (--timer <= 0) {
+				exit(level);
+				if (--timer <= 0 || here(server, true).isEmpty()) {
 					finish(server);
 				}
+			}
+		}
+		Pings.tick(level);
+		Combos.tick();
+		if (server.getTickCount() % 10 == 0) {
+			Run.board(server.getPlayerList().getPlayers().stream().filter(Dungeon::isHere).toList());
+		}
+	}
+
+	/** The way home after the last boss. Whoever stands in it for a moment goes by themselves. */
+	private static void exit(ServerLevel level) {
+		Vec3 at = Rooms.EXIT;
+		if (timer % 20 == 0) {
+			Net.mark(level, Area.circle(at.x, at.z, 2.2), at.y, 21, 0x7BE07A, false);
+		}
+		for (int i = 0; i < 3; i++) {
+			double turn = timer * 0.2 + i * 2.09;
+			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x + Math.cos(turn) * 1.8, at.y + 0.3 + timer % 30 * 0.08, at.z + Math.sin(turn) * 1.8, 1, 0, 0, 0, 0);
+		}
+		for (ServerPlayer player : here(level.getServer(), true)) {
+			boolean in = Math.hypot(player.getX() - at.x, player.getZ() - at.z) < 2.2 && Math.abs(player.getY() - at.y) < 3;
+			int stood = in ? leaving.merge(player.getUUID(), 1, Integer::sum) : 0;
+			if (!in) {
+				leaving.remove(player.getUUID());
+			} else if (stood >= Config.get().run.exitSeconds * 20) {
+				leaving.remove(player.getUUID());
+				Hero.of(player).sound(SoundEvents.ENDERMAN_TELEPORT, 0.6F, 1.4F);
+				toTown(player);
+				player.setHealth(player.getMaxHealth());
 			}
 		}
 	}
@@ -346,7 +510,7 @@ public final class Dungeon {
 	private static void lobby(MinecraftServer server, ServerLevel level) {
 		List<ServerPlayer> town = here(server, false);
 		if (!town.isEmpty() && server.getTickCount() % 60 == 0) {
-			Smith.tick(level);
+			Npc.tick(level);
 		}
 		boolean all = !town.isEmpty() && town.stream().allMatch(p -> ready.contains(p.getUUID()));
 		if (!all) {
@@ -359,6 +523,8 @@ public final class Dungeon {
 			phase = Phase.COUNTDOWN;
 			timer = COUNTDOWN_TICKS;
 			layout = new Layout(floor, level.getRandom().nextLong());
+			Crates.clearAll(); // the last run's
+			Secrets.clearAll();
 			states = new int[layout.rooms.size()];
 			built = slices = 0;
 		}
@@ -371,6 +537,9 @@ public final class Dungeon {
 		if (slices < Rooms.ARENA_SLICES) {
 			Rooms.buildArena(level, slices++);
 		}
+		if (built <= Rooms.EDGES && built > 0) {
+			Rooms.clearEdge(level, built - 1);
+		}
 		if (timer % 20 == 0) {
 			town.forEach(p -> level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.7F, 1));
 		}
@@ -382,6 +551,23 @@ public final class Dungeon {
 			level.getEntitiesOfClass(Mob.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(ItemEntity.class, place).forEach(Entity::discard);
 		}
+		Secrets.build(level, layout);
+		for (Layout.Room room : layout.rooms) {
+			if (room.altar) {
+				Altar.place(level, BlockPos.containing(Rooms.nook(room, false)));
+			}
+			if (room.merchant) {
+				Npc.PEDDLER.appear(level, Rooms.nook(room, true), 180);
+			}
+		}
+		encounters.clear();
+		summoned.clear();
+		Run.begin(floor, town);
+		Score.Facts facts = Run.now().facts;
+		facts.roomsMost = (int) layout.rooms.stream().filter(room -> room != layout.start && room != layout.boss).count();
+		facts.treasuresMost = (int) layout.rooms.stream().filter(room -> room.kind == Layout.Kind.TREASURE).count();
+		facts.eventsMost = (int) layout.rooms.stream().filter(room -> room.event != null).count();
+		facts.secretsMost = layout.secrets.size();
 		ready.clear();
 		down.clear();
 		mobs.clear();
@@ -396,7 +582,7 @@ public final class Dungeon {
 			party.add(player.getUUID());
 			Hero.of(player).startFresh();
 			send(player, level, spawn().add((i++ - (town.size() - 1) / 2.0) * 1.5, 0, 0), 0);
-			title(player, "Floor " + floor);
+			Net.tell(player, "notice", "Floor " + floor + "|Overgrown Catacombs|" + 0x9FB8A8);
 		}
 		phase = Phase.FIGHT;
 		clear(level, layout.start);
@@ -404,20 +590,25 @@ public final class Dungeon {
 
 	private static void fight(MinecraftServer server, ServerLevel level) {
 		tidy(level);
+		Run run = Run.now();
+		run.ticks++;
 		List<ServerPlayer> fighters = here(server, true);
 		for (ServerPlayer player : Downed.tick(fighters)) {
 			out(player);
 		}
+		int late = run.limit - run.ticks;
+		if (late == 60 * 20 || late == 10 * 20) {
+			fighters.forEach(p -> Net.tell(p, "notice", "The dungeon is falling apart|" + late / 20 + " seconds left|" + 0xE8402C));
+		}
 		if (fighters.stream().noneMatch(p -> isUp(p))) {
-			fighters.forEach(p -> title(p, "Party down"));
-			fighters.forEach(Downed::stand);
-			finish(server);
+			lose(server, fighters, "Party down");
+			return;
+		}
+		if (late <= 0) {
+			lose(server, fighters, "Out of time");
 			return;
 		}
 		mobs.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
-		if (boss != null && boss.isAlive() && bossBar != null) {
-			bossBar.setProgress(Math.max(0, boss.getHealth() / boss.getMaxHealth()));
-		}
 		for (Mob mob : mobs) {
 			if (mob.getY() < 40) {
 				mob.discard();
@@ -432,7 +623,7 @@ public final class Dungeon {
 			}
 			entry.getValue().setProgress(Math.max(0, mini.getHealth() / mini.getMaxHealth()));
 			for (ServerPlayer player : fighters) {
-				if (player.distanceTo(mini) < 24 && Foe.of(mini) != null && states[homes.get(mini)] == FIGHTING) {
+				if (player.distanceTo(mini) < 24 && Foe.of(mini) != null && Foe.of(mini).isAwake()) {
 					entry.getValue().addPlayer(player);
 				} else {
 					entry.getValue().removePlayer(player);
@@ -440,14 +631,26 @@ public final class Dungeon {
 			}
 			return false;
 		});
-		if (boss != null && boss.isAlive() && (boss.getTarget() == null || !boss.getTarget().isAlive() || boss.getTarget().isSpectator() || boss.getTarget() instanceof ServerPlayer p && Downed.is(p))) {
-			fighters.stream().filter(p -> !p.isSpectator() && !Downed.is(p)).min(java.util.Comparator.comparingDouble(boss::distanceTo)).ifPresent(boss::setTarget);
-		}
 		if (atBoss) {
-			if (!Cutscenes.isPlaying() && boss == null && mobs.isEmpty()) {
-				win(level, fighters);
+			if (!Cutscenes.isPlaying()) {
+				if (boss == null) {
+					win(level, fighters);
+				} else {
+					boss.step();
+					if (server.getTickCount() % 3 == 0) {
+						BossFight.show(fighters, boss);
+					}
+				}
 			}
 			return;
+		}
+		Altar.tick(level);
+		encounters.values().forEach(Encounter::tick);
+		if (server.getTickCount() % 5 == 0) {
+			for (ServerPlayer player : fighters) {
+				Encounter.show(player, encounterOf(player), ahead(player));
+			}
+			Secrets.hint(level, layout, fighters);
 		}
 		for (ServerPlayer player : fighters) {
 			int id = Rooms.roomAt(layout, player.position());
@@ -457,22 +660,58 @@ public final class Dungeon {
 		}
 		for (Layout.Room room : layout.rooms) {
 			if (room.kind.hasMobs() && (states[room.id] == FIGHTING || states[room.id] == SEEN)
-					&& mobs.stream().noneMatch(mob -> mob.isAlive() && homes.getOrDefault(mob, -1) == room.id)) {
+					&& mobs.stream().noneMatch(mob -> mob.isAlive() && homes.getOrDefault(mob, -1) == room.id)
+					&& (!encounters.containsKey(room.id) || states[room.id] == FIGHTING && encounters.get(room.id).isSpent())) {
 				fighters.forEach(p -> {
 					p.sendOverlayMessage(Component.literal("Room cleared"));
+					Evolution.settle(Hero.of(p));
 					Hero.of(p).gainXp(10 + 5 * floor * room.cells.size());
 					if (isUp(p) && Gear.has(p, Trait.SECOND_BREATH)) {
-						p.heal(p.getMaxHealth() * 0.1F);
+						Hero.of(p).receive(p.getMaxHealth() * 0.1F, Hero.of(p));
 						Hero.of(p).gainMana(Hero.of(p).stats().get(Stat.MANA) * 0.1F);
 					}
 				});
 				clear(level, room);
-				if (room.kind == Layout.Kind.LAIR || fightsWon() % REWARD_EVERY == 0) {
+				if (room.event == null && (room.kind == Layout.Kind.LAIR || fightsWon() % REWARD_EVERY == 0)) {
 					reward(level, Rooms.center(room).add(3, 0, 3), false);
 				}
 			}
 		}
 		portal(level);
+	}
+
+	/** What's behind a door this player is standing at, so nobody walks into it without knowing. */
+	private static String ahead(ServerPlayer player) {
+		int here = roomOf(player);
+		for (Layout.Door door : layout.doors) {
+			if (!door.touches(here) || !open.contains(door) || Rooms.doorway(door).distanceTo(player.position()) > 5) {
+				continue;
+			}
+			Layout.Room next = layout.rooms.get(door.other(here));
+			if (states[next.id] != SEEN) {
+				continue;
+			}
+			List<String> news = new ArrayList<>(next.modifiers.stream().map(modifier -> modifier.label).toList());
+			if (next.event != null) {
+				news.add(RoomEvent.byId(next.event).name());
+			}
+			if (next.kind == Layout.Kind.LAIR) {
+				news.add("Miniboss");
+			}
+			if (!news.isEmpty()) {
+				return String.join(", ", news);
+			}
+		}
+		return "";
+	}
+
+	/** The run is over and nobody won. Everyone's back in town with the results on screen. */
+	private static void lose(MinecraftServer server, List<ServerPlayer> fighters, String why) {
+		Run.Results results = Run.now().finish(false, fighters);
+		fighters.forEach(player -> title(player, why));
+		fighters.forEach(Downed::stand);
+		finish(server);
+		fighters.forEach(player -> Run.show(player, results));
 	}
 
 	/** Once everyone still standing is in the portal, the boss fight starts somewhere else. */
@@ -498,6 +737,15 @@ public final class Dungeon {
 		}
 	}
 
+	/** For testing: straight to the arena. */
+	public static boolean skipToBoss(MinecraftServer server) {
+		if (phase != Phase.FIGHT || atBoss) {
+			return false;
+		}
+		startBoss(server.getLevel(LEVEL));
+		return true;
+	}
+
 	private static void startBoss(ServerLevel level) {
 		List<ServerPlayer> fighters = here(level.getServer(), true);
 		mobs.forEach(Entity::discard);
@@ -514,20 +762,28 @@ public final class Dungeon {
 			send(player, level, Rooms.ARENA_SPAWN.add((i++ - (fighters.size() - 1) / 2.0) * 2, 0, 0), 0);
 			Hero.of(player).noFallFor(40);
 		}
-		spawnBoss(level, fighters);
-		Cutscenes.play("boss_intro", fighters, Rooms.ARENA, 0, () -> {
+		encounters.values().forEach(Encounter::mend);
+		encounters.clear();
+		fighters.forEach(player -> Encounter.show(player, null, ""));
+		Bosses.Boss which = Bosses.forFloor(floor);
+		boss = which.fight().get();
+		boss.begin(which, level, floor, fighters.size());
+		boss.bodies().forEach(body -> homes.put(body, layout.boss.id));
+		Cutscenes.play("intro_" + which.id(), fighters, Rooms.ARENA, 0, () -> {
 			if (boss != null) {
-				boss.setNoAi(false);
-				bossBar.setVisible(true);
-				level.playSound(null, boss.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2, 0.6F);
+				boss.wake();
+				level.playSound(null, boss.main().blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2, 0.6F);
 			}
 		});
 	}
 
 	private static void enter(ServerLevel level, Layout.Room room, List<ServerPlayer> fighters) {
 		states[room.id] = FIGHTING;
+		Run.now().facts.rooms++;
+		Encounter encounter = encounters.computeIfAbsent(room.id, id -> new Encounter(level, room, room.modifiers));
 		switch (room.kind) {
 			case TREASURE -> {
+				Run.now().facts.treasures++;
 				for (ServerPlayer player : fighters) { // everyone's pile is their own
 					riches(level, Rooms.center(room).add(0, 3, 0), player, 30 + floor * 20 + level.getRandom().nextInt(30));
 					player.sendOverlayMessage(Component.literal("Treasure room"));
@@ -535,13 +791,16 @@ public final class Dungeon {
 				clear(level, room);
 			}
 			case SHRINE -> {
-				fighters.forEach(p -> p.sendOverlayMessage(Component.literal("A shrine for your class")));
-				reward(level, Rooms.center(room), true);
+				if (encounter.event == null) {
+					fighters.forEach(p -> p.sendOverlayMessage(Component.literal("A shrine for your class")));
+					reward(level, Rooms.center(room), true);
+				}
 				clear(level, room);
 			}
 			default -> {
 			}
 		}
+		encounter.enter();
 	}
 
 	/** One way a room can put an enemy together. Listing one twice makes it more common. */
@@ -571,8 +830,13 @@ public final class Dungeon {
 	/** Fills a room as soon as the way to it opens: enemies, and sometimes something to break or open. */
 	private static void populate(ServerLevel level, Layout.Room room, List<ServerPlayer> fighters) {
 		RandomSource random = level.getRandom();
-		List<Vec3> avoid = layout.doors.stream().filter(door -> door.touches(room.id)).map(Rooms::doorway).toList();
+		List<Vec3> avoid = new ArrayList<>(layout.doors.stream().filter(door -> door.touches(room.id)).map(Rooms::doorway).toList());
+		Encounter encounter = new Encounter(level, room, room.modifiers);
+		encounters.put(room.id, encounter);
 		furnish(level, room, avoid, random);
+		if (room.event != null) {
+			return; // it brings its own
+		}
 		if (room.kind == Layout.Kind.LAIR) {
 			miniboss(level, room, Rooms.center(room), fighters.size());
 			return;
@@ -585,7 +849,8 @@ public final class Dungeon {
 			if (part.type == Archetype.SUPPORT && healers++ >= 1 + floor / 5 || part.type == Archetype.CASTER && casters++ >= 2) {
 				part = roster.getFirst();
 			}
-			List<Modifier> modifiers = random.nextFloat() < Modifier.eliteChance(floor) ? Modifier.pick(1 + random.nextInt(Modifier.most(floor)), random) : List.of();
+			boolean sure = i == 1 && encounter.is(RoomModifier.EMPOWERED);
+			List<Modifier> modifiers = sure || random.nextFloat() < Modifier.eliteChance(floor) + (Run.made("cursed_fortune") ? Config.get().altars.elites : 0) ? Modifier.pick(1 + random.nextInt(Modifier.most(floor)), random) : List.of();
 			foe(level, part, Rooms.spot(level, room, avoid, random), Formulas.mobLevel(floor, random.nextFloat()), room.id, modifiers, party(fighters.size()));
 		}
 		if (random.nextFloat() < STRAY_MINIBOSS && floor > 1) {
@@ -595,7 +860,11 @@ public final class Dungeon {
 
 	/** Chests and crates, on free spots by the pillars and walls. */
 	private static void furnish(ServerLevel level, Layout.Room room, List<Vec3> avoid, RandomSource random) {
-		if (room.kind == Layout.Kind.TREASURE || room.kind == Layout.Kind.LAIR || random.nextFloat() < CHEST_CHANCE) {
+		avoid = new ArrayList<>(avoid);
+		avoid.addAll(Secrets.keepClear(layout, room));
+		avoid.add(Rooms.nook(room, false));
+		avoid.add(Rooms.nook(room, true));
+		if (room.kind == Layout.Kind.TREASURE || room.kind == Layout.Kind.LAIR || room.modifiers.contains(RoomModifier.TREASURE_CURSE) || random.nextFloat() < CHEST_CHANCE) {
 			Crates.placeChest(level, BlockPos.containing(Rooms.spot(level, room, avoid, random)));
 		}
 		if (random.nextFloat() < CRATE_CHANCE) {
@@ -614,7 +883,24 @@ public final class Dungeon {
 		Mob mob = spawn(level, part.body, at, part.weapon == null ? ItemStack.EMPTY : new ItemStack(part.weapon));
 		mob.setBaby(part.small);
 		homes.put(mob, home);
-		return Foe.give(mob, part.type, strength, floor, home, modifiers, health);
+		if (Run.now() != null) {
+			strength += Run.made("the_collector") ? Config.get().altars.foeLevels : 0;
+			health *= Run.made("guardians_burden") ? Config.get().altars.foeHealth : 1;
+			Run.now().facts.killsMost++;
+			Run.now().facts.elitesMost += modifiers.isEmpty() ? 0 : 1;
+		}
+		Foe foe = Foe.give(mob, part.type, strength, floor, home, modifiers, health);
+		Encounter encounter = encounters.get(home);
+		if (encounter != null) {
+			Config.RoomModifiers config = Config.get().roomModifiers;
+			boolean moon = encounter.is(RoomModifier.BLOOD_MOON), greed = encounter.is(RoomModifier.TREASURE_CURSE), hunt = encounter.is(RoomModifier.PREDATORS);
+			if (moon || greed || hunt) {
+				foe.change(moon ? config.bloodMoonHealth : 1, moon ? config.bloodMoonDamage : greed ? config.treasureDamage : 1, hunt ? config.predatorSpeed : 1);
+			}
+			foe.roomFrenzy = encounter.is(RoomModifier.FRENZY);
+			foe.hunts = hunt;
+		}
+		return foe;
 	}
 
 	/** Any archetype in a fitting body, for testing and for bosses that call for help. */
@@ -630,6 +916,10 @@ public final class Dungeon {
 		boolean knight = random.nextBoolean();
 		Mob mob = spawn(level, knight ? EntityTypes.WITHER_SKELETON : EntityTypes.VINDICATOR, at, new ItemStack(knight ? Items.IRON_SWORD : Items.IRON_AXE));
 		homes.put(mob, room.id);
+		if (Run.now() != null) {
+			Run.now().facts.killsMost++;
+			Run.now().facts.minisMost++;
+		}
 		Brain brain = Brain.give(mob).steady();
 		List<Modifier> modifiers = Modifier.pick(Math.min(2, Modifier.most(floor)), random);
 		Foe foe = Foe.give(mob, Archetype.BRUISER, strength, floor, room.id, modifiers, 4.2F * party(players));
@@ -653,10 +943,14 @@ public final class Dungeon {
 		if (layout != null) {
 			Foe foe = spawnFoe(level, Archetype.SWARM, at, Formulas.mobLevel(floor, level.getRandom().nextFloat()), layout.boss.id, List.of());
 			foe.wake();
+			summoned.add(foe.mob);
+			if (Run.now() != null) {
+				Run.now().facts.killsMost--;
+			}
 		}
 	}
 
-	private static float party(int players) {
+	static float party(int players) {
 		return 1 + (players - 1) * HEALTH_PER_PLAYER;
 	}
 
@@ -702,8 +996,11 @@ public final class Dungeon {
 					states[next] = SEEN;
 					if (after.kind.hasMobs()) {
 						populate(level, after, here(level.getServer(), true));
-					} else if (after.kind == Layout.Kind.TREASURE) {
-						furnish(level, after, List.of(), level.getRandom());
+					} else {
+						if (after.kind == Layout.Kind.TREASURE) {
+							furnish(level, after, List.of(), level.getRandom());
+						}
+						encounters.put(next, new Encounter(level, after, after.modifiers));
 					}
 				}
 			}
@@ -728,48 +1025,22 @@ public final class Dungeon {
 	private static void win(ServerLevel level, List<ServerPlayer> fighters) {
 		states[layout.boss.id] = DONE;
 		phase = Phase.CLEARED;
-		timer = LOOT_TICKS;
+		timer = Config.get().run.secondsAfterBoss * 20;
 		mobs.forEach(Entity::discard);
 		mobs.clear();
 		revive(level, fighters, Rooms.ARENA);
+		BossFight.show(fighters, null);
+		Rooms.buildExit(level);
+		level.playSound(null, BlockPos.containing(Rooms.EXIT), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.8F, 1.6F);
+		Run.Results results = Run.now().finish(true, fighters);
 		for (ServerPlayer player : fighters) {
-			Hero.of(player).gainXp(100 * floor);
 			boolean fresh = Hero.unlock(player, Math.min(Layout.FLOORS, floor + 1));
 			title(player, fresh ? "Floor " + (floor + 1) + " unlocked" : "Dungeon cleared");
+			Hero.of(player).after(50, () -> Run.show(player, results));
 		}
 	}
 
-	private static void spawnBoss(ServerLevel level, List<ServerPlayer> fighters) {
-		int strength = Formulas.mobLevel(floor, 1) + 4;
-		boss = spawn(level, EntityTypes.HUSK, Rooms.ARENA, ItemStack.EMPTY);
-		set(boss, Attributes.MAX_HEALTH, 360 * Formulas.mobHealth(strength) * party(fighters.size()));
-		boss.setHealth(boss.getMaxHealth());
-		set(boss, Attributes.ATTACK_DAMAGE, 4 * Formulas.mobDamage(strength));
-		homes.put(boss, layout.boss.id);
-		set(boss, Attributes.SCALE, 2.4);
-		set(boss, Attributes.KNOCKBACK_RESISTANCE, 1);
-		set(boss, Attributes.MOVEMENT_SPEED, 0.27);
-		boss.setCustomName(Component.literal("Gate Warden"));
-		boss.setYRot(180);
-		boss.yBodyRot = boss.yHeadRot = 180;
-		boss.setNoAi(true); // until the intro is over
-		// A placeholder boss that uses most of the ready-made attacks.
-		int purple = 0xB06CFF;
-		Brain.give(boss).steady().power(Formulas.mobDamage(strength) * 0.85F).pause(26)
-				.phase(1, Attacks.slam(24, 5, 40), Attacks.charge(22, 3.2, 14, 35), Attacks.swipe(16, 110, 7, 30))
-				.phase(0.5, Attacks.slam(18, 5.5, 40).weight(0.7), Attacks.charge(16, 3.2, 16, 35), Attacks.shockwave(22, 3, 3.5, 35),
-						Attacks.barrage(4, 14, 2.6, 30, purple), Attacks.volley(18, 12, 360, 3, 20, purple), Attacks.summon(3))
-				.onPhase(phase -> {
-					bossBar.setColor(BossEvent.BossBarColor.RED);
-					fighters.forEach(p -> p.sendOverlayMessage(Component.literal("The Gate Warden is enraged")));
-				});
-		Foe.boss(boss, strength, floor, layout.boss.id, List.of());
-		bossBar = new ServerBossEvent(UUID.randomUUID(), boss.getCustomName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
-		fighters.forEach(bossBar::addPlayer);
-		bossBar.setVisible(false);
-	}
-
-	private static Mob spawn(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, ItemStack weapon) {
+	static Mob spawn(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, ItemStack weapon) {
 		Mob mob = type.create(level, EntitySpawnReason.TRIGGERED);
 		mob.snapTo(at.x, at.y, at.z, 0, 0);
 		if (!weapon.isEmpty()) {
@@ -784,7 +1055,7 @@ public final class Dungeon {
 		return mob;
 	}
 
-	private static void set(Mob mob, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
+	static void set(Mob mob, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
 		if (mob.getAttribute(attribute) != null) {
 			mob.getAttribute(attribute).setBaseValue(value);
 		}
@@ -792,21 +1063,40 @@ public final class Dungeon {
 
 	/** Loot is rolled for each player, and only they can pick theirs up. */
 	public static void mobDied(LivingEntity entity) {
-		if (!(entity instanceof Mob mob) || !homes.containsKey(mob) || !(mob.level() instanceof ServerLevel level) || layout == null) {
+		if (!(entity instanceof Mob mob) || !homes.containsKey(mob) || !(mob.level() instanceof ServerLevel level) || layout == null || Run.now() == null) {
 			return;
 		}
 		RandomSource random = level.getRandom();
-		boolean isBoss = mob == boss, mini = minis.containsKey(mob);
+		boolean isBoss = boss != null && boss.isLast(mob), mini = minis.containsKey(mob);
+		if (summoned.contains(mob) || boss != null && !isBoss && boss.bodies().contains(mob)) {
+			return;
+		}
 		Foe foe = Foe.of(mob);
 		boolean elite = foe != null && !foe.modifiers.isEmpty();
 		// Tougher mobs carry more. A plain one on floor 1 has 28 health.
-		int worth = Math.round(mob.getMaxHealth() / 28 * (2 + floor));
+		Encounter encounter = encounters.get(homes.get(mob));
+		boolean moon = encounter != null && encounter.is(RoomModifier.BLOOD_MOON), greed = encounter != null && encounter.is(RoomModifier.TREASURE_CURSE);
+		float better = moon ? Config.get().roomModifiers.bloodMoonLuck : greed ? Config.get().roomModifiers.treasureLuck : 1;
+		Run.now().facts.kills++;
+		Run.now().facts.elites += elite ? 1 : 0;
+		Run.now().facts.minis += mini ? 1 : 0;
+		int worth = Math.round(mob.getMaxHealth() / 28 * (2 + floor) * (greed ? Config.get().roomModifiers.treasureCoins : 1));
 		List<ServerPlayer> fighters = here(level.getServer(), true);
 		for (ServerPlayer player : fighters) {
 			Hero hero = Hero.of(player);
 			hero.gainXp(isBoss ? 40 * floor : mini ? 15 * floor : elite ? 6 + 2 * floor : 2 + floor);
 			riches(level, mob.position().add(0, 0.8, 0), player, isBoss ? 200 * floor + random.nextInt(150) : Math.max(1, worth + random.nextInt(worth + 1)));
-			float lucky = Formulas.luck(hero.stats());
+			float lucky = Formulas.luck(hero.stats()) * better * (isBoss && Run.made("blood_offering") ? Config.get().altars.bossLuck : 1);
+			String source = isBoss ? boss.boss().id() : mini ? minis.get(mob).getName().getString().replaceAll("^Lv \\d+ ", "") : elite ? "elite" : "";
+			for (ItemStack unique : Drops.roll(Drops.pool(source).isEmpty() ? miniName(source) : source, floor, lucky, hero.heroClass(), random)) {
+				item(level, mob.position().add(0, 0.8, 0), player, unique);
+				Net.tell(player, "notice", unique.getHoverName().getString() + "|A unique drop!|" + Gear.rarity(unique).color);
+			}
+			if (isBoss) {
+				Run.now().tally(player).bosses++;
+				Collections.beaten(hero, boss.boss().id());
+				Evolution.add(hero, "bosses");
+			}
 			if (isBoss) { // always a weapon, and something else
 				item(level, mob.position().add(0, 0.8, 0), player, Loot.weapon(random, floor, lucky, hero.heroClass(), Rarity.UNCOMMON));
 				item(level, mob.position().add(0, 0.8, 0), player, Loot.roll(random, floor, lucky, hero.heroClass(), Rarity.UNCOMMON));
@@ -819,14 +1109,18 @@ public final class Dungeon {
 			shard(level, mob.position().add(0, 0.8, 0));
 		}
 		if (isBoss) {
-			bossBar.removeAllPlayers();
 			boss = null;
 			mobs.stream().filter(other -> other != mob).forEach(Entity::discard);
 			mobs.clear();
 		}
 	}
 
-	private static void item(ServerLevel level, Vec3 at, ServerPlayer owner, ItemStack stack) {
+	/** A miniboss's name without its level and modifiers. */
+	private static String miniName(String full) {
+		return full.endsWith("Fallen Knight") ? "Fallen Knight" : full.endsWith("Gate Breaker") ? "Gate Breaker" : "";
+	}
+
+	static void item(ServerLevel level, Vec3 at, ServerPlayer owner, ItemStack stack) {
 		ItemEntity thing = toss(level, at, stack);
 		if (Gear.rarity(stack).ordinal() >= Rarity.RARE.ordinal()) {
 			thing.setGlowingTag(true);
@@ -910,7 +1204,7 @@ public final class Dungeon {
 			for (ServerPlayer player : alive) {
 				if (player.position().distanceTo(at) < 1.8 && reward.taken.add(player.getUUID())) {
 					Hero hero = Hero.of(player);
-					hero.offer(Boon.offer(hero.heroClass(), Formulas.luck(hero.stats()), reward.ownOnly, level.getRandom()));
+					hero.offer(Boon.offer(hero, reward.ownOnly, level.getRandom()));
 					hero.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.2F);
 				}
 			}
@@ -931,12 +1225,27 @@ public final class Dungeon {
 				everyone.sendOverlayMessage(Component.literal(drop.shard.name() + ": " + gives + " for everyone"));
 				Hero.of(everyone).sound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.7F, 1.6F);
 			}
-		} else if (!player.getInventory().add(drop.item.getItem())) {
+		} else if (!pocket(player, drop.item.getItem())) {
 			return; // full pockets, so it waits
 		} else {
 			level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6F, 1);
 		}
 		drop.item.discard();
+	}
+
+	/** Puts loot away and says what it was. */
+	private static boolean pocket(ServerPlayer player, ItemStack stack) {
+		ItemStack copy = stack.copy();
+		if (Gear.isGear(stack)) {
+			stack.set(Gear.FOUND, ++Hero.of(player).progress.found);
+		}
+		if (!player.getInventory().add(stack)) {
+			return false;
+		}
+		if (Gear.isGear(copy)) {
+			Net.tell(player, "loot", Gear.name(copy).getString() + "|" + Gear.rarity(copy).color + "|" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(copy.getItem()));
+		}
+		return true;
 	}
 
 	/** Our mobs drop our loot and nothing else. */
@@ -971,6 +1280,7 @@ public final class Dungeon {
 		Downed.stand(player);
 		player.setHealth(player.getMaxHealth());
 		down.add(player.getUUID());
+		Run.died(player);
 		player.setGameMode(GameType.SPECTATOR);
 		alive(player.level().getServer()).stream().min(java.util.Comparator.comparingDouble(player::distanceTo)).ifPresent(player::setCamera);
 		title(player, "Out");
@@ -989,30 +1299,31 @@ public final class Dungeon {
 		}
 	}
 
-	private static void finish(MinecraftServer server) {
-		for (Drop drop : drops) { // anything you didn't reach still comes home with you
-			ServerPlayer owner = drop.owner == null ? null : server.getPlayerList().getPlayer(drop.owner);
-			if (owner == null || drop.item.isRemoved()) {
+	/** Anything of theirs they didn't reach still comes home with them. */
+	private static void bringHome(ServerPlayer owner) {
+		for (Drop drop : List.copyOf(drops)) {
+			if (!owner.getUUID().equals(drop.owner) || drop.item.isRemoved()) {
 				continue;
 			}
 			ItemStack stack = drop.item.getItem().copy();
 			drop.item.discard();
 			if (drop.coins > 0) {
 				Hero.addCoins(owner, drop.coins);
-			} else if (!owner.getInventory().add(stack)) {
+			} else if (!pocket(owner, stack)) {
 				// Full pockets: it's waiting where you appear in town.
 				ItemEntity waiting = new ItemEntity(owner.level(), Places.TOWN_SPAWN.x, Places.TOWN_SPAWN.y, Places.TOWN_SPAWN.z, stack);
 				waiting.setTarget(owner.getUUID());
 				owner.level().addFreshEntity(waiting);
 			}
 		}
+	}
+
+	private static void finish(MinecraftServer server) {
+		here(server, true).forEach(Dungeon::bringHome);
 		rewards.forEach(reward -> reward.orb.discard());
 		Cutscenes.stop();
 		List<ServerPlayer> fighters = here(server, true);
 		mobs.forEach(Entity::discard);
-		if (bossBar != null) {
-			bossBar.removeAllPlayers();
-		}
 		for (ServerPlayer player : fighters) {
 			toTown(player);
 			player.setHealth(player.getMaxHealth());

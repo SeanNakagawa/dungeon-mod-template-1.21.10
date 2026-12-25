@@ -73,6 +73,21 @@ public class ChoiceScreen extends Screen {
 				middle(graphics, fit(stat.getKey(), stat.getValue()), x, line, stat.getValue() >= 0 ? 0xFF7BE07A : 0xFFF08070);
 				line += 11;
 			}
+			net.sean.dungeonmod.Perk perk = net.sean.dungeonmod.Perks.get(boon.perk());
+			if (perk != null) {
+				for (String part : Ui.wrap(font, perk.description, (int) ((WIDE - 12) / 0.75F))) {
+					Ui.small(graphics, font, part, x + WIDE / 2F, line - 2, 0.75F, 0xFFD8CCE4);
+					line += 8;
+				}
+			}
+			// Which of the ones you already have this builds on.
+			java.util.List<String> have = ClientState.boons.stream().map(Boon::name).filter(boon.partners()::contains).distinct().toList();
+			if (!have.isEmpty()) {
+				for (String part : Ui.wrap(font, "Works with your " + String.join(" and ", have), (int) ((WIDE - 12) / 0.75F))) {
+					Ui.small(graphics, font, part, x + WIDE / 2F, line, 0.75F, Ui.GOLD);
+					line += 8;
+				}
+			}
 			middle(graphics, Integer.toString(i + 1), x, y + HIGH - 13, 0xFF8A7D99);
 		}
 	}

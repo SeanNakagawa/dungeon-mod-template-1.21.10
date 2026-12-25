@@ -1,6 +1,7 @@
 package net.sean.dungeonmod.client;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -63,7 +64,7 @@ public class DungeonModClient implements ClientModInitializer {
 	};
 
 	public static final Map<Slot, KeyMapping> KEYS = new EnumMap<>(Slot.class);
-	public static KeyMapping SKILLS;
+	public static KeyMapping SKILLS, CHARACTER, PING;
 	private static Slot wanted;
 	private static int wantedFor;
 	private static int lastPhase;
@@ -100,6 +101,9 @@ public class DungeonModClient implements ClientModInitializer {
 
 		SKILLS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.skills", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category), IN_DUNGEON);
 
+		CHARACTER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.character", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, category), IN_DUNGEON);
+		PING = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category), IN_DUNGEON);
+
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
 		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
 			int before = ClientState.get(Net.Field.COINS);
@@ -113,6 +117,7 @@ public class DungeonModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Effects.TYPE, (payload, context) -> Overlay.effects(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Play.TYPE, (payload, context) -> {
 			Minecraft client = context.client();
@@ -132,12 +137,16 @@ public class DungeonModClient implements ClientModInitializer {
 			CutscenePlayer.stop();
 			Marks.clear();
 			Props.clear();
+			Overlay.clear();
 			lastPhase = 0;
 		});
 		// Q is the ultimate, so it can't also throw your weapon on the floor. This runs before the game reads it.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
 			CutscenePlayer.tick(client);
 			while (fighting() && client.options.keyDrop.consumeClick()) {
+			}
+			// And in the dungeon, middle click is a ping. In creative it still picks blocks everywhere else.
+			while (inDungeon(client) && client.options.keyPickItem.consumeClick()) {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonModClient::tick);
@@ -147,6 +156,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Marks.register();
 		Props.register();
 		EquipmentPanel.register();
+		LootFilter.register();
 		ClientState.loadPins();
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
 			if (!Gear.isGear(stack) || lines.isEmpty()) {
@@ -155,6 +165,7 @@ public class DungeonModClient implements ClientModInitializer {
 			LocalPlayer player = Minecraft.getInstance().player;
 			lines.set(0, Gear.name(stack));
 			lines.addAll(1, Gear.describe(stack, player == null ? net.minecraft.world.item.ItemStack.EMPTY : Equipment.wornInstead(player, stack)));
+			lines.addAll(Gear.describeSet(stack, player));
 			lines.add(Gear.bottom(stack));
 		});
 	}
@@ -175,12 +186,56 @@ public class DungeonModClient implements ClientModInitializer {
 				HeroClass hero = ClientState.progress.heroClass();
 				Popups.banner("Level " + text, "Press " + SKILLS.getTranslatedKeyMessage().getString() + " to spend your skill point", SkillScreen.mix(hero.color, 0xFFFFFF, 0.4F));
 			}
+			case "character" -> client.gui.setScreen(new CharacterScreen(text));
+			case "shop" -> {
+				if (client.gui.screen() instanceof ShopScreen shop) {
+					shop.stock(text);
+				} else {
+					client.gui.setScreen(new ShopScreen(text));
+				}
+			}
+			case "altar" -> {
+				if (text.isEmpty()) {
+					if (client.gui.screen() instanceof AltarScreen altar && !altar.isDecided()) {
+						client.gui.setScreen(null);
+					}
+				} else {
+					client.gui.setScreen(new AltarScreen(java.util.Arrays.stream(text.split(",")).map(net.sean.dungeonmod.Sacrifice::byId).filter(java.util.Objects::nonNull).toList()));
+				}
+			}
+			case "sacrifice" -> {
+				String[] parts = text.split("\\|");
+				net.sean.dungeonmod.Sacrifice card = net.sean.dungeonmod.Sacrifice.byId(parts[0]);
+				if (card != null && !(client.gui.screen() instanceof AltarScreen)) {
+					Popups.banner(card.name(), parts[1] + ": " + card.gain() + ". " + card.cost(), card.color());
+				}
+			}
+			case "results" -> {
+				ClientState.results = new com.google.gson.Gson().fromJson(text, net.sean.dungeonmod.Run.Results.class);
+				client.gui.setScreen(new ResultsScreen(ClientState.results));
+			}
+			case "page" -> client.gui.setScreen(new PageScreen(text));
+			case "board" -> ClientState.board = List.of(new com.google.gson.Gson().fromJson(text, net.sean.dungeonmod.Tally[].class));
+			case "room" -> ClientState.room = new com.google.gson.Gson().fromJson(text, net.sean.dungeonmod.Encounter.Shown.class);
+			case "boss" -> ClientState.boss = text.isEmpty() ? new net.sean.dungeonmod.BossFight.Bar() : new com.google.gson.Gson().fromJson(text, net.sean.dungeonmod.BossFight.Bar.class);
+			case "run" -> ClientState.readRun(text);
+			case "buffs" -> ClientState.readBuffs(text);
+			case "ping" -> Overlay.ping(text);
+			case "loot" -> Overlay.loot(text);
+			case "notice" -> { // words, smaller words, and maybe a color
+				String[] parts = text.split("\\|");
+				Popups.banner(parts[0], parts.length > 1 ? parts[1] : "", parts.length > 2 ? Integer.parseInt(parts[2]) : 0xFFFFFF);
+			}
 			case "smith" -> client.gui.setScreen(new SmithScreen(text));
 			case "title" -> Popups.banner(text, "", 0xFFFFFF);
 			case "blessed" -> Popups.banner("Heavenblessed", "Not today", 0xFFF1B8);
 			default -> {
 			}
 		}
+	}
+
+	private static boolean inDungeon(Minecraft client) {
+		return client.level != null && client.level.dimension() == Dungeon.LEVEL && client.player != null && !client.player.isCreative();
 	}
 
 	private static void key(Slot slot, String name, InputConstants.Type type, int code, KeyMapping.Category category, KeyMappingContext context) {
@@ -214,6 +269,10 @@ public class DungeonModClient implements ClientModInitializer {
 					client.gui.setScreen(new ChoiceScreen());
 					continue;
 				}
+				if (slot == Slot.READY && ClientState.get(Net.Field.PHASE) == 4 && ClientState.results != null) {
+					client.gui.setScreen(new ResultsScreen(ClientState.results)); // another look before you go
+					continue;
+				}
 				if (slot == Slot.READY && ClientState.get(Net.Field.PHASE) == 1 && ClientState.get(Net.Field.READY) == 0) {
 					client.gui.setScreen(new GateScreen());
 					continue;
@@ -223,6 +282,14 @@ public class DungeonModClient implements ClientModInitializer {
 				}
 				wanted = slot;
 				wantedFor = slot == Slot.READY ? 1 : BUFFER;
+			}
+		}
+		while (CHARACTER.consumeClick()) {
+			client.gui.setScreen(new CharacterScreen(ClientState.get(Net.Field.READY) == 2 ? "run" : ""));
+		}
+		while (PING.consumeClick()) {
+			if (client.level.dimension() == Dungeon.LEVEL) {
+				ClientPlayNetworking.send(new Net.Act("ping", ""));
 			}
 		}
 		while (SKILLS.consumeClick()) {

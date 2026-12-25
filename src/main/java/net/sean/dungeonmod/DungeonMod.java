@@ -30,6 +30,7 @@ public class DungeonMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		Config.load();
 		Gear.register();
 		ModItems.register();
 		Net.register();
@@ -61,12 +62,13 @@ public class DungeonMod implements ModInitializer {
 			Bolt.clearAll();
 			Thrown.clearAll();
 			Status.clearAll();
+			Pings.clearAll();
 			Cutscenes.stop();
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player) || Hero.of(player).allowDamage(source));
-		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
-				!(entity instanceof ServerPlayer player) || !Hero.of(player).refuseDeath() && !Dungeon.knockedOut(player));
+		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> !Dungeon.refusesDeath(entity) && (
+				!(entity instanceof ServerPlayer player) || !Hero.of(player).refuseDeath() && !Dungeon.knockedOut(player)));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			Dungeon.mobDied(entity);
 			if (entity instanceof net.minecraft.world.entity.Mob mob) {
@@ -74,13 +76,13 @@ public class DungeonMod implements ModInitializer {
 			}
 		});
 
-		// Right click: the blacksmith, his table, and treasure chests.
+		// Right click: everyone in town, the blacksmith's table, and everything in a dungeon that does something.
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (!Smith.is(entity) && !(level.isClientSide() && level.dimension() == Dungeon.LEVEL && entity instanceof net.minecraft.world.entity.npc.villager.Villager)) {
+			if (Npc.of(entity) == null && !(level.isClientSide() && level.dimension() == Dungeon.LEVEL && entity instanceof net.minecraft.world.entity.npc.villager.Villager)) {
 				return InteractionResult.PASS;
 			}
 			if (player instanceof ServerPlayer clicked) {
-				Net.tell(clicked, "smith", "salvage");
+				Npc.talk(Hero.of(clicked), entity);
 			}
 			return InteractionResult.SUCCESS;
 		});
@@ -92,7 +94,7 @@ public class DungeonMod implements ModInitializer {
 				if (level.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.SMITHING_TABLE)) {
 					Net.tell(clicked, "smith", "reforge");
 				} else {
-					Crates.open(clicked, hit.getBlockPos());
+					Dungeon.clicked(clicked, hit.getBlockPos());
 				}
 			}
 			return InteractionResult.SUCCESS;
@@ -140,6 +142,24 @@ public class DungeonMod implements ModInitializer {
 							hero.save();
 							return 1;
 						})))
+				.then(Commands.literal("reload").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
+					boolean good = Config.load();
+					context.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(good ? "Read config/dungeon-mod-balance.json" : "Couldn't read it. Check the log"), false);
+					return good ? 1 : 0;
+				}))
+				.then(Commands.literal("upgrades").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
+					Hero hero = Hero.of(context.getSource().getPlayerOrException());
+					Upgrade.ALL.forEach(upgrade -> hero.progress.own(upgrade.id()));
+					hero.save();
+					return 1;
+				}))
+				.then(Commands.literal("ultimate").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
+					Hero.of(context.getSource().getPlayerOrException()).recharge();
+					return 1;
+				}))
+				// Skips to the boss of the floor you're on.
+				.then(Commands.literal("boss").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context ->
+						Dungeon.skipToBoss(context.getSource().getServer()) ? 1 : 0))
 				.then(Commands.literal("loot").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
 					Hero hero = Hero.of(context.getSource().getPlayerOrException());
 					hero.take(Loot.roll(hero.player.getRandom(), Hero.unlocked(hero.player), 3, hero.heroClass(), Rarity.UNCOMMON));
@@ -161,7 +181,7 @@ public class DungeonMod implements ModInitializer {
 				}))
 				.then(Commands.literal("reward").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
 					Hero hero = Hero.of(context.getSource().getPlayerOrException());
-					hero.offer(Boon.offer(hero.heroClass(), Formulas.luck(hero.stats()), false, hero.player.getRandom()));
+					hero.offer(Boon.offer(hero, false, hero.player.getRandom()));
 					return 1;
 				}))
 				.then(Commands.literal("cutscene").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))

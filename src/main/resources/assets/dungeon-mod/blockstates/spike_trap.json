@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "dungeon-mod:block/spike_trap"
+    },
+    "stage=1": {
+      "model": "dungeon-mod:block/spike_trap_armed"
+    },
+    "stage=2": {
+      "model": "dungeon-mod:block/spike_trap_out"
+    },
+    "stage=3": {
+      "model": "dungeon-mod:block/spike_trap"
+    }
+  }
+}

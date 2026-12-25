@@ -43,6 +43,8 @@ public final class SkillTree {
 		stat("wards", "Wards", "shield", 0, 1, 3, 3, StatBlock.of(Stat.MENDING, 10, Stat.DEFENSE, 4), "focus");
 		ability("spark", -2, 0, 4, Slot.ABILITY_1, "chain_spark", "deep_well");
 		ability("step", 2, 0, 6, Slot.ABILITY_2, "blink", "flow");
+		ability("empowering", 1, 1, 5, Slot.ABILITY_2, "empower", "wards");
+		ability("dooming", -1, 1, 7, Slot.ABILITY_1, "doom", "wards");
 		stat("quick_hands", "Quick Hands", "eye", 0, 2, 3, 8, StatBlock.of(Stat.COOLDOWN, 4), "wards");
 		stat("blood_pact", "Blood Pact", "drop", 0, -1, 5, 5, StatBlock.of(Stat.BLOOD_ARCANA, 8, Stat.MAX_HEALTH, -3), "focus");
 		ability("crimson", 0, -2, 12, Slot.ULTIMATE, "blood_beam", "blood_pact");
