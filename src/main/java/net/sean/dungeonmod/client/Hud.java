@@ -248,7 +248,7 @@ public final class Hud {
 		}
 		boolean quiet = phase == 3 && ClientState.get(Field.BOSS) == 2 && ClientState.offer.isEmpty(); // the boss bar says enough
 		if (!quiet) {
-			int y = phase == 3 && ClientState.get(Field.BOSS) == 2 ? 24 : 6; // under the boss bar
+			int y = phase == 3 && (ClientState.get(Field.BOSS) == 2 || ClientState.get(Field.MINI) > 0) ? 24 : 6; // under the boss bar
 			int width = Math.max(font.width(top), font.width(under)) + 12;
 			graphics.fill(middle - width / 2, y, middle + width / 2, y + (under.isEmpty() ? 14 : 25), 0xB0120B19);
 			graphics.text(font, top, middle - font.width(top) / 2, y + 3, INK, true);

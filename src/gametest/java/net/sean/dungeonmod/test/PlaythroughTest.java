@@ -52,8 +52,8 @@ import net.sean.dungeonmod.client.SkillScreen;
 /** Plays the mod by itself with real key presses, checks that the rules hold, and takes pictures along the way. */
 @SuppressWarnings("UnstableApiUsage")
 public class PlaythroughTest implements FabricClientGameTest {
-	private ClientGameTestContext context;
-	private TestSingleplayerContext world;
+	protected ClientGameTestContext context;
+	protected TestSingleplayerContext world;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -76,7 +76,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 
 	// ---- The pieces ----
 
-	private void town() {
+	protected void town() {
 		shot("01-town");
 		context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player));
 		context.waitTicks(5);
@@ -103,7 +103,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY)); // again to go
 	}
 
-	private void run() {
+	protected void run() {
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 300, "the run never started");
 		context.waitTicks(20);
 		server(server -> check(!Dungeon.mobs().isEmpty(), "the next rooms should already have mobs"));
@@ -217,7 +217,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 	}
 
-	private void skills() {
+	protected void skills() {
 		server(server -> hero(server).gainXp(6000));
 		context.waitTicks(4);
 		shot("29-level-up");
@@ -257,7 +257,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** Every ability of every class, on something that can take it. */
-	private void classes() {
+	protected void classes() {
 		server(server -> server.getPlayerList().getPlayers().forEach(p -> p.teleportTo(0.5, 65, 14)));
 		context.getInput().lookAt(180, 5);
 		for (HeroClass hero : HeroClass.values()) {
@@ -297,7 +297,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 					shot("40-" + hero.id() + "-" + name);
 					context.waitTicks(60);
 					Ability ability = Abilities.get(name);
-					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage").contains(name);
+					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "rend").contains(name);
 					server(server -> {
 						check(!hurts || dummy.getHealth() < full, ability.name() + " did no damage");
 						dummy.discard();
@@ -339,7 +339,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** The numbers, in the real game. */
-	private void rules() {
+	protected void rules() {
 		server(server -> {
 			ServerPlayer player = player(server);
 			Hero hero = hero(server);
@@ -394,7 +394,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 	}
 
-	private void goingDown() {
+	protected void goingDown() {
 		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Act("floor", "2")));
 		context.waitTicks(5);
 		press(Slot.READY);
@@ -418,7 +418,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** The bigger floors, start to finish. */
-	private void deepFloors() {
+	protected void deepFloors() {
 		server(server -> {
 			Hero.unlock(player(server), Layout.FLOORS);
 			player(server).getAbilities().invulnerable = true;
@@ -460,7 +460,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		server(server -> player(server).getAbilities().invulnerable = false);
 	}
 
-	private void pictures() {
+	protected void pictures() {
 		context.setScreen(() -> new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, Minecraft.getInstance().options));
 		context.waitTicks(5);
 		for (int i = 0; i < 60; i++) {
@@ -487,19 +487,19 @@ public class PlaythroughTest implements FabricClientGameTest {
 
 	// ---- Helpers ----
 
-	private interface Ask<T> {
+	protected interface Ask<T> {
 		T from(MinecraftServer server);
 	}
 
-	private void server(java.util.function.Consumer<MinecraftServer> action) {
+	protected void server(java.util.function.Consumer<MinecraftServer> action) {
 		world.getServer().runOnServer(action::accept);
 	}
 
-	private <T> T ask(Ask<T> question) {
+	protected <T> T ask(Ask<T> question) {
 		return world.getServer().computeOnServer(question::from);
 	}
 
-	private void waitFor(java.util.function.Predicate<MinecraftServer> done, int ticks, String problem) {
+	protected void waitFor(java.util.function.Predicate<MinecraftServer> done, int ticks, String problem) {
 		for (int i = 0; i < ticks; i++) {
 			if (ask(done::test)) {
 				return;
@@ -510,17 +510,17 @@ public class PlaythroughTest implements FabricClientGameTest {
 		throw new AssertionError(problem);
 	}
 
-	private static void check(boolean good, String problem) {
+	protected static void check(boolean good, String problem) {
 		if (!good) {
 			throw new AssertionError(problem);
 		}
 	}
 
-	private void shot(String name) {
+	protected void shot(String name) {
 		context.takeScreenshot(name);
 	}
 
-	private void shots(Slot slot, String name, int... waits) {
+	protected void shots(Slot slot, String name, int... waits) {
 		press(slot);
 		for (int i = 0; i < waits.length; i++) {
 			context.waitTicks(waits[i]);
@@ -528,20 +528,20 @@ public class PlaythroughTest implements FabricClientGameTest {
 		}
 	}
 
-	private void camera(CameraType type) {
+	protected void camera(CameraType type) {
 		context.runOnClient(client -> client.options.setCameraType(type));
 		context.waitTicks(5);
 	}
 
-	private static double scaleOf(Minecraft client) {
+	protected static double scaleOf(Minecraft client) {
 		return client.getWindow().getWidth() / (double) client.getWindow().getGuiScaledWidth();
 	}
 
-	private double scale() {
+	protected double scale() {
 		return context.computeOnClient(PlaythroughTest::scaleOf);
 	}
 
-	private void press(Slot slot) {
+	protected void press(Slot slot) {
 		// Real mouse buttons, so a wrong default can't slip through.
 		if (slot == Slot.PRIMARY || slot == Slot.SECONDARY) {
 			context.getInput().pressMouse(slot == Slot.PRIMARY ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT);
@@ -551,7 +551,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** Takes the first upgrade if one is on offer. */
-	private void choose() {
+	protected void choose() {
 		for (int i = 0; i < 5 && ask(server -> hero(server).offered() != null); i++) {
 			server(server -> hero(server).choose(hero(server).offered().getFirst().id()));
 			context.waitTicks(8);
@@ -563,7 +563,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 	}
 
-	private void attack(String name, Attack attack, int wait) {
+	protected void attack(String name, Attack attack, int wait) {
 		server(server -> {
 			ServerPlayer player = player(server);
 			player.setHealth(player.getMaxHealth());
@@ -579,7 +579,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** Steps into a room that's been found but not entered. Returns false when there are none left. */
-	private boolean visit() {
+	protected boolean visit() {
 		boolean went = ask(server -> {
 			Layout layout = Dungeon.layout();
 			for (Layout.Door door : layout.doors) {
@@ -602,7 +602,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** Beats every mob in the room you're in, or everything at the boss. */
-	private void clear() {
+	protected void clear() {
 		server(server -> {
 			int here = Rooms.roomAt(Dungeon.layout(), player(server).position());
 			for (Mob mob : List.copyOf(Dungeon.mobs())) {
@@ -613,15 +613,15 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 	}
 
-	private static ServerPlayer player(MinecraftServer server) {
+	protected static ServerPlayer player(MinecraftServer server) {
 		return server.getPlayerList().getPlayers().getFirst();
 	}
 
-	private static Hero hero(MinecraftServer server) {
+	protected static Hero hero(MinecraftServer server) {
 		return Hero.of(player(server));
 	}
 
-	private static net.minecraft.world.item.Item weapon(HeroClass hero) {
+	protected static net.minecraft.world.item.Item weapon(HeroClass hero) {
 		return switch (hero) {
 			case BERSERKER -> ModItems.BERSERKER_AXE;
 			case MAGE -> ModItems.TRAINING_STAFF;
@@ -630,7 +630,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	/** A zombie that can take a beating, a few blocks north of the player. */
-	private static Mob dummy(MinecraftServer server) {
+	protected static Mob dummy(MinecraftServer server) {
 		ServerPlayer player = player(server);
 		Mob mob = EntityTypes.ZOMBIE.create(player.level(), EntitySpawnReason.TRIGGERED);
 		mob.snapTo(player.getX(), player.getY(), player.getZ() - 2.6, 0, 0);

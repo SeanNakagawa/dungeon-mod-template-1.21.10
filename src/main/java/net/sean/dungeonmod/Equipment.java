@@ -37,7 +37,7 @@ public final class Equipment {
 		return ((Holder) player.inventoryMenu).dungeon$equipment();
 	}
 
-	static void load(ServerPlayer player) {
+	public static void load(ServerPlayer player) {
 		List<ItemStack> saved = player.getAttachedOrElse(SAVED, List.of());
 		for (int i = 0; i < EquipSlot.values().length; i++) {
 			of(player).setItem(i, i < saved.size() ? saved.get(i).copy() : ItemStack.EMPTY);
@@ -45,7 +45,7 @@ public final class Equipment {
 	}
 
 	/** Copies, so later changes to the items are noticed. */
-	static void save(ServerPlayer player) {
+	public static void save(ServerPlayer player) {
 		List<ItemStack> now = of(player).getItems();
 		List<ItemStack> saved = player.getAttachedOrElse(SAVED, List.of());
 		boolean same = saved.size() == now.size();

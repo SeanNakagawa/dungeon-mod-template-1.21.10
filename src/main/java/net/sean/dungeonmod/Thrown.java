@@ -93,7 +93,7 @@ public final class Thrown {
 		}
 	}
 
-	static int stuck(Hero hero) {
+	public static int stuck(Hero hero) {
 		return (int) ALL.stream().filter(thrown -> thrown.hero == hero && thrown.rend && !thrown.flying).count();
 	}
 

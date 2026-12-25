@@ -247,6 +247,7 @@ public final class Dungeon {
 			values[Net.Field.CLEARED.ordinal()] = fightsWon();
 			values[Net.Field.NEEDED.ordinal()] = layout.needed;
 			values[Net.Field.BOSS.ordinal()] = atBoss ? 2 : states[layout.boss.id] == HIDDEN ? 0 : 1;
+			values[Net.Field.MINI.ordinal()] = minis.values().stream().anyMatch(bar -> bar.getPlayers().contains(player)) ? 1 : 0;
 			List<ServerPlayer> alive = alive(player.level().getServer());
 			values[Net.Field.ALIVE.ordinal()] = alive.size();
 			values[Net.Field.IN_PORTAL.ordinal()] = (int) alive.stream().filter(Dungeon::inPortal).count();

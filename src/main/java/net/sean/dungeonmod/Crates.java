@@ -41,18 +41,18 @@ public final class Crates {
 		return CHESTS;
 	}
 
-	static void placeCrate(ServerLevel level, BlockPos pos) {
+	public static void placeCrate(ServerLevel level, BlockPos pos) {
 		level.setBlock(pos, Blocks.BARREL.defaultBlockState(), 2);
 		CRATES.put(pos.immutable(), HITS);
 	}
 
-	static void placeChest(ServerLevel level, BlockPos pos) {
+	public static void placeChest(ServerLevel level, BlockPos pos) {
 		level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 2);
 		CHESTS.add(pos.immutable());
 	}
 
 	/** Returns true if there was treasure in it. */
-	static boolean open(ServerPlayer player, BlockPos pos) {
+	public static boolean open(ServerPlayer player, BlockPos pos) {
 		ServerLevel level = player.level();
 		if (!Dungeon.isHere(player) || !CHESTS.remove(pos)) {
 			return false;
@@ -67,7 +67,7 @@ public final class Crates {
 	}
 
 	/** One hit on this block from any main attack. */
-	static void hit(ServerPlayer player, BlockPos pos) {
+	public static void hit(ServerPlayer player, BlockPos pos) {
 		Integer left = CRATES.get(pos);
 		ServerLevel level = player.level();
 		int now = level.getServer().getTickCount();

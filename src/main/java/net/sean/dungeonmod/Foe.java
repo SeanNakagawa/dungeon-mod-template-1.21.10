@@ -161,6 +161,10 @@ public final class Foe {
 		return awake;
 	}
 
+	public boolean isAttacking() {
+		return brain.isAttacking();
+	}
+
 	public void wake() {
 		awake = true;
 	}
@@ -446,7 +450,7 @@ public final class Foe {
 	// ---- Taking and dealing damage ----
 
 	/** What's left of a player's hit after this one's Defense and anyone protecting it. */
-	static float soften(Mob mob, float damage) {
+	public static float soften(Mob mob, float damage) {
 		Foe foe = ALL.get(mob);
 		if (foe == null) {
 			return damage;
@@ -469,7 +473,7 @@ public final class Foe {
 	}
 
 	/** How much harder this one hits right now. */
-	static float dealing(Mob mob) {
+	public static float dealing(Mob mob) {
 		Foe foe = ALL.get(mob);
 		return foe != null && now < foe.empowered ? Modifier.EMPOWER : 1;
 	}
