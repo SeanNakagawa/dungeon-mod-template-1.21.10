@@ -144,10 +144,10 @@ public class PlaythroughTest implements FabricClientGameTest {
 		check(ask(server -> player(server).getInventory().countItem(ModItems.COIN)) == 0, "coins shouldn't go in a pocket");
 
 		// A shard helps right away, and a reward gives a choice.
-		float health = ask(server -> hero(server).stats().get(Stat.MAX_HEALTH)), defense = ask(server -> hero(server).stats().get(Stat.DEFENSE)), mana = ask(server -> hero(server).stats().get(Stat.MANA));
-		server(server -> Dungeon.shard(player(server).level(), player(server).position().add(1, 1, 0)));
-		context.waitTicks(40);
-		check(ask(server -> hero(server).stats().get(Stat.MAX_HEALTH) + hero(server).stats().get(Stat.DEFENSE) + hero(server).stats().get(Stat.MANA)) > health + defense + mana, "the shard did nothing");
+		// Buffs from the fight can run out meanwhile, so this looks at what the run gave.
+		int upgrades = ask(server -> hero(server).boons().size());
+		server(server -> Dungeon.shard(player(server).level(), player(server).position().add(0, 1, 0)));
+		waitFor(server -> hero(server).boons().size() > upgrades, 100, "the shard did nothing");
 		server(server -> Dungeon.reward(player(server).level(), player(server).position(), false));
 		context.waitTicks(20);
 		check(context.computeOnClient(client -> client.gui.screen() instanceof ChoiceScreen), "walking into a reward should open the choice");
