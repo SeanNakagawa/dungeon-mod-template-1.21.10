@@ -455,7 +455,10 @@ public final class Dungeon {
 		for (Drop drop : drops) { // anything you didn't reach still comes home with you
 			ServerPlayer owner = server.getPlayerList().getPlayer(drop.owner);
 			if (owner != null && !drop.item.isRemoved()) {
-				owner.getInventory().placeItemBackInInventory(drop.item.getItem().copy());
+				ItemStack stack = drop.item.getItem().copy();
+				if (!owner.getInventory().add(stack)) {
+					owner.drop(stack, false);
+				}
 				drop.item.discard();
 			}
 		}
