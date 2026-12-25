@@ -421,7 +421,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 	private void deepFloors() {
 		server(server -> {
 			Hero.unlock(player(server), Layout.FLOORS);
-			player(server).setInvulnerable(true);
+			player(server).getAbilities().invulnerable = true;
 		});
 		for (int floor = 3; floor <= Layout.FLOORS; floor++) {
 			int wanted = floor;
@@ -457,7 +457,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 500, "never went home from floor " + floor);
 			context.waitTicks(20);
 		}
-		server(server -> player(server).setInvulnerable(false));
+		server(server -> player(server).getAbilities().invulnerable = false);
 	}
 
 	private void pictures() {
