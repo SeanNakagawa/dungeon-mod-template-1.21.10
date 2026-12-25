@@ -1,230 +1,549 @@
 package net.sean.dungeonmod.test;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import net.sean.dungeonmod.Abilities;
+import net.sean.dungeonmod.Ability;
+import net.sean.dungeonmod.Attack;
+import net.sean.dungeonmod.Attacks;
+import net.sean.dungeonmod.Boon;
+import net.sean.dungeonmod.Brain;
+import net.sean.dungeonmod.Combat;
+import net.sean.dungeonmod.Cutscenes;
 import net.sean.dungeonmod.Dungeon;
+import net.sean.dungeonmod.DungeonMod;
+import net.sean.dungeonmod.Formulas;
 import net.sean.dungeonmod.Hero;
+import net.sean.dungeonmod.HeroClass;
+import net.sean.dungeonmod.Layout;
 import net.sean.dungeonmod.ModItems;
+import net.sean.dungeonmod.Riches;
+import net.sean.dungeonmod.Rooms;
+import net.sean.dungeonmod.SkillTree;
 import net.sean.dungeonmod.Slot;
+import net.sean.dungeonmod.Stat;
+import net.sean.dungeonmod.Status;
+import net.sean.dungeonmod.client.ChoiceScreen;
+import net.sean.dungeonmod.client.ClassScreen;
+import net.sean.dungeonmod.client.CutscenePlayer;
 import net.sean.dungeonmod.client.DungeonModClient;
+import net.sean.dungeonmod.client.SkillScreen;
 
-/** Plays one run with real key presses: town, ready up, every ability, all three rooms, loot, and back to town. */
+/** Plays the mod by itself with real key presses, checks that the rules hold, and takes pictures along the way. */
 @SuppressWarnings("UnstableApiUsage")
 public class PlaythroughTest implements FabricClientGameTest {
+	private ClientGameTestContext context;
+	private TestSingleplayerContext world;
+
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		this.context = context;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
-			world.getServer().waitFor(server -> !server.getPlayerList().getPlayers().isEmpty()
-					&& Dungeon.isHere(server.getPlayerList().getPlayers().getFirst()), 400);
+			this.world = world;
+			world.getServer().waitFor(server -> !server.getPlayerList().getPlayers().isEmpty() && Dungeon.isHere(player(server)), 400);
 			context.waitTicks(60);
-			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-			context.waitTicks(10);
-			context.takeScreenshot("01-town-front");
-			context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-			context.waitTicks(10);
-			context.takeScreenshot("02-town-back");
-
-			press(context, Slot.READY);
-			context.waitTicks(5);
-			context.takeScreenshot("03-gate");
-			context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY)); // again to go
-			context.waitTicks(10);
-			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 200);
-			context.waitTicks(40);
-			context.takeScreenshot("04-start-room");
-			visit(context, world, false);
-			context.waitTicks(15);
-			context.takeScreenshot("04-first-fight");
-
-			shoot(context, Slot.PRIMARY, "05-slash-right", 2, 2);
-			context.waitTicks(3);
-			shoot(context, Slot.PRIMARY, "06-slash-left", 2, 2);
-			context.waitTicks(3);
-			shoot(context, Slot.PRIMARY, "07-slam", 3, 4);
-			context.waitTicks(12);
-			shoot(context, Slot.SECONDARY, "08-charge", 4);
-			context.waitTicks(10);
-			shoot(context, Slot.ABILITY_1, "09-cyclone", 8, 5);
-			context.waitTicks(30);
-			shoot(context, Slot.ABILITY_2, "10-rage", 5, 6);
-			context.waitTicks(14);
-			world.getServer().runOnServer(server -> Hero.of(server.getPlayerList().getPlayers().getFirst()).ultimate = 100);
-			context.waitTicks(3);
-			shoot(context, Slot.ULTIMATE, "11-ultimate", 5, 4, 4, 6, 6);
-			context.waitTicks(15);
-
-			clear(world);
-			context.waitTicks(5);
-			java.util.Set<net.sean.dungeonmod.Layout.Kind> shot = new java.util.HashSet<>();
-			int fights = 1;
-			while (visit(context, world, false)) {
-				context.waitTicks(12);
-				var kind = world.getServer().computeOnServer(server -> Dungeon.layout().rooms.get(
-						net.sean.dungeonmod.Rooms.roomAt(Dungeon.layout(), player(server).position())).kind);
-				if (shot.add(kind)) {
-					context.takeScreenshot("12-room-" + kind.name().toLowerCase(java.util.Locale.ROOT));
-				}
-				if (kind.hasMobs() && Dungeon.mobs().isEmpty()) {
-					throw new AssertionError("nothing woke up in " + kind);
-				}
-				clear(world);
-				context.waitTicks(5);
-				fights++;
-				if (fights > 40) {
-					throw new AssertionError("rooms never finish");
-				}
-			}
-			if (!visit(context, world, true)) {
-				throw new AssertionError("the boss door never opened");
-			}
-			context.waitTicks(48);
-			context.takeScreenshot("12-room-boss");
-			context.waitTicks(4);
-			context.takeScreenshot("13-boss-slam");
-			clear(world);
-			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 300);
-			context.waitTicks(20);
-			context.takeScreenshot("14-loot");
-			world.getServer().runOnServer(server -> {
-				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-				int coins = Hero.coins(player), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
-				System.out.println("LOOT coins=" + coins + " axes=" + axes);
-				if (player.getFoodData().getFoodLevel() != 17) {
-					throw new AssertionError("hunger is still moving");
-				}
-			});
-			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 400);
-			context.waitTicks(30);
-			context.takeScreenshot("15-back-in-town");
-			world.getServer().runOnServer(server -> {
-				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-				int coins = Hero.coins(player), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
-				System.out.println("HOME coins=" + coins + " axes=" + axes);
-				if (coins < 26 || axes != 3 || player.getInventory().countItem(ModItems.COIN) != 0) {
-					throw new AssertionError("the loot didn't come home");
-				}
-				if (Hero.unlocked(player) != 2) {
-					throw new AssertionError("floor 2 didn't unlock");
-				}
-				// Nothing wears out, ours or the game's.
-				for (var item : java.util.List.of(ModItems.BERSERKER_CHESTPLATE, net.minecraft.world.item.Items.WOODEN_SWORD)) {
-					var stack = new net.minecraft.world.item.ItemStack(item);
-					stack.hurtAndBreak(500, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
-					if (stack.isEmpty() || stack.getDamageValue() != 0) {
-						throw new AssertionError(item + " can still break");
-					}
-				}
-			});
-
-			// Q with the axe out must not throw it.
-			press(context, Slot.ULTIMATE);
-			context.waitTicks(5);
-			if (!context.computeOnClient(client -> ModItems.isFighting(client.player))) {
-				throw new AssertionError("the ultimate key dropped the axe");
-			}
-			context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
-			context.waitTicks(5);
-			context.takeScreenshot("15-stats");
-			context.setScreen(() -> null);
-			press(context, Slot.READY);
-			context.waitTicks(5);
-			context.takeScreenshot("15-gate-floor-2");
-			context.setScreen(() -> null);
-
-			// Floor 2, and going down alone: back to town, alive, with nothing lost.
-			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Choose(2)));
-			context.waitTicks(5);
-			press(context, Slot.READY);
-			context.waitTicks(3);
-			context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY));
-			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 200);
-			visit(context, world, false);
-			context.waitTicks(10);
-			world.getServer().runOnServer(server -> {
-				if (Dungeon.floor() != 2 || Dungeon.layout().floor != 2) {
-					throw new AssertionError("floor 2 didn't start");
-				}
-				player(server).hurtServer(player(server).level(), player(server).damageSources().genericKill(), 100000);
-			});
-			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 100);
-			context.waitTicks(20);
-			world.getServer().runOnServer(server -> {
-				ServerPlayer player = player(server);
-				if (!Dungeon.isHere(player) || player.getX() > 100 || player.isSpectator() || player.getHealth() < player.getMaxHealth()
-						|| Hero.coins(player) < 26 || !ModItems.isFighting(player)) {
-					throw new AssertionError("going down didn't bring you home");
-				}
-			});
-
-			// The biggest floor, from above.
-			world.getServer().runOnServer(server -> {
-				var layout = new net.sean.dungeonmod.Layout(5, 5);
-				for (int x = 0; x < net.sean.dungeonmod.Layout.MAX_WIDTH; x++) {
-					for (int z = 0; z < net.sean.dungeonmod.Layout.MAX_DEPTH; z++) {
-						net.sean.dungeonmod.Rooms.buildCell(player(server).level(), layout, x, z);
-					}
-				}
-				var level = player(server).level();
-				for (int x = 0; x < 120; x++) { // lift the roof off for the picture
-					for (int z = 0; z < 144; z++) {
-						for (int y = 74; y <= 74; y++) {
-							level.setBlock(new net.minecraft.core.BlockPos(1000 + x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
-						}
-					}
-				}
-				player(server).setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
-				player(server).teleportTo(1060, 172, 72);
-			});
-			context.runOnClient(client -> {
-				client.options.setCameraType(CameraType.FIRST_PERSON);
-				client.options.renderDistance().set(14);
-			});
-			context.getInput().lookAt(180, 90);
-			context.waitTicks(300);
-			context.takeScreenshot("17-floor-5-from-above");
-			world.getServer().runOnServer(server -> player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE));
-			context.waitTicks(5);
-			context.getInput().pressKey(options -> options.keyInventory);
-			context.waitTicks(5);
-			context.runOnClient(client -> {
-				if (client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen screen) {
-					screen.setSelectedTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValue(net.sean.dungeonmod.DungeonMod.id("dungeon")));
-				}
-			});
-			context.waitTicks(5);
-			context.takeScreenshot("18-creative-tab");
-			context.setScreen(() -> null);
-			context.setScreen(() -> new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, net.minecraft.client.Minecraft.getInstance().options));
-			context.waitTicks(5);
-			for (int i = 0; i < 60; i++) {
-				context.getInput().scroll(-3);
-			}
-			context.waitTicks(5);
-			context.takeScreenshot("16-controls");
-			context.setScreen(() -> null);
+			camera(CameraType.THIRD_PERSON_BACK);
+			town();
+			run();
+			skills();
+			classes();
+			rules();
+			goingDown();
+			pictures();
 		}
 	}
 
-	private static ServerPlayer player(net.minecraft.server.MinecraftServer server) {
-		return server.getPlayerList().getPlayers().getFirst();
+	// ---- The pieces ----
+
+	private void town() {
+		shot("01-town");
+		context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player));
+		context.waitTicks(5);
+		shot("02-stats-short");
+		double[] at = context.computeOnClient(client -> new double[] {
+				client.getWindow().getWidth() / (double) client.getWindow().getGuiScaledWidth(), client.gui.screen().width, client.gui.screen().height});
+		double left = (at[1] - 176) / 2, top = (at[2] - 166) / 2;
+		context.getInput().setCursorPos((left + 130) * at[0], (top + 71) * at[0]); // "All stats"
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(3);
+		context.getInput().setCursorPos((left + 230) * at[0], (top + 91) * at[0]); // a row, for its tooltip
+		context.waitTicks(3);
+		shot("03-stats-open");
+		context.getInput().setCursorPos((left + 130) * at[0], (top + 71) * at[0]);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.setScreen(() -> null);
+		context.setScreen(() -> new ClassScreen(null));
+		context.waitTicks(3);
+		shot("04-classes");
+		context.setScreen(() -> null);
+		press(Slot.READY);
+		context.waitTicks(5);
+		shot("05-gate");
+		context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY)); // again to go
 	}
 
-	/** Steps into a room that's found but not entered, if its door is open. Returns false when there's none left. */
-	private static boolean visit(ClientGameTestContext context, TestSingleplayerContext world, boolean boss) {
-		boolean went = world.getServer().computeOnServer(server -> {
-			var layout = Dungeon.layout();
-			for (var door : layout.doors) {
-				if (door.boss() != boss || !Dungeon.isOpen(door)) {
+	private void run() {
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 300, "the run never started");
+		context.waitTicks(20);
+		server(server -> check(!Dungeon.mobs().isEmpty(), "the next rooms should already have mobs"));
+		shot("06-start");
+		visit();
+		context.waitTicks(20);
+		shot("07-first-fight");
+		// The whole berserker kit, on the real buttons.
+		shots(Slot.PRIMARY, "08-swing", 4, 5);
+		shots(Slot.PRIMARY, "09-swing", 4, 5);
+		shots(Slot.PRIMARY, "10-slam", 4, 5);
+		context.waitTicks(12);
+		shots(Slot.SECONDARY, "11-charge", 4);
+		context.waitTicks(10);
+		shots(Slot.ABILITY_1, "12-cyclone", 10);
+		context.waitTicks(30);
+		shots(Slot.ABILITY_2, "13-rage", 10);
+		context.waitTicks(12);
+		server(server -> hero(server).recharge());
+		context.waitTicks(3);
+		shots(Slot.ULTIMATE, "14-worldbreaker", 9, 12);
+		context.waitTicks(15);
+		int before = ask(server -> Hero.coins(player(server)));
+		clear();
+		context.waitTicks(35);
+		shot("15-coins");
+		check(ask(server -> Hero.coins(player(server))) > before, "clearing a room should pay");
+		check(ask(server -> player(server).getInventory().countItem(ModItems.COIN)) == 0, "coins shouldn't go in a pocket");
+
+		// A shard helps right away, and a reward gives a choice.
+		float health = ask(server -> hero(server).stats().get(Stat.MAX_HEALTH)), defense = ask(server -> hero(server).stats().get(Stat.DEFENSE)), mana = ask(server -> hero(server).stats().get(Stat.MANA));
+		server(server -> Dungeon.shard(player(server).level(), player(server).position().add(1, 1, 0)));
+		context.waitTicks(40);
+		check(ask(server -> hero(server).stats().get(Stat.MAX_HEALTH) + hero(server).stats().get(Stat.DEFENSE) + hero(server).stats().get(Stat.MANA)) > health + defense + mana, "the shard did nothing");
+		server(server -> Dungeon.reward(player(server).level(), player(server).position(), false));
+		context.waitTicks(20);
+		check(context.computeOnClient(client -> client.gui.screen() instanceof ChoiceScreen), "walking into a reward should open the choice");
+		shot("16-pick-one");
+		choose();
+
+		Set<Layout.Kind> seen = new HashSet<>();
+		int rooms = 0;
+		while (visit()) {
+			context.waitTicks(12);
+			Layout.Kind kind = ask(server -> Dungeon.layout().rooms.get(Rooms.roomAt(Dungeon.layout(), player(server).position())).kind);
+			choose();
+			if (seen.add(kind)) {
+				shot("17-" + kind.name().toLowerCase(java.util.Locale.ROOT));
+			}
+			clear();
+			context.waitTicks(25);
+			choose();
+			check(rooms++ < 40, "rooms never finish");
+		}
+		server(server -> {
+			Vec3 at = Rooms.center(Dungeon.layout().boss);
+			player(server).teleportTo(at.x, at.y, at.z - 6);
+		});
+		context.waitTicks(25);
+		shot("18-portal");
+		server(server -> {
+			Vec3 at = Rooms.center(Dungeon.layout().boss);
+			player(server).teleportTo(at.x, at.y, at.z);
+		});
+		waitFor(server -> Dungeon.atBoss(), 100, "the portal didn't work");
+		context.waitTicks(28);
+		check(context.computeOnClient(client -> CutscenePlayer.isPlaying()), "the intro didn't play");
+		shot("19-cutscene-1");
+		context.waitTicks(40);
+		shot("19-cutscene-2");
+		context.getInput().holdKeyFor(options -> options.keyJump, 3); // skip the rest
+		waitFor(server -> !Cutscenes.isPlaying(), 20, "skipping didn't work");
+		context.waitTicks(5);
+		check(!context.computeOnClient(client -> CutscenePlayer.isPlaying()), "the camera never came back");
+
+		// Every ready-made attack, so each warning gets a picture.
+		int purple = 0xB06CFF;
+		attack("20-slam", Attacks.slam(24, 5, 5), 18);
+		attack("21-charge", Attacks.charge(22, 3.2, 14, 5), 16);
+		attack("22-swipe", Attacks.swipe(22, 110, 9, 5), 16);
+		attack("23-shockwave", Attacks.shockwave(22, 3, 3.5F, 5), 40);
+		attack("24-barrage", Attacks.barrage(3, 14, 2.6, 5, purple), 26);
+		attack("25-volley", Attacks.volley(18, 12, 360, 3, 5, purple), 34);
+		server(server -> {
+			Mob boss = Dungeon.boss();
+			boss.setHealth(boss.getMaxHealth() * 0.45F);
+		});
+		context.waitTicks(4);
+		server(server -> {
+			check(Brain.of(Dungeon.boss()).phase() == 1, "no second phase");
+			check(Brain.isUntouchable(Dungeon.boss()), "it should be safe while it changes");
+			player(server).setHealth(player(server).getMaxHealth());
+		});
+		shot("26-second-phase");
+		context.waitTicks(50);
+		server(server -> check(!Brain.isUntouchable(Dungeon.boss()), "it stayed safe"));
+		server(server -> player(server).setHealth(player(server).getMaxHealth()));
+		clear();
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 100, "the boss didn't count");
+		context.waitTicks(30);
+		shot("27-loot");
+		context.waitTicks(40);
+		shot("28-crowns");
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 400, "never went home");
+		context.waitTicks(20);
+		server(server -> {
+			check(hero(server).boons().isEmpty(), "run upgrades should be gone in town");
+			check(player(server).getInventory().countItem(ModItems.BERSERKER_AXE) == 3, "the boss's axe didn't come home");
+			check(Hero.unlocked(player(server)) == 2, "floor 2 didn't unlock");
+			check(Hero.coins(player(server)) >= 200, "the boss should pay well");
+		});
+	}
+
+	private void skills() {
+		server(server -> hero(server).gainXp(6000));
+		context.waitTicks(4);
+		shot("29-level-up");
+		int points = ask(server -> SkillTree.points(hero(server).heroClass(), hero(server).progress.track()));
+		context.setScreen(SkillScreen::new);
+		context.waitTicks(5);
+		// Buy the middle one with a real click.
+		double[] middle = context.computeOnClient(client -> new double[] {client.getWindow().getWidth() / 2.0, client.getWindow().getHeight() / 2.0});
+		context.getInput().setCursorPos(middle[0], middle[1]);
+		context.waitTicks(1);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(4);
+		check(ask(server -> SkillTree.points(hero(server).heroClass(), hero(server).progress.track())) == points - 1, "clicking a skill didn't buy it");
+		server(server -> {
+			Hero hero = hero(server);
+			hero.learn("endless"); // not reachable yet
+			check(hero.progress.track().nodes.size() == 1, "skipped ahead in the tree");
+			hero.learn("wide_arcs");
+			hero.learn("throwing");
+			hero.learn("blood_hunger");
+			hero.learn("leech");
+			hero.learn("endless");
+			check(hero.equipped(Slot.ABILITY_1).id().equals("axe_throw"), "a new ability should go in its slot");
+			check(hero.equipped(Slot.ULTIMATE).id().equals("endless_rage"), "a new ultimate should go in its slot");
+			hero.equip("red_cyclone");
+			check(hero.equipped(Slot.ABILITY_1).id().equals("red_cyclone"), "couldn't switch back");
+			hero.equip("axe_throw");
+		});
+		context.waitTicks(8);
+		shot("30-skill-tree");
+		context.getInput().setCursorPos(middle[0] - 52 * 2 * scale(), middle[1]);
+		context.waitTicks(3);
+		shot("31-skill-tooltip");
+		context.setScreen(() -> null);
+	}
+
+	/** Every ability of every class, on something that can take it. */
+	private void classes() {
+		server(server -> server.getPlayerList().getPlayers().forEach(p -> p.teleportTo(0.5, 65, 14)));
+		context.getInput().lookAt(180, 5);
+		for (HeroClass hero : HeroClass.values()) {
+			server(server -> {
+				hero(server).become(hero);
+				hero(server).gainXp(20000);
+			});
+			context.waitTicks(3);
+			server(server -> { // take out this class's weapon
+				var inventory = player(server).getInventory();
+				for (int i = 0; i < 9; i++) {
+					if (inventory.getItem(i).is(weapon(hero))) {
+						inventory.setSelectedSlot(i);
+						player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(i));
+						return;
+					}
+				}
+				throw new AssertionError("no weapon for " + hero);
+			});
+			for (Slot slot : HeroClass.CHOICES) {
+				List<String> all = ask(server -> SkillTree.of(hero).stream().filter(node -> node.slot() == slot).map(SkillTree.Node::ability).toList());
+				List<String> names = new java.util.ArrayList<>(List.of(hero.starting(slot)));
+				names.addAll(all);
+				for (String name : names) {
+					Mob dummy = ask(server -> dummy(server));
+					float full = dummy.getHealth();
+					server(server -> {
+						Hero one = hero(server);
+						one.player.setHealth(one.player.getMaxHealth());
+						one.progress.track().nodes.put(SkillTree.of(hero).stream().filter(node -> name.equals(node.ability())).map(SkillTree.Node::id).findFirst().orElse("none"), 1);
+						one.equip(name);
+						one.recharge();
+						check(one.equipped(slot).id().equals(name), "couldn't equip " + name);
+						one.press(slot);
+					});
+					context.waitTicks(12);
+					shot("40-" + hero.id() + "-" + name);
+					context.waitTicks(60);
+					Ability ability = Abilities.get(name);
+					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage").contains(name);
+					server(server -> {
+						check(!hurts || dummy.getHealth() < full, ability.name() + " did no damage");
+						dummy.discard();
+						player(server).teleportTo(0.5, 65, 14);
+						player(server).getInventory();
+					});
+					context.waitTicks(3);
+					context.getInput().lookAt(180, 5);
+				}
+			}
+			// Left and right click with its weapon.
+			Mob dummy = ask(server -> dummy(server));
+			float full = dummy.getHealth();
+			server(server -> hero(server).recharge());
+			press(Slot.PRIMARY);
+			context.waitTicks(6);
+			shot("41-" + hero.id() + "-primary");
+			context.waitTicks(10);
+			check(ask(server -> dummy.getHealth()) < full, hero + "'s left click did no damage");
+			float now = ask(server -> dummy.getHealth());
+			press(Slot.SECONDARY);
+			context.waitTicks(14);
+			shot("42-" + hero.id() + "-secondary");
+			context.waitTicks(20);
+			check(ask(server -> dummy.getHealth()) < now, hero + "'s right click did no damage");
+			server(server -> dummy.discard());
+			server(server -> player(server).teleportTo(0.5, 65, 14));
+		}
+		server(server -> {
+			hero(server).become(HeroClass.MAGE);
+			check(hero(server).level() > 5, "each class should keep its own level");
+			hero(server).become(HeroClass.BERSERKER);
+			hero(server).resetSkills();
+			check(hero(server).progress.track().nodes.isEmpty(), "reset didn't");
+			player(server).getInventory().setSelectedSlot(0);
+			player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
+		});
+		context.waitTicks(10);
+	}
+
+	/** The numbers, in the real game. */
+	private void rules() {
+		server(server -> {
+			ServerPlayer player = player(server);
+			Hero hero = hero(server);
+			// Defense
+			player.setHealth(player.getMaxHealth());
+			player.setInvulnerableTime(0);
+			Mob dummy = dummy(server);
+			float before = player.getHealth(), defense = hero.stats().get(Stat.DEFENSE);
+			Combat.strike(dummy, player, 50);
+			float lost = (before - player.getHealth()) * Formulas.SHOWN, expected = Formulas.afterDefense(50, defense);
+			check(defense > 50 && Math.abs(lost - expected) < 1, "Defense: lost " + lost + ", expected " + expected);
+			// Shields go first
+			player.setInvulnerableTime(0);
+			player.setHealth(player.getMaxHealth());
+			hero.shield(100, 100);
+			Combat.strike(dummy, player, 50);
+			check(player.getHealth() == player.getMaxHealth(), "the shield let something through");
+			// Heavenblessed
+			hero.progress.upgrades.put(Stat.HEAVENBLESSED.id(), 100F);
+			hero.save();
+			check(hero.stats().get(Stat.HEAVENBLESSED) == Stat.HEAVENBLESSED.cap, "the cap doesn't hold");
+			boolean saved = false;
+			for (int i = 0; i < 300 && !saved; i++) {
+				saved = hero.refuseDeath();
+			}
+			check(saved && Math.abs(player.getHealth() - player.getMaxHealth() / 3) < 0.1, "Heavenblessed should leave a third");
+			check(!hero.refuseDeath(), "Heavenblessed should rest");
+			hero.progress.upgrades.clear();
+			hero.save();
+			// Chill turns into a freeze
+			for (int i = 0; i < 5; i++) {
+				Status.put(dummy, Status.CHILL, 40, 1, 0, hero);
+			}
+			check(Status.has(dummy, Status.FREEZE) && dummy.isNoAi(), "five chills should freeze");
+			dummy.discard();
+			// Riches always add up
+			for (int amount : new int[] {1, 4, 23, 77, 250, 999, 12345}) {
+				check(Riches.split(amount, player.getRandom()).stream().mapToInt(Riches.Piece::worth).sum() == amount, "riches lost some of " + amount);
+			}
+			// Rewards are three different ones this class can use
+			for (int i = 0; i < 200; i++) {
+				List<Boon> offer = Boon.offer(HeroClass.MAGE, 1, i % 2 == 0, player.getRandom());
+				check(offer.stream().distinct().count() == 3 && offer.stream().allMatch(b -> b.hero() == null || b.hero() == HeroClass.MAGE), "bad offer " + offer);
+			}
+			// Nothing wears out
+			for (var item : List.of(ModItems.BERSERKER_CHESTPLATE, Items.WOODEN_SWORD)) {
+				ItemStack stack = new ItemStack(item);
+				stack.hurtAndBreak(500, player, EquipmentSlot.MAINHAND);
+				check(!stack.isEmpty() && stack.getDamageValue() == 0, item + " can still break");
+			}
+			check(player.getFoodData().getFoodLevel() == 17, "hunger is still moving");
+		});
+	}
+
+	private void goingDown() {
+		context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Act("floor", "2")));
+		context.waitTicks(5);
+		press(Slot.READY);
+		context.waitTicks(3);
+		context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY));
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 300, "floor 2 didn't start");
+		visit();
+		context.waitTicks(10);
+		int coins = ask(server -> Hero.coins(player(server)));
+		server(server -> {
+			check(Dungeon.floor() == 2 && Dungeon.layout().floor == 2, "wrong floor");
+			player(server).hurtServer(player(server).level(), player(server).damageSources().genericKill(), 100000);
+		});
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 100, "the run kept going");
+		context.waitTicks(20);
+		server(server -> {
+			ServerPlayer player = player(server);
+			check(Dungeon.isHere(player) && player.getX() < 100 && !player.isSpectator() && player.getHealth() == player.getMaxHealth() && Hero.coins(player) >= coins,
+					"going down didn't bring you home");
+		});
+	}
+
+	private void pictures() {
+		context.setScreen(() -> new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, Minecraft.getInstance().options));
+		context.waitTicks(5);
+		for (int i = 0; i < 60; i++) {
+			context.getInput().scroll(-3);
+		}
+		context.waitTicks(5);
+		shot("50-controls");
+		context.setScreen(() -> null);
+		server(server -> player(server).setGameMode(GameType.CREATIVE));
+		context.waitTicks(5);
+		context.getInput().pressKey(options -> options.keyInventory);
+		context.waitTicks(5);
+		context.runOnClient(client -> {
+			if (client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen screen) {
+				screen.setSelectedTab(BuiltInRegistries.CREATIVE_MODE_TAB.getValue(DungeonMod.id("dungeon")));
+			}
+		});
+		double[] at = context.computeOnClient(client -> new double[] {scaleOf(client), client.gui.screen().width, client.gui.screen().height});
+		context.getInput().setCursorPos(((at[1] - 195) / 2 + 18) * at[0], ((at[2] - 136) / 2 + 26) * at[0]);
+		context.waitTicks(5);
+		shot("51-creative-tab");
+		context.setScreen(() -> null);
+	}
+
+	// ---- Helpers ----
+
+	private interface Ask<T> {
+		T from(MinecraftServer server);
+	}
+
+	private void server(java.util.function.Consumer<MinecraftServer> action) {
+		world.getServer().runOnServer(action::accept);
+	}
+
+	private <T> T ask(Ask<T> question) {
+		return world.getServer().computeOnServer(question::from);
+	}
+
+	private void waitFor(java.util.function.Predicate<MinecraftServer> done, int ticks, String problem) {
+		for (int i = 0; i < ticks; i++) {
+			if (ask(done::test)) {
+				return;
+			}
+			context.waitTick();
+		}
+		shot("99-stuck");
+		throw new AssertionError(problem);
+	}
+
+	private static void check(boolean good, String problem) {
+		if (!good) {
+			throw new AssertionError(problem);
+		}
+	}
+
+	private void shot(String name) {
+		context.takeScreenshot(name);
+	}
+
+	private void shots(Slot slot, String name, int... waits) {
+		press(slot);
+		for (int i = 0; i < waits.length; i++) {
+			context.waitTicks(waits[i]);
+			shot(name + "-" + (i + 1));
+		}
+	}
+
+	private void camera(CameraType type) {
+		context.runOnClient(client -> client.options.setCameraType(type));
+		context.waitTicks(5);
+	}
+
+	private static double scaleOf(Minecraft client) {
+		return client.getWindow().getWidth() / (double) client.getWindow().getGuiScaledWidth();
+	}
+
+	private double scale() {
+		return context.computeOnClient(PlaythroughTest::scaleOf);
+	}
+
+	private void press(Slot slot) {
+		// Real mouse buttons, so a wrong default can't slip through.
+		if (slot == Slot.PRIMARY || slot == Slot.SECONDARY) {
+			context.getInput().pressMouse(slot == Slot.PRIMARY ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT);
+		} else {
+			context.getInput().pressKey(DungeonModClient.KEYS.get(slot));
+		}
+	}
+
+	/** Takes the first upgrade if one is on offer. */
+	private void choose() {
+		for (int i = 0; i < 5 && ask(server -> hero(server).offered() != null); i++) {
+			server(server -> hero(server).choose(hero(server).offered().getFirst().id()));
+			context.waitTicks(8);
+		}
+		context.runOnClient(client -> {
+			if (client.gui.screen() instanceof ChoiceScreen) {
+				client.gui.setScreen(null);
+			}
+		});
+	}
+
+	private void attack(String name, Attack attack, int wait) {
+		server(server -> {
+			ServerPlayer player = player(server);
+			player.setHealth(player.getMaxHealth());
+			Vec3 at = Rooms.ARENA;
+			Dungeon.boss().teleportTo(at.x, at.y, at.z);
+			player.teleportTo(at.x, at.y, at.z - 6);
+			Brain.of(Dungeon.boss()).start(attack);
+		});
+		context.getInput().lookAt(0, 28);
+		context.waitTicks(wait);
+		shot(name);
+		context.waitTicks(45);
+	}
+
+	/** Steps into a room that's been found but not entered. Returns false when there are none left. */
+	private boolean visit() {
+		boolean went = ask(server -> {
+			Layout layout = Dungeon.layout();
+			for (Layout.Door door : layout.doors) {
+				if (door.boss() || !Dungeon.isOpen(door)) {
 					continue;
 				}
 				for (int id : new int[] {door.from(), door.to()}) {
 					if (Dungeon.state(id) == Dungeon.SEEN) {
-						var spot = net.sean.dungeonmod.Rooms.center(id == door.from() ? door.cell() : door.next()).add(0, 0, -4);
-						player(server).setHealth(20);
+						Vec3 spot = Rooms.center(id == door.from() ? door.cell() : door.next()).add(0, 0, -4);
+						player(server).setHealth(player(server).getMaxHealth());
 						player(server).teleportTo(spot.x, spot.y, spot.z);
 						return true;
 					}
@@ -236,25 +555,44 @@ public class PlaythroughTest implements FabricClientGameTest {
 		return went;
 	}
 
-	private static void press(ClientGameTestContext context, Slot slot) {
-		// Real mouse buttons, so a wrong default can't slip through.
-		if (slot == Slot.PRIMARY || slot == Slot.SECONDARY) {
-			context.getInput().pressMouse(slot == Slot.PRIMARY ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT);
-			return;
-		}
-		context.getInput().pressKey(DungeonModClient.KEYS.get(slot));
+	/** Beats every mob in the room you're in, or everything at the boss. */
+	private void clear() {
+		server(server -> {
+			int here = Rooms.roomAt(Dungeon.layout(), player(server).position());
+			for (Mob mob : List.copyOf(Dungeon.mobs())) {
+				if (Dungeon.atBoss() || Rooms.roomAt(Dungeon.layout(), mob.position()) == here) {
+					mob.hurtServer(player(server).level(), mob.damageSources().genericKill(), 100000);
+				}
+			}
+		});
 	}
 
-	private static void shoot(ClientGameTestContext context, Slot slot, String name, int... waits) {
-		press(context, slot);
-		for (int i = 0; i < waits.length; i++) {
-			context.waitTicks(waits[i]);
-			context.takeScreenshot(name + "-" + (i + 1));
-		}
+	private static ServerPlayer player(MinecraftServer server) {
+		return server.getPlayerList().getPlayers().getFirst();
 	}
 
-	private static void clear(TestSingleplayerContext world) {
-		world.getServer().runOnServer(server -> java.util.List.copyOf(Dungeon.mobs()).forEach(mob -> mob.hurtServer(
-				(net.minecraft.server.level.ServerLevel) mob.level(), mob.damageSources().genericKill(), 100000)));
+	private static Hero hero(MinecraftServer server) {
+		return Hero.of(player(server));
+	}
+
+	private static net.minecraft.world.item.Item weapon(HeroClass hero) {
+		return switch (hero) {
+			case BERSERKER -> ModItems.BERSERKER_AXE;
+			case MAGE -> ModItems.TRAINING_STAFF;
+			case MARKSMAN -> ModItems.TRAINING_BOW;
+		};
+	}
+
+	/** A zombie that can take a beating, 4 blocks north of the player. */
+	private static Mob dummy(MinecraftServer server) {
+		ServerPlayer player = player(server);
+		Mob mob = EntityTypes.ZOMBIE.create(player.level(), EntitySpawnReason.TRIGGERED);
+		mob.snapTo(player.getX(), player.getY(), player.getZ() - 4, 0, 0);
+		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+		mob.setHealth(1000);
+		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+		mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); // or the sun gets it
+		player.level().addFreshEntity(mob);
+		return mob;
 	}
 }

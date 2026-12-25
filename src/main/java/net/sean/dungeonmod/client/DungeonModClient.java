@@ -1,7 +1,6 @@
 package net.sean.dungeonmod.client;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -9,6 +8,7 @@ import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingContext;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,7 +23,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.DungeonMod;
-import net.sean.dungeonmod.ModItems;
+import net.sean.dungeonmod.Gear;
+import net.sean.dungeonmod.HeroClass;
 import net.sean.dungeonmod.Move;
 import net.sean.dungeonmod.Net;
 import net.sean.dungeonmod.Slot;
@@ -57,8 +58,7 @@ public class DungeonModClient implements ClientModInitializer {
 	};
 
 	public static final Map<Slot, KeyMapping> KEYS = new EnumMap<>(Slot.class);
-	private static List<Integer> status = List.of();
-	static List<Integer> chart = List.of(); // the map, as Net.Chart describes
+	public static KeyMapping SKILLS;
 	private static Slot wanted;
 	private static int wantedFor;
 	private static int lastPhase;
@@ -67,11 +67,7 @@ public class DungeonModClient implements ClientModInitializer {
 
 	public static boolean fighting() {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return player != null && !player.isSpectator() && ModItems.isFighting(player);
-	}
-
-	public static int stat(Net.Field stat) {
-		return stat.ordinal() < status.size() ? status.get(stat.ordinal()) : 0;
+		return player != null && !player.isSpectator() && Gear.isFighting(player);
 	}
 
 	@Override
@@ -85,15 +81,20 @@ public class DungeonModClient implements ClientModInitializer {
 		key(Slot.EXTRA, "extra", InputConstants.Type.KEYBOARD, InputConstants.KEY_LCONTROL, category, FIGHTING);
 		key(Slot.READY, "ready", InputConstants.Type.KEYBOARD, InputConstants.KEY_Y, category, IN_DUNGEON);
 
+		SKILLS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.skills", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category), IN_DUNGEON);
+
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
-		ClientPlayNetworking.registerGlobalReceiver(Net.Fieldus.TYPE, (payload, context) -> {
-			int before = stat(Net.Field.COINS);
-			boolean known = !status.isEmpty();
-			status = payload.values();
-			if (known && stat(Net.Field.COINS) > before) {
-				Hud.earned(stat(Net.Field.COINS) - before);
+		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
+			int before = ClientState.get(Net.Field.COINS);
+			boolean known = !ClientState.status.isEmpty();
+			ClientState.status = payload.values();
+			if (known && ClientState.get(Net.Field.COINS) > before) {
+				Popups.coins(ClientState.get(Net.Field.COINS) - before);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Net.Number.TYPE, (payload, context) -> Popups.number(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Play.TYPE, (payload, context) -> {
 			Minecraft client = context.client();
 			if (client.level != null && client.level.getEntity(payload.entity()) instanceof AbstractClientPlayer player) {
@@ -101,19 +102,46 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			status = List.of();
-			chart = List.of();
+			ClientState.clear();
+			CutscenePlayer.stop();
+			Marks.clear();
 			lastPhase = 0;
 		});
 		// Q is the ultimate, so it can't also throw your weapon on the floor. This runs before the game reads it.
 		ClientTickEvents.START_CLIENT_TICK.register(client -> {
+			CutscenePlayer.tick(client);
 			while (fighting() && client.options.keyDrop.consumeClick()) {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonModClient::tick);
-		ClientPlayNetworking.registerGlobalReceiver(Net.Chart.TYPE, (payload, context) -> chart = payload.values());
+		ClientPlayNetworking.registerGlobalReceiver(Net.Chart.TYPE, (payload, context) -> ClientState.chart = payload.values());
 		Hud.register();
 		StatsPanel.register();
+		Marks.register();
+		ClientState.loadPins();
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> lines.addAll(Math.min(1, lines.size()), Gear.describe(stack)));
+	}
+
+	private static void hear(Minecraft client, String topic, String text) {
+		switch (topic) {
+			case "sheet" -> ClientState.readSheet(text);
+			case "progress" -> ClientState.progress = net.sean.dungeonmod.Progress.load(text);
+			case "offer" -> {
+				ClientState.readOffer(text);
+				if (!ClientState.offer.isEmpty() && client.gui.screen() == null) {
+					client.gui.setScreen(new ChoiceScreen());
+				}
+			}
+			case "cutscene" -> CutscenePlayer.start(text);
+			case "votes" -> CutscenePlayer.votes(text);
+			case "level" -> {
+				HeroClass hero = ClientState.progress.heroClass();
+				Popups.banner("Level " + text, "Press " + SKILLS.getTranslatedKeyMessage().getString() + " to spend your skill point", SkillScreen.mix(hero.color, 0xFFFFFF, 0.4F));
+			}
+			case "blessed" -> Popups.banner("Heavenblessed", "Not today", 0xFFF1B8);
+			default -> {
+			}
+		}
 	}
 
 	private static void key(Slot slot, String name, InputConstants.Type type, int code, KeyMapping.Category category, KeyMappingContext context) {
@@ -142,13 +170,20 @@ public class DungeonModClient implements ClientModInitializer {
 
 		for (Slot slot : Slot.values()) {
 			while (KEYS.get(slot).consumeClick()) {
-				if (slot == Slot.READY && stat(Net.Field.PHASE) == 1 && stat(Net.Field.READY) == 0) {
+				if (slot == Slot.READY && !ClientState.offer.isEmpty()) {
+					client.gui.setScreen(new ChoiceScreen());
+					continue;
+				}
+				if (slot == Slot.READY && ClientState.get(Net.Field.PHASE) == 1 && ClientState.get(Net.Field.READY) == 0) {
 					client.gui.setScreen(new GateScreen());
 					continue;
 				}
 				wanted = slot;
 				wantedFor = slot == Slot.READY ? 1 : BUFFER;
 			}
+		}
+		while (SKILLS.consumeClick()) {
+			client.gui.setScreen(new SkillScreen());
 		}
 		if (wantedFor > 0) {
 			wantedFor--;
@@ -158,8 +193,8 @@ public class DungeonModClient implements ClientModInitializer {
 		}
 
 		// The run is made to be seen from behind. F5 still changes it.
-		int phase = stat(Net.Field.PHASE);
-		if (phase == 3 && lastPhase != 3 && stat(Net.Field.READY) == 2 && client.options.getCameraType().isFirstPerson()) {
+		int phase = ClientState.get(Net.Field.PHASE);
+		if (phase == 3 && lastPhase != 3 && ClientState.get(Net.Field.READY) == 2 && client.options.getCameraType().isFirstPerson()) {
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		}
 		lastPhase = phase;
@@ -202,7 +237,7 @@ public class DungeonModClient implements ClientModInitializer {
 			default -> {
 			}
 		}
-		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE) {
+		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG) {
 			InteractionHand hand = move == Move.SLASH_LEFT ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 			player.swing(hand, SwingAnimation.DEFAULT, false);
 		}

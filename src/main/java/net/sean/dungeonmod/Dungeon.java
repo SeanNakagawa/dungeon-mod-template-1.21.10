@@ -138,6 +138,10 @@ public final class Dungeon {
 		return inParty(player) && isHere(player);
 	}
 
+	public static Mob boss() {
+		return boss;
+	}
+
 	public static boolean atBoss() {
 		return atBoss;
 	}
@@ -686,7 +690,7 @@ public final class Dungeon {
 	}
 
 	/** A small upgrade for everyone, for whoever walks over it. */
-	static void shard(ServerLevel level, Vec3 at) {
+	public static void shard(ServerLevel level, Vec3 at) {
 		int which = level.getRandom().nextInt(Boon.SHARDS.size());
 		ItemStack look = new ItemStack(List.of(ModItems.HEALTH_SHARD, ModItems.ARMOR_SHARD, ModItems.MANA_SHARD).get(which));
 		ItemEntity item = toss(level, at, look);
@@ -694,7 +698,7 @@ public final class Dungeon {
 		drops.add(new Drop(item, null, 0, Boon.SHARDS.get(which)));
 	}
 
-	static void reward(ServerLevel level, Vec3 at, boolean ownOnly) {
+	public static void reward(ServerLevel level, Vec3 at, boolean ownOnly) {
 		ItemEntity orb = new ItemEntity(level, at.x, at.y + 0.6, at.z, new ItemStack(ModItems.REWARD_ORB));
 		orb.setNeverPickUp();
 		orb.setUnlimitedLifetime();

@@ -11,6 +11,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.sean.dungeonmod.Abilities;
+import net.sean.dungeonmod.Ability;
 import net.sean.dungeonmod.DungeonMod;
 import net.sean.dungeonmod.Layout;
 import net.sean.dungeonmod.Net.Field;
@@ -26,44 +28,43 @@ public final class Hud {
 
 	private static final int CELL = 13; // one dungeon cell on the map, in pixels
 
-	private static int earned;
-	private static long earnedAt;
-
 	private Hud() {
-	}
-
-	/** Coins just came in. Several quick ones add up into one number. */
-	static void earned(int coins) {
-		long now = net.minecraft.util.Util.getMillis();
-		earned = now - earnedAt < 1500 ? earned + coins : coins;
-		earnedAt = now;
-		LocalPlayer player = Minecraft.getInstance().player;
-		if (player != null) {
-			player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.25F, 1.5F);
-		}
 	}
 
 	public static void register() {
 		for (Identifier hidden : new Identifier[] {VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR}) {
 			HudElementRegistry.replaceElement(hidden, vanilla -> NOTHING);
 		}
-		// The level number sits right where our bars are.
-		HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (graphics, delta) -> {
-			if (!DungeonModClient.fighting()) {
-				vanilla.extractRenderState(graphics, delta);
-			}
-		});
+		// Our own XP bar takes this spot while you fight.
+		for (Identifier shared : new Identifier[] {VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.INFO_BAR, VanillaHudElements.INFO_BAR_FOREGROUND}) {
+			HudElementRegistry.replaceElement(shared, vanilla -> (graphics, delta) -> {
+				if (!DungeonModClient.fighting()) {
+					vanilla.extractRenderState(graphics, delta);
+				}
+			});
+		}
+		// Cutscenes have the screen to themselves.
+		for (Identifier busy : new Identifier[] {VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR, VanillaHudElements.INFO_BAR, VanillaHudElements.INFO_BAR_FOREGROUND,
+				VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.BOSS_BAR, VanillaHudElements.OVERLAY_MESSAGE, VanillaHudElements.MOB_EFFECTS}) {
+			HudElementRegistry.replaceElement(busy, vanilla -> (graphics, delta) -> {
+				if (!CutscenePlayer.isPlaying()) {
+					vanilla.extractRenderState(graphics, delta);
+				}
+			});
+		}
+		HudElementRegistry.addLast(DungeonMod.id("cutscene"), (graphics, delta) -> CutscenePlayer.draw(graphics, Minecraft.getInstance().font, delta.getGameTimeDeltaPartialTick(true)));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, DungeonMod.id("bars"), Hud::draw);
 	}
 
 	private static void draw(GuiGraphicsExtractor graphics, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
-		if (player == null) {
+		if (player == null || CutscenePlayer.isPlaying()) {
 			return;
 		}
 		int middle = graphics.guiWidth() / 2, bottom = graphics.guiHeight();
 		status(graphics, client.font, middle);
+		Popups.draw(graphics, client.font);
 		if (player.isSpectator() || player.isCreative() && !DungeonModClient.fighting()) {
 			return;
 		}
@@ -71,18 +72,45 @@ public final class Hud {
 		boolean fighting = DungeonModClient.fighting();
 		int health = Math.round(player.getHealth() * HEALTH_SHOWN), most = Math.round(player.getMaxHealth() * HEALTH_SHOWN);
 		bar(graphics, client.font, middle - 91, y, fighting ? 106 : 182, player.getHealth() / player.getMaxHealth(),
-				DungeonModClient.stat(Field.RAGE) > 0 ? 0xFFFF7A1A : 0xFFE8402C, health + " / " + most);
+				ClientState.get(Field.BUFFED) > 0 ? 0xFFFF7A1A : 0xFFE8402C, health + " / " + most);
+		int shield = ClientState.get(Field.SHIELD);
+		if (shield > 0) { // sits on top of the health bar
+			int wide = Math.min(fighting ? 104 : 180, (fighting ? 104 : 180) * shield / Math.max(1, most));
+			graphics.fill(middle - 90, y + 1, middle - 90 + wide, y + 4, 0xFFBFD8FF);
+		}
 		if (!fighting) {
 			return;
 		}
-		int mana = DungeonModClient.stat(Field.MANA);
-		bar(graphics, client.font, middle + 19, y, 72, mana / 100F, 0xFF2F8FE8, Integer.toString(mana));
+		int mana = ClientState.get(Field.MANA), mostMana = Math.max(1, ClientState.get(Field.MAX_MANA));
+		bar(graphics, client.font, middle + 19, y, 72, mana / (float) mostMana, 0xFF2F8FE8, Integer.toString(mana));
+		// XP toward the next level
+		int xp = ClientState.get(Field.XP), next = Math.max(1, ClientState.get(Field.XP_NEXT)), color = 0xFF000000 | ClientState.progress.heroClass().color;
+		graphics.fill(middle - 91, bottom - 29, middle + 91, bottom - 24, EDGE);
+		graphics.fill(middle - 90, bottom - 28, middle - 90 + 180 * Math.min(xp, next) / next, bottom - 25, color);
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(middle, bottom - 29);
+		graphics.pose().scale(0.6F, 0.6F);
+		String level = "Level " + ClientState.get(Field.LEVEL);
+		graphics.text(client.font, level, -client.font.width(level) / 2, 0, INK, true);
+		graphics.pose().popMatrix();
 
 		int x = middle + 98 + (player.getOffhandItem().isEmpty() ? 0 : 2);
-		ability(graphics, client.font, x, bottom - 21, "charge", Slot.SECONDARY, Field.COOL_1, Field.FULL_1, true);
-		ability(graphics, client.font, x + 21, bottom - 21, "cyclone", Slot.ABILITY_1, Field.COOL_2, Field.FULL_2, mana >= 40);
-		ability(graphics, client.font, x + 42, bottom - 21, "rage", Slot.ABILITY_2, Field.COOL_3, Field.FULL_3, true);
+		ability(graphics, client.font, x, bottom - 21, Slot.SECONDARY, 0, mana);
+		ability(graphics, client.font, x + 21, bottom - 21, Slot.ABILITY_1, 1, mana);
+		ability(graphics, client.font, x + 42, bottom - 21, Slot.ABILITY_2, 2, mana);
 		ultimate(graphics, client.font, x + 66, bottom - 27);
+	}
+
+	/** One of the HUD's numbered fields, counting from the first of its kind. */
+	private static int nth(Field first, int steps) {
+		int at = first.ordinal() + steps;
+		return at < ClientState.status.size() ? ClientState.status.get(at) : 0;
+	}
+
+	/** The ability in one of the four slots, as the server sees it. */
+	private static Ability skill(int which) {
+		java.util.List<Ability> all = Abilities.all();
+		return all.get(Math.max(0, Math.min(all.size() - 1, nth(Field.SKILL_1, which))));
 	}
 
 	private static void bar(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, float full, int color, String label) {
@@ -94,27 +122,28 @@ public final class Hud {
 		graphics.text(font, label, x + (width - font.width(label)) / 2, y + 1, INK, true);
 	}
 
-	private static void ability(GuiGraphicsExtractor graphics, Font font, int x, int y, String icon, Slot slot, Field cool, Field full, boolean affordable) {
+	private static void ability(GuiGraphicsExtractor graphics, Font font, int x, int y, Slot slot, int which, int mana) {
+		Ability ability = skill(which);
+		int left = nth(Field.COOL_1, which * 2), full = Math.max(1, nth(Field.FULL_1, which * 2));
 		graphics.fill(x, y, x + 20, y + 20, EDGE);
-		icon(graphics, icon, x + 2, y + 2);
-		int left = DungeonModClient.stat(cool);
+		icon(graphics, ability.icon(), x + 2, y + 2, 0xFF000000 | ability.color());
 		if (left > 0) {
-			graphics.fill(x + 1, y + 19 - Math.round(18F * left / Math.max(1, DungeonModClient.stat(full))), x + 19, y + 19, 0xC0120B19);
+			graphics.fill(x + 1, y + 19 - Math.round(18F * left / full), x + 19, y + 19, 0xC0120B19);
 			String seconds = Integer.toString((left + 19) / 20);
 			graphics.text(font, seconds, x + 10 - font.width(seconds) / 2, y + 6, INK, true);
-		} else if (!affordable) {
+		} else if (mana < ability.mana()) {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
 		}
 		label(graphics, font, slot, x + 10, y - 9);
 	}
 
 	private static void ultimate(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		int charge = DungeonModClient.stat(Field.ULTIMATE);
+		int charge = ClientState.get(Field.ULTIMATE);
 		boolean ready = charge >= 100;
 		graphics.fill(x, y, x + 26, y + 26, ready ? 0xFFFFD35C : EDGE);
 		graphics.fill(x + 2, y + 2, x + 24, y + 24, EDGE);
 		graphics.fill(x + 2, y + 24 - Math.round(22 * charge / 100F), x + 24, y + 24, ready ? 0xFFB8321F : 0xFF5A2A50);
-		icon(graphics, "worldbreaker", x + 5, y + 5);
+		icon(graphics, skill(3).icon(), x + 5, y + 5, 0xFF000000 | skill(3).color());
 		if (!ready) {
 			graphics.fill(x + 2, y + 2, x + 24, y + 24, 0x90120B19);
 			String text = charge + "%";
@@ -123,34 +152,38 @@ public final class Hud {
 		label(graphics, font, Slot.ULTIMATE, x + 13, y - 9);
 	}
 
-	// Shows whatever the button is bound to, shortened to fit.
-	private static void label(GuiGraphicsExtractor graphics, Font font, Slot slot, int middle, int y) {
+	/** Whatever the button is bound to, shortened to fit. */
+	static String key(Slot slot) {
 		String key = DungeonModClient.KEYS.get(slot).getTranslatedKeyMessage().getString();
-		key = switch (key) {
+		return switch (key) {
 			case "Left Button" -> "LMB";
 			case "Right Button" -> "RMB";
 			default -> key.length() > 4 ? key.substring(0, 4) : key;
 		};
+	}
+
+	private static void label(GuiGraphicsExtractor graphics, Font font, Slot slot, int middle, int y) {
+		String key = key(slot);
 		graphics.text(font, key, middle - font.width(key) / 2, y, DIM, true);
 	}
 
-	private static void icon(GuiGraphicsExtractor graphics, String name, int x, int y) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/gui/" + name + ".png"), x, y, 0, 0, 16, 16, 16, 16);
+	static void icon(GuiGraphicsExtractor graphics, String name, int x, int y, int tint) {
+		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/gui/" + name + ".png"), x, y, 0, 0, 16, 16, 16, 16, tint);
 	}
 
 	private static void status(GuiGraphicsExtractor graphics, Font font, int middle) {
-		int phase = DungeonModClient.stat(Field.PHASE), mine = DungeonModClient.stat(Field.READY);
+		int phase = ClientState.get(Field.PHASE), mine = ClientState.get(Field.READY);
 		if (phase == 0) {
 			return;
 		}
 		String key = DungeonModClient.KEYS.get(Slot.READY).getTranslatedKeyMessage().getString();
-		int seconds = DungeonModClient.stat(Field.SECONDS);
+		int seconds = ClientState.get(Field.SECONDS);
 		String top, under = "";
 		if (phase == 2) {
 			top = "Entering in " + seconds;
 			under = "Press " + key + " to cancel";
 		} else if (phase == 1) {
-			top = "Floor " + DungeonModClient.stat(Field.FLOOR) + ": " + DungeonModClient.stat(Field.READY_COUNT) + " of " + DungeonModClient.stat(Field.PLAYERS) + " ready";
+			top = "Floor " + ClientState.get(Field.FLOOR) + ": " + ClientState.get(Field.READY_COUNT) + " of " + ClientState.get(Field.PLAYERS) + " ready";
 			under = mine == 1 ? "Waiting for the others" : "Press " + key + " at any time to go in";
 		} else if (mine != 2) {
 			top = "Dungeon in progress";
@@ -159,30 +192,32 @@ public final class Hud {
 			top = "Grab your loot";
 			under = "Back to town in " + seconds;
 		} else {
-			int won = DungeonModClient.stat(Field.CLEARED), needed = DungeonModClient.stat(Field.NEEDED), boss = DungeonModClient.stat(Field.BOSS);
-			top = "Floor " + DungeonModClient.stat(Field.FLOOR);
-			under = boss == 2 ? "Beat the boss" : won < needed ? "Clear " + (needed - won) + " more " + (needed - won == 1 ? "room" : "rooms") + " to open the boss door"
-					: boss == 0 ? "Find the boss door" : "The boss door is open";
+			int won = ClientState.get(Field.CLEARED), needed = ClientState.get(Field.NEEDED), boss = ClientState.get(Field.BOSS);
+			top = "Floor " + ClientState.get(Field.FLOOR);
+			int alive = ClientState.get(Field.ALIVE), inside = ClientState.get(Field.IN_PORTAL);
+			under = !ClientState.offer.isEmpty() ? "Press " + key + " to choose your upgrade" : boss == 2 ? "Beat the boss" : inside > 0 && inside < alive ? inside + " of " + alive + " in the portal" : won < needed ? "Clear " + (needed - won) + " more " + (needed - won == 1 ? "room" : "rooms") + " to open the boss door"
+					: boss == 0 ? "Find the boss door" : alive > 1 ? "Everyone into the portal" : "Step into the portal";
 		}
-		int y = phase == 3 && DungeonModClient.stat(Field.BOSS) == 2 ? 24 : 6; // under the boss bar
+		int y = phase == 3 && ClientState.get(Field.BOSS) == 2 ? 24 : 6; // under the boss bar
 		int width = Math.max(font.width(top), font.width(under)) + 12;
 		graphics.fill(middle - width / 2, y, middle + width / 2, y + (under.isEmpty() ? 14 : 25), 0xB0120B19);
 		graphics.text(font, top, middle - font.width(top) / 2, y + 3, INK, true);
 		graphics.text(font, under, middle - font.width(under) / 2, y + 14, DIM, true);
-		String coins = String.format(java.util.Locale.ROOT, "%,d", DungeonModClient.stat(Field.COINS));
+		String coins = String.format(java.util.Locale.ROOT, "%,d", ClientState.get(Field.COINS));
 		int right = graphics.guiWidth() - 6;
 		graphics.text(font, coins, right - font.width(coins), 8, 0xFFFFD35C, true);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/item/coin.png"), right - font.width(coins) - 18, 4, 0, 0, 16, 16, 16, 16);
-		if (net.minecraft.util.Util.getMillis() - earnedAt < 1500) {
-			String plus = "+" + earned;
-			graphics.text(font, plus, right - font.width(coins) - 24 - font.width(plus), 8, INK, true);
+		int points = ClientState.get(Field.POINTS);
+		if (points > 0 && phase < 3) {
+			String spend = DungeonModClient.SKILLS.getTranslatedKeyMessage().getString() + ": " + points + (points == 1 ? " skill point" : " skill points");
+			graphics.text(font, spend, right - font.width(spend), 22, INK, true);
 		}
 		map(graphics, font);
 	}
 
 	/** Rooms you've found, top left. Grey ones are still waiting, bright ones are cleared, and a red bar is a shut door. */
 	private static void map(GuiGraphicsExtractor graphics, Font font) {
-		java.util.List<Integer> chart = DungeonModClient.chart;
+		java.util.List<Integer> chart = ClientState.chart;
 		if (chart.size() < 2) {
 			return;
 		}
@@ -232,6 +267,7 @@ public final class Hud {
 			case START -> 0xFF4FAE5B;
 			case BOSS -> 0xFFC2303A;
 			case TREASURE -> 0xFFE8B33C;
+			case SHRINE -> 0xFFE9E4F2;
 			case CRYPT -> 0xFF7E6BB0;
 			case BONES -> 0xFFB9AD93;
 			case NEST -> 0xFF6E8F4E;

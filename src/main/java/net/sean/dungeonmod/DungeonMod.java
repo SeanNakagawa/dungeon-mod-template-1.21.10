@@ -9,10 +9,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,26 +82,26 @@ public class DungeonMod implements ModInitializer {
 					return 1;
 				}))
 				// For testing. These need cheats.
-				.then(Commands.literal("xp").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("xp").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
 						.then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000000)).executes(context -> {
 							Hero.of(context.getSource().getPlayerOrException()).gainXp(IntegerArgumentType.getInteger(context, "amount"));
 							return 1;
 						})))
-				.then(Commands.literal("coins").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("coins").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
 						.then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000000)).executes(context -> {
 							Hero.addCoins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"));
 							return 1;
 						})))
-				.then(Commands.literal("unlock").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(context -> {
+				.then(Commands.literal("unlock").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
 					Hero.unlock(context.getSource().getPlayerOrException(), Layout.FLOORS);
 					return 1;
 				}))
-				.then(Commands.literal("reward").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(context -> {
+				.then(Commands.literal("reward").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
 					Hero hero = Hero.of(context.getSource().getPlayerOrException());
 					hero.offer(Boon.offer(hero.heroClass(), Formulas.luck(hero.stats()), false, hero.player.getRandom()));
 					return 1;
 				}))
-				.then(Commands.literal("cutscene").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+				.then(Commands.literal("cutscene").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
 						.then(Commands.argument("id", StringArgumentType.word()).suggests((context, builder) -> {
 							Cutscene.ids().forEach(builder::suggest);
 							return builder.buildFuture();

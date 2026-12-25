@@ -357,6 +357,14 @@ public class Hero {
 		}
 	}
 
+	/** Everything ready to use, for testing. */
+	public void recharge() {
+		mana = stats.get(Stat.MANA);
+		ultimate = 100;
+		cooldowns.clear();
+		busyUntil = 0;
+	}
+
 	/** Before and after every run. */
 	public void startFresh() {
 		boons.clear();
