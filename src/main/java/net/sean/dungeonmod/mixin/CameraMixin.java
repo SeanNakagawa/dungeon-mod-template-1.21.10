@@ -1,6 +1,7 @@
 package net.sean.dungeonmod.mixin;
 
 import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.client.CutscenePlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +14,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 	@Shadow
+	private boolean detached;
+
+	@Shadow
+	private Vec3 position;
+
+	@Shadow
+	private Entity entity;
+
+	@Shadow
 	protected abstract void setPosition(Vec3 position);
 
 	@Shadow
@@ -24,6 +34,8 @@ public abstract class CameraMixin {
 		if (view != null) {
 			setRotation(view.yaw(), view.pitch());
 			setPosition(view.position());
+		} else if (detached && entity != null && position.distanceTo(entity.getEyePosition(partial)) < 0.9) {
+			detached = false; // back against a wall: without this you'd be looking at the inside of your own head
 		}
 	}
 }

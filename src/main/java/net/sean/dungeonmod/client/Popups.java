@@ -20,6 +20,11 @@ public final class Popups {
 	/** By Combat's icon numbers. */
 	private static final String[] ICONS = {"", "drop", "flame", "frost", "shield", "leaf", "zap", "skull"};
 
+	/** Whether big words are on screen right now. */
+	static boolean isTalking() {
+		return !BANNERS.isEmpty();
+	}
+
 	private static final class Pop {
 		final Net.Number number;
 		int amount;

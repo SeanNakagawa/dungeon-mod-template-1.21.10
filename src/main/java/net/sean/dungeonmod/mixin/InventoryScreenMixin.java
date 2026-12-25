@@ -12,6 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(InventoryScreen.class)
 public class InventoryScreenMixin {
+	/** The word Crafting, where the stats are now. */
+	@Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true)
+	private void dungeon$noCrafting(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo info) {
+		info.cancel();
+	}
+
 	@Inject(method = "extractBackground", at = @At("TAIL"))
 	private void dungeon$panel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;

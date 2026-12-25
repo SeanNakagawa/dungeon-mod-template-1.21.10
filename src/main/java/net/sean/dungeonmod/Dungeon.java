@@ -489,6 +489,9 @@ public final class Dungeon {
 			case CLEARED -> {
 				tidy(level);
 				exit(level);
+				if (timer == Config.get().run.secondsAfterBoss * 20 - 50) { // a moment to enjoy it first
+					here(server, true).forEach(player -> Run.show(player, Run.now().finish(true, List.of())));
+				}
 				if (--timer <= 0 || here(server, true).isEmpty()) {
 					finish(server);
 				}
@@ -1106,11 +1109,10 @@ public final class Dungeon {
 		BossFight.show(fighters, null);
 		Rooms.buildExit(level);
 		level.playSound(null, BlockPos.containing(Rooms.EXIT), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.8F, 1.6F);
-		Run.Results results = Run.now().finish(true, fighters);
+		Run.now().finish(true, fighters);
 		for (ServerPlayer player : fighters) {
 			boolean fresh = Hero.unlock(player, Math.min(Layout.FLOORS, floor + 1));
 			title(player, fresh ? "Floor " + (floor + 1) + " unlocked" : "Dungeon cleared");
-			Hero.of(player).after(50, () -> Run.show(player, results));
 		}
 	}
 

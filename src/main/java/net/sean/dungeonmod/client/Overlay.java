@@ -105,7 +105,9 @@ final class Overlay {
 			return;
 		}
 		aiming(graphics, font, client, player, partial);
-		target(graphics, font, client, player);
+		if (!Popups.isTalking()) { // one thing at a time up there
+			target(graphics, font, client, player);
+		}
 		mine(graphics, font, player);
 		party(graphics, font, player);
 	}
@@ -353,7 +355,7 @@ final class Overlay {
 	static void board(GuiGraphicsExtractor graphics, Font font) {
 		List<Tally> rows = ClientState.board;
 		String[] columns = {"Health", "Kills", "Deaths", "Damage", "Healed", "Self", "Ultimate"};
-		int[] spots = {160, 200, 232, 270, 310, 344, 384};
+		int[] spots = {163, 203, 232, 270, 310, 344, 384};
 		int wide = 412, x = (graphics.guiWidth() - wide) / 2, high = 28 + rows.size() * 17, y = Math.max(20, (graphics.guiHeight() - high) / 3);
 		Ui.panel(graphics, x, y, wide, high, 0x9B7BFF);
 		graphics.text(font, "Party", x + 9, y + 9, Ui.INK, true);
@@ -366,10 +368,10 @@ final class Overlay {
 			int row = y + 23 + i * 17;
 			graphics.fill(x + 5, row, x + wide - 5, row + 15, i % 2 == 0 ? Ui.ROW : 0xFF1F1527);
 			graphics.fill(x + 5, row, x + 8, row + 15, 0xFF000000 | hero.color);
-			graphics.text(font, font.plainSubstrByWidth(one.name, 72), x + 12, row + 4, one.down || one.out ? Ui.RED : Ui.INK, false);
-			Ui.tiny(graphics, font, hero.label + " " + one.level, x + 87, row + 5, 0.7F, 0xFF000000 | SkillScreen.mix(hero.color, 0xFFFFFF, 0.3F));
-			graphics.fill(x + 141, row + 10, x + 180, row + 13, Ui.EDGE);
-			graphics.fill(x + 141, row + 10, x + 141 + 39 * Math.min(one.health, one.mostHealth) / Math.max(1, one.mostHealth), row + 13, 0xFFE8402C);
+			graphics.text(font, font.plainSubstrByWidth(one.name, 66), x + 12, row + 4, one.down || one.out ? Ui.RED : Ui.INK, false);
+			Ui.tiny(graphics, font, hero.label + " " + one.level, x + 80, row + 5, 0.7F, 0xFF000000 | SkillScreen.mix(hero.color, 0xFFFFFF, 0.3F));
+			graphics.fill(x + 144, row + 10, x + 183, row + 13, Ui.EDGE);
+			graphics.fill(x + 144, row + 10, x + 144 + 39 * Math.min(one.health, one.mostHealth) / Math.max(1, one.mostHealth), row + 13, 0xFFE8402C);
 			Ui.small(graphics, font, one.out ? "Out" : one.down ? "Down" : one.health + " / " + one.mostHealth, x + spots[0], row + 2, 0.75F, Ui.INK);
 			Object[] values = {one.kills, one.deaths, Ui.number(one.damage), Ui.number(one.healed), Ui.number(one.healedSelf)};
 			for (int c = 0; c < values.length; c++) {
