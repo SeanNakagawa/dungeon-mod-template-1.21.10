@@ -6,14 +6,14 @@
  "display": {
   "thirdperson_righthand": {
    "rotation": [
-    -90,
+    0,
     0,
     0
    ],
    "translation": [
     0,
-    1.5,
-    -1.5
+    2,
+    -3.5
    ],
    "scale": [
     1.05,
@@ -23,14 +23,14 @@
   },
   "thirdperson_lefthand": {
    "rotation": [
-    -90,
+    0,
     0,
     0
    ],
    "translation": [
     0,
-    1.5,
-    -1.5
+    2,
+    -3.5
    ],
    "scale": [
     1.05,

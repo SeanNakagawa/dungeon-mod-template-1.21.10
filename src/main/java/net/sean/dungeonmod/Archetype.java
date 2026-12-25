@@ -105,7 +105,7 @@ public final class Archetype {
 
 	/** Drops circles where you stand, and slow bolts that weaken you. */
 	public static final Archetype CASTER = new Archetype("caster", "Caster", Role.BACK).body(0.75, 0, 0.23, 0)
-			.stands(6, 12, Footwork.KEEP_AWAY).sees(new Eyes(0.8, 0.4, 0, 0.8, 1, 1.5), 0.15)
+			.stands(7.5, 13, Footwork.KEEP_AWAY).sees(new Eyes(0.8, 0.4, 0, 0.8, 1, 1.5), 0.15)
 			.fights(32, floor -> list(floor >= 4, List.of(Attacks.burst(24, 2.6, 26, 0xB06CFF).weight(2), Attacks.hex(18, 12, Status.WEAK, 0xB06CFF).every(90)),
 					Attacks.barrage(3, 16, 2.2, 22, 0xB06CFF).every(200)));
 
