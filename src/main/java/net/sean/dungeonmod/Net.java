@@ -1,7 +1,11 @@
 package net.sean.dungeonmod;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.google.gson.Gson;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -9,14 +13,43 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 
+/** Everything the server and the players' games tell each other. */
 public final class Net {
+	private static final Gson GSON = new Gson();
+
 	/** The player pressed one of the class buttons. */
 	public record Press(int slot) implements CustomPacketPayload {
 		public static final Type<Press> TYPE = new Type<>(DungeonMod.id("press"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Press> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, Press::slot, Press::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** The player picked something on a screen: floor, class, learn, equip, reset, boon or skip. */
+	public record Act(String what, String which) implements CustomPacketPayload {
+		public static final Type<Act> TYPE = new Type<>(DungeonMod.id("act"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, Act::what, ByteBufCodecs.STRING_UTF8, Act::which, Act::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** News for one player, by topic: sheet, progress, offer, cutscene, votes, level, blessed. */
+	public record Tell(String topic, String text) implements CustomPacketPayload {
+		public static final Type<Tell> TYPE = new Type<>(DungeonMod.id("tell"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Tell> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, Tell::topic, ByteBufCodecs.stringUtf8(262144), Tell::text, Tell::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -36,7 +69,48 @@ public final class Net {
 		}
 	}
 
-	/** Everything the HUD shows, in the order of Stat. */
+	/** A number that pops off whoever got hit. */
+	public record Number(double x, double y, double z, int amount, int style, int color) implements CustomPacketPayload {
+		public static final Type<Number> TYPE = new Type<>(DungeonMod.id("number"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Number> CODEC = StreamCodec.of((buf, n) -> {
+			buf.writeDouble(n.x);
+			buf.writeDouble(n.y);
+			buf.writeDouble(n.z);
+			buf.writeVarInt(n.amount);
+			buf.writeVarInt(n.style);
+			buf.writeInt(n.color);
+		}, buf -> new Number(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** A shape drawn on the ground. Ones that fill up are warnings: they land when they're full. */
+	public record Mark(Area area, double y, int ticks, int color, boolean fills) implements CustomPacketPayload {
+		public static final Type<Mark> TYPE = new Type<>(DungeonMod.id("mark"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Mark> CODEC = StreamCodec.of((buf, m) -> {
+			buf.writeVarInt(m.area.shape().ordinal());
+			buf.writeDouble(m.area.x());
+			buf.writeDouble(m.area.z());
+			buf.writeFloat(m.area.yaw());
+			buf.writeFloat(m.area.a());
+			buf.writeFloat(m.area.b());
+			buf.writeDouble(m.y);
+			buf.writeVarInt(m.ticks);
+			buf.writeInt(m.color);
+			buf.writeBoolean(m.fills);
+		}, buf -> new Mark(new Area(Area.Shape.values()[buf.readVarInt()], buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readFloat(), buf.readFloat()),
+				buf.readDouble(), buf.readVarInt(), buf.readInt(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Everything the HUD shows, in the order of Field. */
 	public record Status(List<Integer> values) implements CustomPacketPayload {
 		public static final Type<Status> TYPE = new Type<>(DungeonMod.id("status"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Status> CODEC = StreamCodec.composite(
@@ -48,21 +122,9 @@ public final class Net {
 		}
 	}
 
-	/** Someone in town picked a floor. */
-	public record Choose(int floor) implements CustomPacketPayload {
-		public static final Type<Choose> TYPE = new Type<>(DungeonMod.id("choose"));
-		public static final StreamCodec<RegistryFriendlyByteBuf, Choose> CODEC = StreamCodec.composite(
-				ByteBufCodecs.VAR_INT, Choose::floor, Choose::new);
-
-		@Override
-		public Type<? extends CustomPacketPayload> type() {
-			return TYPE;
-		}
-	}
-
 	/**
 	 * What you've found of the dungeon so far: width and depth, then a room number, state and kind for each cell,
-	 * then x, z, direction and whether it's the boss's for each door. Rooms you haven't found are sent as 0.
+	 * then x, z, direction and whether it's shut for each door. Rooms you haven't found are sent as 0.
 	 */
 	public record Chart(List<Integer> values) implements CustomPacketPayload {
 		public static final Type<Chart> TYPE = new Type<>(DungeonMod.id("chart"));
@@ -75,10 +137,17 @@ public final class Net {
 		}
 	}
 
-	/** Cooldowns are in ticks, each followed by its full length. Damage is in tenths. */
-	public enum Stat {
-		MANA, ULTIMATE, RAGE, COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, PHASE, READY, PLAYERS, READY_COUNT, SECONDS,
-		COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, DAMAGE
+	/** COOL is ticks left and FULL is how long it was. The four abilities are their place in Abilities.all(). */
+	public enum Field {
+		MANA, MAX_MANA, ULTIMATE, BUFFED, SHIELD, LEVEL, XP, XP_NEXT, POINTS,
+		COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, SKILL_1, SKILL_2, SKILL_3, SKILL_4,
+		PHASE, READY, PLAYERS, READY_COUNT, SECONDS, COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, IN_PORTAL, ALIVE, OFFERS
+	}
+
+	/** Stats and where each part comes from, for the inventory. */
+	public static final class Sheet {
+		public Map<String, Float> total = new HashMap<>();
+		public Map<String, Map<String, Float>> parts = new LinkedHashMap<>();
 	}
 
 	private Net() {
@@ -86,31 +155,136 @@ public final class Net {
 
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(Press.TYPE, Press.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Act.TYPE, Act.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Tell.TYPE, Tell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Play.TYPE, Play.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Status.TYPE, Status.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(Choose.TYPE, Choose.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(Choose.TYPE, (payload, context) -> Dungeon.chooseFloor(context.player(), payload.floor));
 		ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (payload, context) -> {
 			if (payload.slot >= 0 && payload.slot < Slot.values().length) {
-				Hero.of(context.player()).press(context.player(), Slot.values()[payload.slot]);
+				Hero.of(context.player()).press(Slot.values()[payload.slot]);
+			}
+		});
+		ServerPlayNetworking.registerGlobalReceiver(Act.TYPE, (payload, context) -> {
+			Hero hero = Hero.of(context.player());
+			switch (payload.what) {
+				case "floor" -> {
+					if (payload.which.matches("\\d{1,3}")) {
+						Dungeon.chooseFloor(context.player(), Integer.parseInt(payload.which));
+					}
+				}
+				case "class" -> hero.become(HeroClass.byId(payload.which));
+				case "learn" -> hero.learn(payload.which);
+				case "equip" -> hero.equip(payload.which);
+				case "reset" -> hero.resetSkills();
+				case "boon" -> hero.choose(payload.which);
+				case "skip" -> Cutscenes.vote(context.player());
+				default -> {
+				}
 			}
 		});
 	}
 
-	/** Sends the map when something on it changed. */
-	public static void sendMap(ServerPlayer player) {
+	/** Sends whatever changed for this player. */
+	static void update(Hero hero) {
+		ServerPlayer player = hero.player;
+		if (!ServerPlayNetworking.canSend(player, Status.TYPE)) {
+			return;
+		}
+		Integer[] values = new Integer[Field.values().length];
+		java.util.Arrays.fill(values, 0);
+		put(values, Field.MANA, (int) hero.mana());
+		put(values, Field.MAX_MANA, (int) hero.stats().get(Stat.MANA));
+		put(values, Field.ULTIMATE, (int) hero.ultimate());
+		put(values, Field.BUFFED, hero.isBuffed() ? 1 : 0);
+		put(values, Field.SHIELD, Math.round(hero.shieldShown()));
+		put(values, Field.LEVEL, hero.level());
+		put(values, Field.XP, Formulas.xpInto(hero.progress.track().xp));
+		put(values, Field.XP_NEXT, Formulas.xpFor(hero.level()));
+		put(values, Field.POINTS, SkillTree.points(hero.heroClass(), hero.progress.track()));
+		put(values, Field.COINS, Hero.coins(player));
+		put(values, Field.OFFERS, hero.offered() == null ? 0 : 1);
+		List<Ability> all = Abilities.all();
+		Slot[] slots = {Slot.SECONDARY, Slot.ABILITY_1, Slot.ABILITY_2, Slot.ULTIMATE};
+		for (int i = 0; i < slots.length; i++) {
+			Ability ability = hero.equipped(slots[i]);
+			values[Field.SKILL_1.ordinal() + i] = all.indexOf(ability);
+			if (i < 3) {
+				values[Field.COOL_1.ordinal() + i * 2] = hero.cooldownLeft(ability);
+				values[Field.FULL_1.ordinal() + i * 2] = hero.cooldownFull(ability);
+			}
+		}
+		Dungeon.fillStatus(player, values);
+		List<Integer> status = List.of(values);
+		if (!status.equals(hero.sentStatus)) {
+			hero.sentStatus = status;
+			ServerPlayNetworking.send(player, new Status(status));
+		}
 		List<Integer> chart = Dungeon.chart(player);
-		Hero hero = Hero.of(player);
-		if (!chart.equals(hero.chart) && ServerPlayNetworking.canSend(player, Chart.TYPE)) {
-			hero.chart = chart;
+		if (!chart.equals(hero.sentChart)) {
+			hero.sentChart = chart;
 			ServerPlayNetworking.send(player, new Chart(chart));
+		}
+		if (player.tickCount % 5 != 0) {
+			return;
+		}
+		Sheet sheet = new Sheet();
+		hero.stats().values().forEach((stat, amount) -> sheet.total.put(stat.id(), amount));
+		hero.sources().forEach((name, block) -> {
+			Map<String, Float> part = new HashMap<>();
+			block.values().forEach((stat, amount) -> {
+				if (amount != 0) {
+					part.put(stat.id(), amount);
+				}
+			});
+			sheet.parts.put(name, part);
+		});
+		hero.sentSheet = tellIfNew(player, "sheet", GSON.toJson(sheet), hero.sentSheet);
+		hero.sentProgress = tellIfNew(player, "progress", hero.progress.save(), hero.sentProgress);
+		hero.sentOffer = tellIfNew(player, "offer", hero.offered() == null ? "" : String.join(",", hero.offered().stream().map(Boon::id).toList()), hero.sentOffer);
+	}
+
+	private static String tellIfNew(ServerPlayer player, String topic, String text, String before) {
+		if (!text.equals(before)) {
+			tell(player, topic, text);
+		}
+		return text;
+	}
+
+	static void put(Integer[] values, Field field, int value) {
+		values[field.ordinal()] = value;
+	}
+
+	public static void tell(ServerPlayer player, String topic, String text) {
+		if (ServerPlayNetworking.canSend(player, Tell.TYPE)) {
+			ServerPlayNetworking.send(player, new Tell(topic, text));
+		}
+	}
+
+	public static void number(ServerLevel level, LivingEntity on, int amount, int style, int color) {
+		near(level, new Number(on.getX(), on.getY(0.8), on.getZ(), amount, style, color), on.getX(), on.getZ(), 48);
+	}
+
+	/** fills is true for warnings and false for ground effects that just last a while. */
+	public static void mark(ServerLevel level, Area area, double y, int ticks, int color, boolean fills) {
+		near(level, new Mark(area, y, ticks, color, fills), area.x(), area.z(), 80);
+	}
+
+	private static void near(ServerLevel level, CustomPacketPayload payload, double x, double z, double range) {
+		for (ServerPlayer player : PlayerLookup.level(level)) {
+			if (Math.hypot(player.getX() - x, player.getZ() - z) < range && ServerPlayNetworking.canSend(player, payload.type())) {
+				ServerPlayNetworking.send(player, payload);
+			}
 		}
 	}
 
 	public static void play(ServerPlayer player, Move move) {
 		Play payload = new Play(player.getId(), move.ordinal());
-		ServerPlayNetworking.send(player, payload);
+		if (ServerPlayNetworking.canSend(player, Play.TYPE)) {
+			ServerPlayNetworking.send(player, payload);
+		}
 		for (ServerPlayer other : PlayerLookup.tracking(player)) {
 			if (other != player) {
 				ServerPlayNetworking.send(other, payload);

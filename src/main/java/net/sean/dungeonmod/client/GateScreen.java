@@ -11,14 +11,14 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.sean.dungeonmod.Layout;
 import net.sean.dungeonmod.Net;
-import net.sean.dungeonmod.Net.Stat;
+import net.sean.dungeonmod.Net.Field;
 import net.sean.dungeonmod.Slot;
 
 /** Pick a floor and ready up. The floor is shared by everyone in town. */
 public class GateScreen extends Screen {
 	private static final int WIDTH = 200;
 	private final List<Button> floors = new ArrayList<>();
-	private Button ready;
+	private Button ready, change;
 
 	public GateScreen() {
 		super(Component.literal("Dungeon gate"));
@@ -27,13 +27,14 @@ public class GateScreen extends Screen {
 	@Override
 	protected void init() {
 		floors.clear();
-		int left = (width - WIDTH) / 2, top = height / 2 - 78;
+		int left = (width - WIDTH) / 2, top = height / 2 - 90;
 		for (int i = 1; i <= Layout.FLOORS; i++) {
 			int floor = i;
-			floors.add(addRenderableWidget(Button.builder(Component.empty(), button -> ClientPlayNetworking.send(new Net.Choose(floor)))
+			floors.add(addRenderableWidget(Button.builder(Component.empty(), button -> ClientPlayNetworking.send(new Net.Act("floor", Integer.toString(floor))))
 					.bounds(left, top + 18 + (i - 1) * 22, WIDTH, 20).build()));
 		}
 		ready = addRenderableWidget(Button.builder(Component.empty(), button -> ready()).bounds(left, top + 26 + Layout.FLOORS * 22, WIDTH, 20).build());
+		change = addRenderableWidget(Button.builder(Component.empty(), button -> minecraft.gui.setScreen(new ClassScreen(this))).bounds(left, top + 50 + Layout.FLOORS * 22, WIDTH, 20).build());
 		tick();
 	}
 
@@ -44,12 +45,12 @@ public class GateScreen extends Screen {
 
 	@Override
 	public void tick() {
-		int phase = DungeonModClient.stat(Stat.PHASE);
+		int phase = ClientState.get(Field.PHASE);
 		if (phase != 1 && phase != 2) {
 			onClose(); // the run started without you, or you left town
 			return;
 		}
-		int picked = DungeonModClient.stat(Stat.FLOOR), unlocked = DungeonModClient.stat(Stat.UNLOCKED);
+		int picked = ClientState.get(Field.FLOOR), unlocked = ClientState.get(Field.UNLOCKED);
 		for (int i = 0; i < floors.size(); i++) {
 			int floor = i + 1;
 			boolean open = floor <= unlocked;
@@ -57,8 +58,9 @@ public class GateScreen extends Screen {
 			floors.get(i).setMessage(Component.literal(floor == picked ? "> Floor " + floor + " <"
 					: open ? "Floor " + floor : "Floor " + floor + ": beat floor " + i));
 		}
-		ready.setMessage(Component.literal((DungeonModClient.stat(Stat.READY) == 1 ? "Not ready" : "Ready up")
-				+ " (" + DungeonModClient.stat(Stat.READY_COUNT) + " of " + DungeonModClient.stat(Stat.PLAYERS) + ")"));
+		change.setMessage(Component.literal("Class: " + ClientState.progress.heroClass().label + ", level " + ClientState.get(Field.LEVEL)));
+		ready.setMessage(Component.literal((ClientState.get(Field.READY) == 1 ? "Not ready" : "Ready up")
+				+ " (" + ClientState.get(Field.READY_COUNT) + " of " + ClientState.get(Field.PLAYERS) + ")"));
 	}
 
 	@Override
@@ -73,7 +75,7 @@ public class GateScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
-		graphics.text(font, title, (width - font.width(title)) / 2, height / 2 - 78, 0xFFFFFFFF, true);
+		graphics.text(font, title, (width - font.width(title)) / 2, height / 2 - 90, 0xFFFFFFFF, true);
 	}
 
 	@Override

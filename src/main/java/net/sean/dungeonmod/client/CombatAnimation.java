@@ -108,6 +108,20 @@ public class CombatAnimation implements IAnimation {
 				.at(3, BODY, 0, 0, 0, RIGHT_ARM, -170, 0, 10, LEFT_ARM, -170, 0, -10, RIGHT_LEG, 10, 0, 0, LEFT_LEG, 25, 0, 0)
 				.at(8, RIGHT_ARM, -120, 0, 0, LEFT_ARM, -120, 0, 0, RIGHT_LEG, -80, 0, 5, LEFT_LEG, -80, 0, -5)
 				.at(15, BODY, 360, 0, 0, RIGHT_ARM, -190, 0, 10, LEFT_ARM, -190, 0, -10, RIGHT_LEG, 30, 0, 5, LEFT_LEG, 10, 0, -5));
+		CLIPS.put(Move.CAST, new Clip()
+				.at(0, RIGHT_ARM, -60, 20, 10, LEFT_ARM, 10, 0, -10, TORSO, 0, 15, 0)
+				.at(2, RIGHT_ARM, -70, 30, 15, TORSO, 0, 22, 0)
+				.at(4, RIGHT_ARM, -100, -10, 0, LEFT_ARM, 25, 0, -15, TORSO, 5, -18, 0)
+				.at(9, RIGHT_ARM, -85, -5, 0, LEFT_ARM, 15, 0, -10, TORSO, 0, -8, 0));
+		CLIPS.put(Move.CAST_LONG, new Clip()
+				.at(0, RIGHT_ARM, -60, 0, 0, LEFT_ARM, -60, 0, 0)
+				.at(4, RIGHT_ARM, -95, -15, 0, LEFT_ARM, -95, 15, 0, TORSO, 5, 0, 0)
+				.at(52, RIGHT_ARM, -92, -15, 0, LEFT_ARM, -92, 15, 0, TORSO, 5, 0, 0));
+		CLIPS.put(Move.SHOOT, new Clip()
+				.at(0, RIGHT_ARM, -90, -8, 0, LEFT_ARM, -90, 25, 0)
+				.at(3, RIGHT_ARM, -92, -8, 0, LEFT_ARM, -70, 55, 0, TORSO, 0, -12, 0)
+				.at(4, RIGHT_ARM, -98, -8, 0, LEFT_ARM, -50, 75, 0, TORSO, 0, -16, 0)
+				.at(9, RIGHT_ARM, -88, -8, 0, LEFT_ARM, -60, 50, 0, TORSO, 0, -8, 0));
 		CLIPS.put(Move.LAND, new Clip()
 				.at(0, RIGHT_ARM, -60, 0, -5, LEFT_ARM, -60, 0, 5, TORSO, 25, 0, 0, RIGHT_LEG, 40, 0, 6, LEFT_LEG, -55, 0, -6)
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));

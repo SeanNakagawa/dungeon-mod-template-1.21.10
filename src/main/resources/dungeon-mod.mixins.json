@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "net.sean.dungeonmod.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": ["ItemStackMixin"],
+	"mixins": ["ItemStackMixin", "PlayerMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

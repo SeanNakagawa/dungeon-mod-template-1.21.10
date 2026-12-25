@@ -1,0 +1,121 @@
+package net.sean.dungeonmod;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * One tree per class. A node either raises stats, or unlocks an ability you can put in a slot.
+ * x and y are where it sits on the screen, in steps, with the start in the middle at 0, 0. Everything here is easy to
+ * change: the screen, the saving and the point counting all read from these lists. Current nodes are placeholders.
+ */
+public final class SkillTree {
+	/** needs is any of the nodes that lead here. An empty one can always be bought. */
+	public record Node(String id, String name, String icon, int x, int y, int ranks, int level, List<String> needs, StatBlock perRank, Slot slot, String ability) {
+		public boolean isAbility() {
+			return ability != null;
+		}
+	}
+
+	private static final Map<HeroClass, List<Node>> TREES = new EnumMap<>(HeroClass.class);
+	private static List<Node> building;
+
+	static {
+		start(HeroClass.BERSERKER);
+		stat("might", "Might", "sword", 0, 0, 5, 1, StatBlock.of(Stat.ATTACK_POWER, 4));
+		stat("thick_skin", "Thick Skin", "heart", 0, 1, 5, 1, StatBlock.of(Stat.MAX_HEALTH, 8, Stat.DEFENSE, 3), "might");
+		stat("blood_hunger", "Blood Hunger", "drop", 0, -1, 3, 3, StatBlock.of(Stat.BLOODLUST, 15), "might");
+		stat("wide_arcs", "Wide Arcs", "sword", -1, 0, 3, 2, StatBlock.of(Stat.BRUTE, 8), "might");
+		stat("keen_edge", "Keen Edge", "star", 1, 0, 5, 2, StatBlock.of(Stat.CRIT_CHANCE, 2, Stat.CRIT_DAMAGE, 5), "might");
+		ability("throwing", -2, 0, 4, Slot.ABILITY_1, "axe_throw", "wide_arcs");
+		ability("rally", 2, 0, 6, Slot.ABILITY_2, "war_cry", "keen_edge");
+		stat("frenzy", "Frenzy", "sword", -1, -2, 3, 8, StatBlock.of(Stat.ATTACK_SPEED, 5), "blood_hunger");
+		stat("leech", "Leech", "drop", 1, -2, 3, 8, StatBlock.of(Stat.LIFESTEAL, 1), "blood_hunger");
+		ability("endless", 0, -3, 12, Slot.ULTIMATE, "endless_rage", "frenzy", "leech");
+		stat("iron_will", "Iron Will", "shield", -1, 2, 3, 6, StatBlock.of(Stat.DEFENSE, 8), "thick_skin");
+		stat("second_wind", "Second Wind", "star", 1, 2, 2, 10, StatBlock.of(Stat.HEAVENBLESSED, 4), "thick_skin");
+
+		start(HeroClass.MAGE);
+		stat("focus", "Focus", "star", 0, 0, 5, 1, StatBlock.of(Stat.ARCANA, 4));
+		stat("deep_well", "Deep Well", "drop", -1, 0, 5, 1, StatBlock.of(Stat.MANA, 10), "focus");
+		stat("flow", "Flow", "drop", 1, 0, 5, 2, StatBlock.of(Stat.MANA_REGEN, 0.5), "focus");
+		stat("wards", "Wards", "shield", 0, 1, 3, 3, StatBlock.of(Stat.MENDING, 10, Stat.DEFENSE, 4), "focus");
+		ability("spark", -2, 0, 4, Slot.ABILITY_1, "chain_spark", "deep_well");
+		ability("step", 2, 0, 6, Slot.ABILITY_2, "blink", "flow");
+		stat("quick_hands", "Quick Hands", "eye", 0, 2, 3, 8, StatBlock.of(Stat.COOLDOWN, 4), "wards");
+		stat("blood_pact", "Blood Pact", "drop", 0, -1, 5, 5, StatBlock.of(Stat.BLOOD_ARCANA, 8, Stat.MAX_HEALTH, -3), "focus");
+		ability("crimson", 0, -2, 12, Slot.ULTIMATE, "blood_beam", "blood_pact");
+
+		start(HeroClass.MARKSMAN);
+		stat("steady", "Steady Aim", "eye", 0, 0, 5, 1, StatBlock.of(Stat.DEADEYE, 5));
+		stat("far_sight", "Far Sight", "eye", -1, 0, 5, 1, StatBlock.of(Stat.LONGSHOT, 6), "steady");
+		stat("weak_points", "Weak Points", "star", 1, 0, 5, 2, StatBlock.of(Stat.CRIT_DAMAGE, 8), "steady");
+		stat("light_feet", "Light Feet", "boot", 0, 1, 3, 3, StatBlock.of(Stat.MOVE_SPEED, 3), "steady");
+		ability("retreat", 2, 0, 5, Slot.ABILITY_2, "backstep", "weak_points");
+		stat("scavenger", "Scavenger", "clover", 0, 2, 3, 6, StatBlock.of(Stat.LUCK, 8), "light_feet");
+		stat("quick_draw", "Quick Draw", "eye", 0, -1, 3, 8, StatBlock.of(Stat.ATTACK_SPEED, 5), "steady");
+		ability("calm", 0, -2, 12, Slot.ULTIMATE, "dead_calm", "quick_draw");
+	}
+
+	private SkillTree() {
+	}
+
+	private static void start(HeroClass hero) {
+		building = new ArrayList<>();
+		TREES.put(hero, building);
+	}
+
+	private static void stat(String id, String name, String icon, int x, int y, int ranks, int level, StatBlock perRank, String... needs) {
+		building.add(new Node(id, name, icon, x, y, ranks, level, List.of(needs), perRank, null, null));
+	}
+
+	private static void ability(String id, int x, int y, int level, Slot slot, String ability, String... needs) {
+		Ability made = Abilities.get(ability);
+		building.add(new Node(id, made.name(), made.icon(), x, y, 1, level, List.of(needs), StatBlock.NONE, slot, ability));
+	}
+
+	public static List<Node> of(HeroClass hero) {
+		return TREES.get(hero);
+	}
+
+	public static Node find(HeroClass hero, String id) {
+		return of(hero).stream().filter(node -> node.id.equals(id)).findFirst().orElse(null);
+	}
+
+	public static int points(HeroClass hero, Progress.Track track) {
+		return Formulas.level(track.xp) - track.nodes.values().stream().mapToInt(Integer::intValue).sum();
+	}
+
+	/** Why this can't be bought, or null if it can. */
+	public static String problem(HeroClass hero, Progress.Track track, Node node) {
+		if (track.rank(node) >= node.ranks) {
+			return "Maxed out";
+		}
+		if (!node.needs.isEmpty() && node.needs.stream().noneMatch(id -> track.nodes.getOrDefault(id, 0) > 0)) {
+			return "Unlock a skill next to it first";
+		}
+		if (Formulas.level(track.xp) < node.level) {
+			return "Needs level " + node.level;
+		}
+		return points(hero, track) <= 0 ? "No skill points left" : null;
+	}
+
+	public static StatBlock stats(HeroClass hero, Progress.Track track) {
+		StatBlock total = StatBlock.NONE;
+		for (Node node : of(hero)) {
+			int rank = track.rank(node);
+			if (rank > 0) {
+				total = total.plus(node.perRank.times(rank));
+			}
+		}
+		return total;
+	}
+
+	/** Ability ids this player can put in a slot. */
+	public static List<String> options(HeroClass hero, Progress.Track track, Slot slot) {
+		List<String> options = new ArrayList<>(List.of(hero.starting(slot)));
+		of(hero).stream().filter(node -> node.slot == slot && track.rank(node) > 0).forEach(node -> options.add(node.ability));
+		return options;
+	}
+}

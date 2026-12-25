@@ -1,0 +1,137 @@
+package net.sean.dungeonmod.client;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
+import net.minecraft.world.phys.Vec3;
+import net.sean.dungeonmod.Combat;
+import net.sean.dungeonmod.Net;
+
+/** Things that pop up and fade: damage numbers, the gold coin counter, and level ups. */
+public final class Popups {
+	private static final int GOLD = 0xFFD23F, COIN_TIME = 2200, BANNER_TIME = 3000;
+
+	private static final class Pop {
+		final Net.Number number;
+		final long from = Util.getMillis();
+		final double side = Math.random() - 0.5;
+
+		Pop(Net.Number number) {
+			this.number = number;
+		}
+	}
+
+	private static final List<Pop> NUMBERS = new ArrayList<>();
+	private static int coins, chain;
+	private static long coinsAt;
+	private static String banner = "", bannerUnder = "";
+	private static int bannerColor;
+	private static long bannerAt;
+
+	private Popups() {
+	}
+
+	static void number(Net.Number number) {
+		if (NUMBERS.size() > 60) {
+			NUMBERS.removeFirst();
+		}
+		NUMBERS.add(new Pop(number));
+	}
+
+	/** Pickups close together add up, and each one rings a little higher. */
+	static void coins(int amount) {
+		long now = Util.getMillis();
+		boolean together = now - coinsAt < 1400;
+		coins = together ? coins + amount : amount;
+		chain = together ? Math.min(chain + 1, 14) : 0;
+		coinsAt = now;
+		LocalPlayer player = Minecraft.getInstance().player;
+		if (player != null) {
+			player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.35F, 0.9F + chain * 0.07F);
+			player.playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.5F, 1.1F + chain * 0.06F);
+			if (amount >= 25) {
+				player.playSound(SoundEvents.PLAYER_LEVELUP, 0.25F, 1.7F);
+			}
+		}
+	}
+
+	static void banner(String text, String under, int color) {
+		banner = text;
+		bannerUnder = under;
+		bannerColor = color;
+		bannerAt = Util.getMillis();
+	}
+
+	static void draw(GuiGraphicsExtractor graphics, Font font) {
+		long now = Util.getMillis();
+		numbers(graphics, font, now);
+		int middle = graphics.guiWidth() / 2;
+		if (now - coinsAt < COIN_TIME && coins > 0) {
+			float age = now - coinsAt;
+			float pop = 1 + 0.35F * Math.max(0, 1 - age / 160);
+			String text = "+" + String.format(java.util.Locale.ROOT, "%,d", coins) + (coins == 1 ? " coin" : " coins");
+			big(graphics, font, text, middle, graphics.guiHeight() - 66 - Math.min(4, age / 40), 1.7F * pop, GOLD, fade(age, COIN_TIME));
+		}
+		if (now - bannerAt < BANNER_TIME && !banner.isEmpty()) {
+			float age = now - bannerAt;
+			float alpha = fade(age, BANNER_TIME);
+			big(graphics, font, banner, middle, graphics.guiHeight() * 0.27F, 2.2F + 0.8F * Math.max(0, 1 - age / 200), bannerColor, alpha);
+			big(graphics, font, bannerUnder, middle, graphics.guiHeight() * 0.27F + 24, 1, 0xFFFFFF, alpha);
+		}
+	}
+
+	private static float fade(float age, float time) {
+		return Math.min(1, (time - age) / 400);
+	}
+
+	private static void numbers(GuiGraphicsExtractor graphics, Font font, long now) {
+		NUMBERS.removeIf(pop -> now - pop.from > 850);
+		Minecraft client = Minecraft.getInstance();
+		for (Pop pop : NUMBERS) {
+			Net.Number number = pop.number;
+			float age = (now - pop.from) / 850F;
+			double rise = 1.1 * (1 - (1 - age) * (1 - age));
+			Vec3 screen = client.gameRenderer.projectPointToScreen(new Vec3(number.x(), number.y() + rise, number.z()));
+			if (screen.z > 1 || Math.abs(screen.x) > 1.2 || Math.abs(screen.y) > 1.2) {
+				continue; // behind the camera or off screen
+			}
+			double far = client.gameRenderer.mainCamera().position().distanceTo(new Vec3(number.x(), number.y(), number.z()));
+			boolean crit = number.style() == Combat.CRIT;
+			float size = (float) Math.max(0.7, Math.min(1.8, 9 / Math.max(3, far))) * (crit ? 1.45F : number.style() == Combat.OVER_TIME ? 0.75F : 1);
+			size *= 1 + 0.7F * Math.max(0, 1 - age * 7);
+			String text = switch (number.style()) {
+				case Combat.IMMUNE -> "Immune";
+				case Combat.HEAL -> "+" + number.amount();
+				case Combat.CRIT -> number.amount() + "!";
+				default -> Integer.toString(number.amount());
+			};
+			float x = (float) ((screen.x + 1) / 2 * graphics.guiWidth() + pop.side * 26 * (0.4 + age));
+			float y = (float) ((1 - screen.y) / 2 * graphics.guiHeight());
+			big(graphics, font, text, x, y, size, number.color(), Math.min(1, (1 - age) * 3));
+		}
+	}
+
+	/** Centered text at any size, with a dark edge so it reads on anything. */
+	static void big(GuiGraphicsExtractor graphics, Font font, String text, float x, float y, float scale, int rgb, float alpha) {
+		int a = (int) (Math.max(0, Math.min(1, alpha)) * 255);
+		if (a < 8 || text.isEmpty()) {
+			return;
+		}
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y);
+		graphics.pose().scale(scale, scale);
+		int left = -font.width(text) / 2, top = -4, edge = a * 3 / 4 << 24;
+		graphics.text(font, text, left - 1, top, edge, false);
+		graphics.text(font, text, left + 1, top, edge, false);
+		graphics.text(font, text, left, top - 1, edge, false);
+		graphics.text(font, text, left, top + 1, edge, false);
+		graphics.text(font, text, left, top, a << 24 | rgb & 0xFFFFFF, false);
+		graphics.pose().popMatrix();
+	}
+}

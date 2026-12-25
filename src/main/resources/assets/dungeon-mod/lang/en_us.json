@@ -15,5 +15,15 @@
   "key.dungeon-mod.ability_2": "Ability 2",
   "key.dungeon-mod.ultimate": "Ultimate",
   "key.dungeon-mod.extra": "Extra ability",
-  "key.dungeon-mod.ready": "Ready up / go to town"
+  "key.dungeon-mod.ready": "Ready up / go to town",
+  "item.dungeon-mod.gem": "Gem",
+  "item.dungeon-mod.gold_bar": "Gold Bar",
+  "item.dungeon-mod.crown": "Lost Crown",
+  "item.dungeon-mod.health_shard": "Health Shard",
+  "item.dungeon-mod.armor_shard": "Armor Shard",
+  "item.dungeon-mod.mana_shard": "Mana Shard",
+  "item.dungeon-mod.reward_orb": "Reward",
+  "item.dungeon-mod.training_staff": "Training Staff",
+  "item.dungeon-mod.training_bow": "Training Bow",
+  "key.dungeon-mod.skills": "Skill tree"
 }

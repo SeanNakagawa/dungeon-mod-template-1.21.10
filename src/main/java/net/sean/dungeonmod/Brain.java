@@ -1,0 +1,306 @@
+package net.sean.dungeonmod;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Gives a mob attacks and phases. Between attacks it walks and hits like it always did.
+ *
+ * Brain.give(mob).phase(1, Attacks.slam(24, 4, 30)).phase(0.5, Attacks.slam(18, 5, 35), Attacks.shockwave(...)).steady()
+ */
+public final class Brain {
+	/** from is the part of its health where it starts, so 0.5 is at half. */
+	private record Phase(double from, List<Attack> attacks) {
+	}
+
+	private record Later(int tick, Runnable action) {
+	}
+
+	private static final Map<Mob, Brain> ALL = new HashMap<>();
+	private static final int PHASE_BREAK = 40;
+
+	public final Mob mob;
+	/** Where the current attack will land. */
+	public Area aim;
+	public float yaw;
+
+	private final List<Phase> phases = new ArrayList<>();
+	private final Map<Attack, Integer> ready = new HashMap<>();
+	private final List<Later> later = new ArrayList<>();
+	private Consumer<Integer> onPhase = phase -> {
+	};
+	private float power = 1;
+	private int pause = 30, now, phase = -1;
+	private int untouchable;
+	private boolean steady;
+	private Attack attack, last;
+	private int tick, resting;
+
+	private Brain(Mob mob) {
+		this.mob = mob;
+	}
+
+	public static Brain give(Mob mob) {
+		Brain brain = new Brain(mob);
+		ALL.put(mob, brain);
+		return brain;
+	}
+
+	/** Damage is multiplied by this, usually for the floor. */
+	public Brain power(float times) {
+		power = times;
+		return this;
+	}
+
+	/** Add phases from full health down. The first one is at 1. */
+	public Brain phase(double from, Attack... attacks) {
+		phases.add(new Phase(from, List.of(attacks)));
+		return this;
+	}
+
+	/** Can't be frozen or stunned. */
+	public Brain steady() {
+		steady = true;
+		return this;
+	}
+
+	/** Ticks between attacks. */
+	public Brain pause(int ticks) {
+		pause = ticks;
+		return this;
+	}
+
+	/** Runs when a new phase starts, with 1 for the second one, 2 for the third. */
+	public Brain onPhase(Consumer<Integer> action) {
+		onPhase = action;
+		return this;
+	}
+
+	public static Brain of(Mob mob) {
+		return ALL.get(mob);
+	}
+
+	public static boolean isSteady(Mob mob) {
+		return ALL.containsKey(mob) && ALL.get(mob).steady;
+	}
+
+	/** Between phases nothing hurts it. */
+	public static boolean isUntouchable(Mob mob) {
+		return ALL.containsKey(mob) && ALL.get(mob).untouchable > 0;
+	}
+
+	public static void clearAll() {
+		ALL.clear();
+	}
+
+	public static void tickAll() {
+		for (Brain brain : List.copyOf(ALL.values())) {
+			if (!brain.mob.isAlive() || brain.mob.isRemoved()) {
+				ALL.remove(brain.mob);
+			} else if (!Cutscenes.isPlaying()) {
+				brain.tick();
+			}
+		}
+	}
+
+	public int phase() {
+		return Math.max(0, phase);
+	}
+
+	/** What it's doing, for tests and debugging. */
+	public String doing() {
+		return attack == null ? "" : attack.name;
+	}
+
+	private void tick() {
+		now++;
+		for (Later next : List.copyOf(later)) {
+			if (next.tick <= now && later.remove(next)) {
+				next.action.run();
+			}
+		}
+		if (untouchable > 0) {
+			untouchable--;
+			hold();
+			return;
+		}
+		int current = 0;
+		for (int i = 0; i < phases.size(); i++) {
+			if (mob.getHealth() / mob.getMaxHealth() <= phases.get(i).from) {
+				current = i;
+			}
+		}
+		if (current > phase) {
+			boolean first = phase < 0;
+			phase = current;
+			if (!first) {
+				changePhase();
+				return;
+			}
+			resting = pause;
+		}
+		if (attack == null) {
+			if (resting-- <= 0) {
+				begin();
+			}
+			return;
+		}
+		tick++;
+		if (tick < attack.warn) {
+			hold();
+			if (attack.follow) {
+				face();
+			}
+		} else if (tick == attack.warn) {
+			attack.onStrike.accept(this);
+		}
+		if (attack != null && tick >= attack.warn && tick < attack.warn + attack.active) {
+			attack.onActive.accept(this, tick - attack.warn);
+		}
+		if (attack != null && tick >= attack.warn + attack.active) {
+			last = attack;
+			ready.put(attack, now + attack.cooldown);
+			resting = attack.rest + pause;
+			attack = null;
+		}
+	}
+
+	private void begin() {
+		ServerPlayer target = target();
+		if (target == null || phases.isEmpty()) {
+			return;
+		}
+		double far = target.distanceTo(mob);
+		List<Attack> options = new ArrayList<>(phases.get(phase).attacks.stream()
+				.filter(option -> far >= option.near && far <= option.far && ready.getOrDefault(option, 0) <= now).toList());
+		if (options.size() > 1) {
+			options.remove(last); // not the same thing twice in a row
+		}
+		if (options.isEmpty()) {
+			return;
+		}
+		double left = mob.getRandom().nextDouble() * options.stream().mapToDouble(option -> option.weight).sum();
+		for (Attack option : options) {
+			left -= option.weight;
+			if (left <= 0) {
+				start(option);
+				return;
+			}
+		}
+		start(options.getLast());
+	}
+
+	public void start(Attack next) {
+		attack = next;
+		tick = 0;
+		face();
+		next.onWarn.accept(this);
+	}
+
+	private void changePhase() {
+		attack = null;
+		later.clear();
+		untouchable = PHASE_BREAK;
+		resting = 10;
+		sound(SoundEvents.RAVAGER_ROAR, 2, 0.6F);
+		Spell.ripple(level(), mob.position(), 5, 0xC77BFF);
+		for (ServerPlayer player : players()) {
+			if (player.distanceTo(mob) < 7) {
+				Hero.of(player).push(Spell.away(mob.position(), player).scale(1.1).add(0, 0.45, 0));
+			}
+		}
+		onPhase.accept(phase);
+	}
+
+	private void hold() {
+		mob.getNavigation().stop();
+		mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+	}
+
+	// ---- Helpers for attacks ----
+
+	public ServerLevel level() {
+		return (ServerLevel) mob.level();
+	}
+
+	public double y() {
+		return mob.getY();
+	}
+
+	/** Players in this fight. */
+	public List<ServerPlayer> players() {
+		return level().players().stream().filter(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && p.distanceTo(mob) < 60).toList();
+	}
+
+	public ServerPlayer target() {
+		return mob.getTarget() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator() ? player
+				: players().stream().min(java.util.Comparator.comparingDouble(mob::distanceTo)).orElse(null);
+	}
+
+	/** Turns to its target. */
+	public void face() {
+		ServerPlayer target = target();
+		if (target != null) {
+			yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - mob.getX()), target.getZ() - mob.getZ()));
+			mob.setYRot(yaw);
+			mob.yBodyRot = mob.yHeadRot = yaw;
+		}
+	}
+
+	public Vec3 ahead() {
+		double rad = Math.toRadians(yaw);
+		return new Vec3(-Math.sin(rad), 0, Math.cos(rad));
+	}
+
+	/** Shows where this attack lands, for as long as its warning. Returns the area so you can keep it. */
+	public Area warn(Area area, int color) {
+		mark(area, attack.warn, color);
+		return area;
+	}
+
+	public void mark(Area area, int ticks, int color) {
+		Net.mark(level(), area, y(), ticks, color, true);
+	}
+
+	public List<ServerPlayer> inside(Area area) {
+		return players().stream().filter(p -> area.contains(p.getX(), p.getZ(), 0.1) && p.getY() < y() + 2.5).toList();
+	}
+
+	/** Hits everyone in the area and throws them away from its middle. */
+	public void hit(Area area, float damage, double push) {
+		for (ServerPlayer player : inside(area)) {
+			hurt(player, damage, Spell.away(new Vec3(area.x(), 0, area.z()), player).scale(push).add(0, 0.35, 0));
+		}
+	}
+
+	public void hurt(ServerPlayer player, float damage, Vec3 push) {
+		if (!Hero.of(player).isSafe()) {
+			Combat.strike(mob, player, damage * power);
+			Hero.of(player).push(push);
+		}
+	}
+
+	public void after(int ticks, Runnable action) {
+		later.add(new Later(now + ticks, action));
+	}
+
+	public void sound(SoundEvent sound, float volume, float pitch) {
+		soundAt(mob.getX(), mob.getZ(), sound, volume, pitch);
+	}
+
+	public void soundAt(double x, double z, SoundEvent sound, float volume, float pitch) {
+		level().playSound(null, x, y(), z, sound, SoundSource.HOSTILE, volume, pitch);
+	}
+}

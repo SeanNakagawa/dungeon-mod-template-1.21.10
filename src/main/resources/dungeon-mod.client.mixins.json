@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "net.sean.dungeonmod.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["ContainerScreenAccessor", "MinecraftMixin"],
+	"client": ["CameraMixin", "ContainerScreenAccessor", "MinecraftMixin", "SlotAccessor"],
 	"injectors": { "defaultRequire": 1 }
 }

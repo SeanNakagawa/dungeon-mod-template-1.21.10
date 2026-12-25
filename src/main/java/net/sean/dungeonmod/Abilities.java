@@ -1,0 +1,353 @@
+package net.sean.dungeonmod;
+
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Every ability, by id. The weapon in your hand decides left and right click, and your class and skill tree decide
+ * the rest. The berserker's are real. Everything marked Placeholder is there to test the system and be replaced.
+ */
+public final class Abilities {
+	private static final Map<String, Ability> ALL = new LinkedHashMap<>();
+	private static final int RED = 0xF0452F, ARCANE = 0x9B7BFF, FROST = 0x8FE3FF, FIRE = 0xFF7A2A, GREEN = 0x7BE07A, GOLD = 0xFFD35C;
+
+	// ---- Right click, by weapon ----
+
+	private static final Ability CHARGE = add(Ability.of("shoulder_charge", "Shoulder Charge", "charge", 0xFFFFFF, 0, 80,
+			"Charge forward. Nothing can hurt you on the way.", hero -> {
+				hero.safeFor(10);
+				hero.busyFor(8);
+				hero.play(Move.CHARGE);
+				hero.sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1, 0.8F);
+				Set<Mob> done = new HashSet<>();
+				hero.repeat(8, tick -> {
+					ServerPlayer player = hero.player;
+					player.level().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 2, 0.2, 0.05, 0.2, 0.01);
+					for (Mob mob : Spell.around(player.level(), player.position(), hero.reach(1.9))) {
+						if (done.add(mob)) {
+							Combat.hit(hero, mob, Hit.melee(1.2).push(hero.ahead().scale(1.1).add(0, 0.35, 0)));
+						}
+					}
+				});
+			}));
+
+	private static final Ability ORB = add(Ability.of("arcane_orb", "Arcane Orb", "bolt", ARCANE, 15, 60,
+			"Placeholder. A slow orb that bursts where it lands.", hero -> {
+				hero.play(Move.CAST);
+				hero.sound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8F, 1.3F);
+				Bolt.from(hero.player).speed(0.8).size(0.7).range(24).color(ARCANE).onEnd(at -> {
+					Spell.ripple(hero.world(), at, 3, ARCANE);
+					hero.soundAt(at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2F, 0.6F);
+					for (Mob mob : Spell.around(hero.world(), at, 3)) {
+						Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 1.8).push(Spell.away(at, mob).scale(0.4).add(0, 0.3, 0)));
+					}
+				}).fire(hero.look());
+			}));
+
+	private static final Ability POWER_SHOT = add(Ability.of("power_shot", "Power Shot", "arrows", 0xFFFFFF, 0, 70,
+			"Placeholder. One heavy arrow that goes through three enemies.", hero -> {
+				hero.play(Move.SHOOT);
+				hero.sound(SoundEvents.ARROW_SHOOT, 1, 0.7F);
+				Bolt.from(hero.player).speed(2.6).size(0.35).range(60).pierce(2).color(0xFFF3C4).trail(ParticleTypes.CRIT)
+						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(2.2, far).push(hero.look().scale(0.6)))).fire(hero.look());
+			}));
+
+	// ---- Berserker ----
+
+	static {
+		add(Ability.of("red_cyclone", "Red Cyclone", "cyclone", 0xFFFFFF, 40, 160, "Spin through everything, dragging it in, then blast it out.", hero -> {
+			hero.busyFor(36);
+			hero.play(Move.CYCLONE);
+			hero.repeat(36, tick -> {
+				ServerPlayer player = hero.player;
+				ServerLevel level = player.level();
+				double angle = tick * 1.7;
+				for (int i = 0; i < 3; i++) {
+					double a = angle + i * 2.09;
+					level.sendParticles(ParticleTypes.FLAME, player.getX() + Math.cos(a) * 2.6, player.getY() + 1, player.getZ() + Math.sin(a) * 2.6, 2, 0.1, 0.1, 0.1, 0.01);
+				}
+				boolean last = tick == 35;
+				if (tick % 3 != 0 && !last) {
+					return;
+				}
+				level.sendParticles(ParticleTypes.SWEEP_ATTACK, player.getX() + Math.cos(angle) * 1.8, player.getY() + 1.1, player.getZ() + Math.sin(angle) * 1.8, 1, 0, 0, 0, 0);
+				hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, last ? 0.7F : 1.4F);
+				for (Mob mob : Spell.around(level, player.position(), hero.reach(3.4))) {
+					Vec3 out = Spell.away(player.position(), mob);
+					Combat.hit(hero, mob, Hit.melee(last ? 1.6 : 0.5).push(last ? out.scale(1.2).add(0, 0.4, 0) : out.scale(-0.12)));
+				}
+			});
+		}));
+		add(Ability.of("blood_rage", "Blood Rage", "rage", 0xFFFFFF, 0, 320, "Pay a fifth of your health for damage, speed and healing on hit. Lasts 8 seconds.", hero -> {
+			hero.spendHealth(0.2F);
+			hero.buff("blood_rage", StatBlock.of(Stat.ATTACK_POWER, 40, Stat.ATTACK_SPEED, 35, Stat.MOVE_SPEED, 20, Stat.LIFESTEAL, 6), 160);
+			hero.play(Move.RAGE);
+			hero.repeat(160, tick -> {
+				if (tick % 2 == 0) {
+					hero.world().sendParticles(ParticleTypes.FLAME, hero.player.getX(), hero.player.getY() + 1, hero.player.getZ(), 2, 0.3, 0.5, 0.3, 0.01);
+				}
+			});
+			hero.after(7, () -> {
+				hero.sound(SoundEvents.RAVAGER_ROAR, 0.8F, 1.2F);
+				hero.world().sendParticles(ParticleTypes.LAVA, hero.player.getX(), hero.player.getY() + 1, hero.player.getZ(), 20, 0.4, 0.6, 0.4, 0);
+				for (Mob mob : Spell.around(hero.world(), hero.player.position(), hero.reach(4.5))) {
+					Combat.hit(hero, mob, Hit.melee(0.5).push(Spell.away(hero.player.position(), mob).scale(1.1).add(0, 0.3, 0)));
+				}
+			});
+		}));
+		add(Ability.ultimate("worldbreaker", "Worldbreaker", "worldbreaker", 0xFFFFFF, "Front flip into the ground. Three shockwaves.", hero -> {
+			hero.play(Move.LEAP);
+			hero.sound(SoundEvents.PLAYER_ATTACK_CRIT, 1, 0.6F);
+			hero.whenLanded(55, () -> {
+				hero.play(Move.LAND);
+				hero.safeFor(15);
+				Vec3 center = hero.player.position();
+				for (int wave = 0; wave < 3; wave++) {
+					int step = wave;
+					hero.after(1 + wave * 5, () -> {
+						double radius = hero.reach(3.5 + step * 2);
+						hero.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 1 - step * 0.12F);
+						if (step == 0) {
+							hero.world().sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 0.5, center.z, 1, 0, 0, 0, 0);
+						}
+						groundBurst(hero.world(), center, radius, 60);
+						for (Mob mob : Spell.around(hero.world(), center, radius)) {
+							Combat.hit(hero, mob, Hit.melee(step == 0 ? 4.5 : 1.5).push(Spell.away(center, mob).scale(0.4).add(0, step == 0 ? 0.9 : 0.35, 0)));
+						}
+					});
+				}
+			});
+		}));
+		add(Ability.of("axe_throw", "Axe Throw", "bolt", RED, 25, 120, "Placeholder. A spinning axe that leaves enemies bleeding.", hero -> {
+			hero.play(Move.SLASH_RIGHT);
+			hero.sound(SoundEvents.TRIDENT_THROW.value(), 1, 0.8F);
+			Bolt.from(hero.player).speed(1.3).size(0.6).range(18).pierce(4).color(0xD9DEE8).trail(ParticleTypes.SWEEP_ATTACK)
+					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.melee(1.4).with(Status.BLEED, 80, 2))).fire(hero.look());
+		}));
+		add(Ability.of("war_cry", "War Cry", "buff", GOLD, 0, 360, "Placeholder. You and nearby allies get a shield and hit harder for 6 seconds.", hero -> {
+			hero.play(Move.RAGE);
+			hero.sound(SoundEvents.RAID_HORN.value(), 3, 1.4F);
+			Spell.ripple(hero.world(), hero.player.position(), 6, GOLD);
+			for (ServerPlayer ally : Spell.allies(hero.world(), hero.player.position(), 8)) {
+				Hero.of(ally).shield(30, 120);
+				Hero.of(ally).buff("war_cry", StatBlock.of(Stat.ATTACK_POWER, 20, Stat.ARCANA, 20, Stat.DEADEYE, 20), 120);
+			}
+		}));
+		add(Ability.ultimate("endless_rage", "Endless Rage", "rage", 0xFFB0A0, "Placeholder. 10 seconds of huge damage and lifesteal.", hero -> {
+			hero.play(Move.RAGE);
+			hero.sound(SoundEvents.RAVAGER_ROAR, 1, 0.8F);
+			hero.buff("endless_rage", StatBlock.of(Stat.ATTACK_POWER, 100, Stat.ATTACK_SPEED, 50, Stat.LIFESTEAL, 12, Stat.BRUTE, 40), 200);
+		}));
+
+		// ---- Mage, all placeholders ----
+
+		add(Ability.of("frost_field", "Frost Field", "zone", FROST, 35, 180, "Placeholder. Freezing ground where you aim. Enemies slow down, then freeze solid.", hero -> {
+			hero.play(Move.CAST);
+			Vec3 at = Spell.aimedGround(hero, 20);
+			hero.soundAt(at, SoundEvents.GLASS_BREAK, 1, 0.6F);
+			Spell.zone(hero, at, 4, 100, 12, FROST, pulse -> {
+				for (Mob mob : Spell.around(hero.world(), at, 4)) {
+					Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 0.35).with(Status.CHILL, 60));
+				}
+			});
+		}));
+		add(Ability.of("arcane_shield", "Arcane Shield", "shield", ARCANE, 30, 240, "Placeholder. A shield for 8 seconds. Mending makes it bigger.", hero -> {
+			hero.play(Move.CAST);
+			hero.sound(SoundEvents.BEACON_ACTIVATE, 0.7F, 1.8F);
+			hero.shield(45, 160);
+		}));
+		add(Ability.ultimate("starfall", "Starfall", "meteor", FIRE, "Placeholder. Stars crash down where you aim and set everything on fire.", hero -> {
+			hero.play(Move.CAST);
+			Vec3 center = Spell.aimedGround(hero, 26);
+			for (int i = 0; i < 9; i++) {
+				double a = i * 2.4, r = Math.sqrt(i / 9.0) * 6;
+				Vec3 at = center.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+				hero.after(i * 4, () -> {
+					Net.mark(hero.world(), Area.circle(at.x, at.z, 2.8), at.y, 14, FIRE, true);
+					hero.after(14, () -> {
+						for (double h = 0; h < 8; h += 0.5) {
+							hero.world().sendParticles(ParticleTypes.FLAME, at.x + h * 0.3, at.y + h, at.z, 2, 0.1, 0.1, 0.1, 0);
+						}
+						hero.world().sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 2, 0.6, 0.2, 0.6, 0);
+						hero.soundAt(at, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.5F, 0.7F);
+						for (Mob mob : Spell.around(hero.world(), at, 2.8)) {
+							Combat.hit(hero, mob, Hit.magic(Formulas.School.ARCANE, 2.2).push(new Vec3(0, 0.35, 0)).with(Status.BURN, 80, 2));
+						}
+					});
+				});
+			}
+		}));
+		add(Ability.of("chain_spark", "Chain Spark", "beam", 0xFFF27A, 30, 120, "Placeholder. Lightning that jumps between five enemies.", hero -> {
+			hero.play(Move.CAST);
+			hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.9F);
+			Bolt.from(hero.player).speed(3).range(24).color(0xFFF27A).onHit((mob, far) -> Spell.chain(hero.world(), (Mob) mob, 4, 7, 0xFFF27A,
+					next -> Combat.hit(hero, next, Hit.magic(Formulas.School.ARCANE, 1.3)))).fire(hero.look());
+		}));
+		add(Ability.of("blink", "Blink", "dash", ARCANE, 25, 120, "Placeholder. Vanish and appear a few blocks ahead.", hero -> {
+			ServerPlayer player = hero.player;
+			Vec3 from = player.position(), ahead = hero.ahead();
+			double free = 0;
+			while (free < 7 && player.level().noCollision(player, player.getBoundingBox().move(ahead.scale(free + 0.5)))) {
+				free += 0.5;
+			}
+			Vec3 to = from.add(ahead.scale(free));
+			player.level().sendParticles(ParticleTypes.REVERSE_PORTAL, from.x, from.y + 1, from.z, 30, 0.3, 0.6, 0.3, 0.05);
+			player.teleportTo(to.x, to.y, to.z);
+			player.level().sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + 1, to.z, 30, 0.3, 0.6, 0.3, 0.05);
+			hero.sound(SoundEvents.ENDERMAN_TELEPORT, 0.8F, 1.3F);
+			hero.safeFor(6);
+		}));
+		add(Ability.ultimate("blood_beam", "Crimson Ray", "beam", 0xD0213A, "Placeholder. Blood magic: a beam that burns your health to melt theirs.", hero -> {
+			hero.play(Move.CAST_LONG);
+			hero.busyFor(50);
+			hero.repeat(50, tick -> {
+				if (tick % 4 == 0) {
+					hero.spendHealth(0.01F);
+					hero.sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.5F);
+				}
+				if (tick % 2 == 0) {
+					Spell.beam(hero, 22, 1, 0xD0213A, mob -> Combat.hit(hero, mob, Hit.magic(Formulas.School.BLOOD, 0.45)));
+				}
+			});
+		}));
+
+		// ---- Marksman, all placeholders ----
+
+		add(Ability.of("multishot", "Multishot", "arrows", GREEN, 25, 120, "Placeholder. Five arrows in a fan.", hero -> {
+			hero.play(Move.SHOOT);
+			hero.sound(SoundEvents.ARROW_SHOOT, 1, 1.1F);
+			for (Vec3 way : Spell.fan(hero.look(), 5, 28)) {
+				Bolt.from(hero.player).speed(2.2).range(40).color(0xE8F7D0)
+						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(0.9, far).push(hero.look().scale(0.25)))).fire(way);
+			}
+		}));
+		add(Ability.of("mark_target", "Mark Target", "target", 0xFF5AC8, 20, 200, "Placeholder. An arrow that makes its target take a quarter more damage from everyone.", hero -> {
+			hero.play(Move.SHOOT);
+			hero.sound(SoundEvents.SPYGLASS_USE, 1, 1.2F);
+			Bolt.from(hero.player).speed(3).range(60).color(0xFF5AC8)
+					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(0.5, far).with(Status.EXPOSED, 160))).fire(hero.look());
+		}));
+		add(Ability.ultimate("arrow_storm", "Arrow Storm", "zone", GREEN, "Placeholder. Arrows rain where you aim for 5 seconds.", hero -> {
+			hero.play(Move.SHOOT);
+			Vec3 at = Spell.aimedGround(hero, 40);
+			double far = at.distanceTo(hero.player.position());
+			Spell.zone(hero, at, 5.5, 100, 8, GREEN, pulse -> {
+				hero.soundAt(at, SoundEvents.ARROW_HIT, 1, 0.8F + pulse % 3 * 0.2F);
+				hero.world().sendParticles(ParticleTypes.CRIT, at.x, at.y + 3, at.z, 40, 2.5, 1.5, 2.5, 0.05);
+				for (Mob mob : Spell.around(hero.world(), at, 5.5)) {
+					Combat.hit(hero, mob, Hit.projectile(0.7, far));
+				}
+			});
+		}));
+		add(Ability.of("backstep", "Backstep", "dash", GREEN, 10, 100, "Placeholder. Leap back, leaving arrows behind.", hero -> {
+			hero.push(hero.ahead().scale(-1.1).add(0, 0.42, 0));
+			hero.safeFor(8);
+			hero.noFallFor(40);
+			hero.sound(SoundEvents.ARROW_SHOOT, 1, 1.4F);
+			for (Vec3 way : Spell.fan(hero.ahead().add(0, -0.15, 0), 3, 30)) {
+				Bolt.from(hero.player).speed(2).range(16).color(0xE8F7D0).onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(0.8, far))).fire(way);
+			}
+		}));
+		add(Ability.ultimate("dead_calm", "Dead Calm", "target", GOLD, "Placeholder. 8 seconds of sure crits and perfect aim.", hero -> {
+			hero.sound(SoundEvents.BEACON_POWER_SELECT, 1, 1.5F);
+			Spell.ripple(hero.world(), hero.player.position(), 3, GOLD);
+			hero.buff("dead_calm", StatBlock.of(Stat.CRIT_CHANCE, 75, Stat.CRIT_DAMAGE, 50, Stat.DEADEYE, 100, Stat.ATTACK_SPEED, 40), 160);
+		}));
+	}
+
+	private Abilities() {
+	}
+
+	private static Ability add(Ability ability) {
+		ALL.put(ability.id(), ability);
+		return ability;
+	}
+
+	public static Ability get(String id) {
+		return ALL.get(id);
+	}
+
+	public static List<Ability> all() {
+		return List.copyOf(ALL.values());
+	}
+
+	/** Right click with this weapon. */
+	public static Ability secondary(Formulas.Kind kind) {
+		return switch (kind) {
+			case MELEE -> CHARGE;
+			case MAGIC -> ORB;
+			case PROJECTILE -> POWER_SHOT;
+		};
+	}
+
+	/** Left click. step counts up through a combo. Returns how many ticks until the next one. */
+	static int primary(Hero hero, Formulas.Kind kind, int step) {
+		return switch (kind) {
+			case MELEE -> swing(hero, step % 3);
+			case MAGIC -> {
+				hero.play(Move.CAST);
+				hero.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.4F);
+				Formulas.School school = Gear.held(hero.player).school();
+				Bolt.from(hero.player).speed(1.5).size(0.35).range(30).homing(0.08).color(school.color).trail(ParticleTypes.ENCHANT)
+						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.magic(school, 1).push(hero.look().scale(0.2)))).fire(hero.look());
+				yield Formulas.swing(8, hero.stats());
+			}
+			case PROJECTILE -> {
+				hero.play(Move.SHOOT);
+				hero.sound(SoundEvents.ARROW_SHOOT, 0.8F, 1.3F);
+				Bolt.from(hero.player).speed(2.4).size(0.25).range(50).gravity(0.012).color(0xF4EBD0)
+						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(1, far).push(hero.look().scale(0.25)))).fire(hero.aim());
+				yield Formulas.swing(9, hero.stats());
+			}
+		};
+	}
+
+	/** Right, left, then both into the ground. */
+	private static int swing(Hero hero, int step) {
+		boolean slam = step == 2;
+		hero.play(step == 0 ? Move.SLASH_RIGHT : step == 1 ? Move.SLASH_LEFT : Move.SLAM);
+		hero.after(slam ? 7 : 3, () -> {
+			ServerPlayer player = hero.player;
+			ServerLevel level = player.level();
+			Vec3 ahead = hero.ahead();
+			if (slam) {
+				Vec3 center = player.position().add(ahead.scale(1.8));
+				hero.sound(SoundEvents.MACE_SMASH_GROUND, 0.9F, 1.1F);
+				groundBurst(level, center, hero.reach(1.8), 30);
+				for (Mob mob : Spell.around(level, center, hero.reach(2.8))) {
+					Combat.hit(hero, mob, Hit.melee(2).push(Spell.away(center, mob).scale(0.5).add(0, 0.45, 0)));
+				}
+				return;
+			}
+			Vec3 spot = player.position().add(ahead.scale(1.6));
+			level.sendParticles(ParticleTypes.SWEEP_ATTACK, spot.x, spot.y + 1.1, spot.z, 1, 0, 0, 0, 0);
+			hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.1F);
+			for (Mob mob : Spell.around(level, player.position(), hero.reach(3.4))) {
+				if (Spell.away(player.position(), mob).dot(ahead) > 0.2 || mob.distanceTo(player) < 1.3) {
+					Combat.hit(hero, mob, Hit.melee(1).push(ahead.scale(0.28).add(0, 0.08, 0)));
+				}
+			}
+		});
+		return Formulas.swing(slam ? 13 : 7, hero.stats());
+	}
+
+	static void groundBurst(ServerLevel level, Vec3 center, double radius, int count) {
+		BlockParticleOption dust = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState());
+		for (int i = 0; i < count; i++) {
+			double a = Math.PI * 2 * i / count;
+			level.sendParticles(dust, center.x + Math.cos(a) * radius, center.y + 0.2, center.z + Math.sin(a) * radius, 3, 0.15, 0.3, 0.15, 0.2);
+		}
+	}
+}

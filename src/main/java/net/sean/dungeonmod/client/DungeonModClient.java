@@ -70,7 +70,7 @@ public class DungeonModClient implements ClientModInitializer {
 		return player != null && !player.isSpectator() && ModItems.isFighting(player);
 	}
 
-	public static int stat(Net.Stat stat) {
+	public static int stat(Net.Field stat) {
 		return stat.ordinal() < status.size() ? status.get(stat.ordinal()) : 0;
 	}
 
@@ -86,12 +86,12 @@ public class DungeonModClient implements ClientModInitializer {
 		key(Slot.READY, "ready", InputConstants.Type.KEYBOARD, InputConstants.KEY_Y, category, IN_DUNGEON);
 
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
-		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
-			int before = stat(Net.Stat.COINS);
+		ClientPlayNetworking.registerGlobalReceiver(Net.Fieldus.TYPE, (payload, context) -> {
+			int before = stat(Net.Field.COINS);
 			boolean known = !status.isEmpty();
 			status = payload.values();
-			if (known && stat(Net.Stat.COINS) > before) {
-				Hud.earned(stat(Net.Stat.COINS) - before);
+			if (known && stat(Net.Field.COINS) > before) {
+				Hud.earned(stat(Net.Field.COINS) - before);
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Play.TYPE, (payload, context) -> {
@@ -142,7 +142,7 @@ public class DungeonModClient implements ClientModInitializer {
 
 		for (Slot slot : Slot.values()) {
 			while (KEYS.get(slot).consumeClick()) {
-				if (slot == Slot.READY && stat(Net.Stat.PHASE) == 1 && stat(Net.Stat.READY) == 0) {
+				if (slot == Slot.READY && stat(Net.Field.PHASE) == 1 && stat(Net.Field.READY) == 0) {
 					client.gui.setScreen(new GateScreen());
 					continue;
 				}
@@ -158,8 +158,8 @@ public class DungeonModClient implements ClientModInitializer {
 		}
 
 		// The run is made to be seen from behind. F5 still changes it.
-		int phase = stat(Net.Stat.PHASE);
-		if (phase == 3 && lastPhase != 3 && stat(Net.Stat.READY) == 2 && client.options.getCameraType().isFirstPerson()) {
+		int phase = stat(Net.Field.PHASE);
+		if (phase == 3 && lastPhase != 3 && stat(Net.Field.READY) == 2 && client.options.getCameraType().isFirstPerson()) {
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		}
 		lastPhase = phase;

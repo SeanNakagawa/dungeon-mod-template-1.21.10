@@ -36,6 +36,8 @@ public final class Rooms {
 					all(Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS), Blocks.CRYING_OBSIDIAN, Blocks.AMETHYST_BLOCK);
 			case TREASURE -> new Look(all(Blocks.CUT_SANDSTONE, Blocks.SMOOTH_SANDSTONE), all(Blocks.SANDSTONE, Blocks.CUT_SANDSTONE),
 					Blocks.CHISELED_SANDSTONE, Blocks.GOLD_BLOCK);
+			case SHRINE -> new Look(all(Blocks.SMOOTH_QUARTZ, Blocks.QUARTZ_BRICKS), all(Blocks.QUARTZ_BRICKS, Blocks.QUARTZ_BLOCK),
+					Blocks.QUARTZ_PILLAR, Blocks.SEA_LANTERN);
 			case CRYPT -> new Look(all(Blocks.POLISHED_DEEPSLATE, Blocks.DEEPSLATE_TILES), all(Blocks.DEEPSLATE_BRICKS, Blocks.COBBLED_DEEPSLATE),
 					Blocks.POLISHED_BASALT, Blocks.AMETHYST_BLOCK);
 			case BONES -> new Look(all(Blocks.SMOOTH_BASALT, Blocks.BLACKSTONE), all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS),
@@ -163,7 +165,7 @@ public final class Rooms {
 		int[] spots = {5, 17};
 		for (int i : spots) {
 			for (int k : spots) {
-				if (room.kind == Layout.Kind.START || room.kind == Layout.Kind.BOSS || random.nextInt(10) < 6) {
+				if (room.kind == Layout.Kind.START || room.kind == Layout.Kind.BOSS || room.kind == Layout.Kind.SHRINE || random.nextInt(10) < 6) {
 					for (int h = 1; h <= HEIGHT; h++) {
 						put(level, x0 + i, y + h, z0 + k, look.pillar);
 						put(level, x0 + i + 1, y + h, z0 + k, look.pillar);
@@ -177,6 +179,9 @@ public final class Rooms {
 				}
 			}
 		}
+		if (room.kind == Layout.Kind.BOSS) {
+			portal(level, room, x0, y, z0);
+		}
 		switch (room.kind) {
 			case START -> {
 				put(level, x0 + 11, y + 1, z0 + 11, Blocks.CAMPFIRE);
@@ -187,6 +192,13 @@ public final class Rooms {
 				for (int[] at : new int[][] {{11, 11, 2}, {12, 11, 1}, {11, 12, 1}, {12, 12, 3}, {10, 12, 1}, {13, 11, 1}}) {
 					for (int h = 1; h <= at[2]; h++) {
 						put(level, x0 + at[0], y + h, z0 + at[1], Blocks.GOLD_BLOCK);
+					}
+				}
+			}
+			case SHRINE -> {
+				for (int i = 10; i <= 13; i++) {
+					for (int k = 10; k <= 13; k++) {
+						put(level, x0 + i, y, z0 + k, Blocks.SEA_LANTERN);
 					}
 				}
 			}
@@ -203,6 +215,62 @@ public final class Rooms {
 			default -> {
 			}
 		}
+	}
+
+	/** Where the way to the arena is: the middle of the boss's room. */
+	public static final double PORTAL_RADIUS = 3;
+
+	/** One cell's share of the round platform the portal sits on. */
+	private static void portal(ServerLevel level, Layout.Room room, int x0, int y, int z0) {
+		Vec3 middle = center(room);
+		for (int i = 0; i < CELL; i++) {
+			for (int k = 0; k < CELL; k++) {
+				double far = Math.hypot(x0 + i + 0.5 - middle.x, z0 + k + 0.5 - middle.z);
+				if (far < PORTAL_RADIUS + 1.6) {
+					put(level, x0 + i, y, z0 + k, far < PORTAL_RADIUS ? Blocks.SCULK : Blocks.CRYING_OBSIDIAN);
+				}
+			}
+		}
+	}
+
+	// ---- The arena ----
+
+	/** Far from the rooms, with no doors. A placeholder until there's a build for it. */
+	public static final Vec3 ARENA = new Vec3(2000.5, Places.FLOOR, 0.5);
+	public static final int ARENA_RADIUS = 25;
+	public static final Vec3 ARENA_SPAWN = ARENA.add(0, 0, -17);
+	/** Slices buildArena is done in, so it doesn't freeze the game. */
+	public static final int ARENA_SLICES = ARENA_RADIUS * 2 + 5;
+
+	public static void buildArena(ServerLevel level, int slice) {
+		int cx = (int) Math.floor(ARENA.x), cz = (int) Math.floor(ARENA.z), y = Places.FLOOR - 1, half = ARENA_RADIUS + 2, tall = 13;
+		int i = slice - half;
+		RandomSource random = RandomSource.create(slice * 17L);
+		Look look = look(Layout.Kind.BOSS);
+		for (int k = -half; k <= half; k++) {
+			double far = Math.hypot(i, k);
+			for (int h = -1; h <= tall + 1; h++) {
+				Block block = Blocks.AIR;
+				if (far <= half) {
+					boolean wall = far > ARENA_RADIUS;
+					if (h == -1 || h == tall + 1) {
+						block = Blocks.DEEPSLATE;
+					} else if (h == 0) {
+						block = wall ? look.wall[0] : Math.abs(far - 9) < 0.6 || Math.abs(far - 18) < 0.6 ? Blocks.CRYING_OBSIDIAN
+								: (Math.abs(i) < 1 || Math.abs(k) < 1) && far > 9 ? Blocks.POLISHED_DEEPSLATE : Places.pick(random, look.floor);
+					} else if (wall) {
+						block = h % 5 == 3 && Math.floorMod(i + k, 6) == 0 ? Blocks.AMETHYST_BLOCK : Places.pick(random, look.wall);
+					} else if (h == 5 && Math.floorMod(i, 5) == 0 && Math.floorMod(k, 5) == 0) {
+						block = Blocks.LIGHT;
+					}
+				}
+				put(level, cx + i, y + h, cz + k, block);
+			}
+		}
+	}
+
+	public static AABB arenaBounds() {
+		return new AABB(ARENA, ARENA).inflate(ARENA_RADIUS + 6, 30, ARENA_RADIUS + 6);
 	}
 
 	/** Frames and shuts a doorway, on this cell's half of it. */

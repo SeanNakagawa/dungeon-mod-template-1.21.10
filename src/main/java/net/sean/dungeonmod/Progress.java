@@ -1,0 +1,73 @@
+package net.sean.dungeonmod;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
+
+/** What a player keeps forever, saved as text on the player: which class they are, and each class's XP, skills and picks. */
+public final class Progress {
+	private static final Gson GSON = new Gson();
+
+	/** One class's progress. Every class levels by itself. */
+	public static final class Track {
+		public int xp;
+		public Map<String, Integer> nodes = new LinkedHashMap<>();
+		/** Slot name to ability id, only for slots that were changed. */
+		public Map<String, String> picks = new HashMap<>();
+		public boolean kit;
+
+		public int rank(SkillTree.Node node) {
+			return nodes.getOrDefault(node.id(), 0);
+		}
+
+		public String picked(HeroClass hero, Slot slot) {
+			String pick = picks.get(slot.name());
+			// Falls back if the skill was reset or the ability no longer exists.
+			return pick != null && Abilities.get(pick) != null && SkillTree.options(hero, this, slot).contains(pick) ? pick : hero.starting(slot);
+		}
+	}
+
+	public String hero = HeroClass.BERSERKER.id();
+	public Map<String, Track> tracks = new HashMap<>();
+	/** Permanent stat upgrades by stat id, for shops and quests later. */
+	public Map<String, Float> upgrades = new HashMap<>();
+
+	public HeroClass heroClass() {
+		return HeroClass.byId(hero);
+	}
+
+	public Track track() {
+		return track(heroClass());
+	}
+
+	public Track track(HeroClass which) {
+		return tracks.computeIfAbsent(which.id(), id -> new Track());
+	}
+
+	public StatBlock upgradeStats() {
+		Map<Stat, Float> stats = new java.util.EnumMap<>(Stat.class);
+		upgrades.forEach((id, amount) -> {
+			if (Stat.byId(id) != null) {
+				stats.put(Stat.byId(id), amount);
+			}
+		});
+		return StatBlock.of(stats);
+	}
+
+	public String save() {
+		return GSON.toJson(this);
+	}
+
+	public static Progress load(String text) {
+		try {
+			Progress loaded = GSON.fromJson(text, Progress.class);
+			return loaded == null ? new Progress() : loaded;
+		} catch (JsonSyntaxException broken) {
+			DungeonMod.LOGGER.error("Couldn't read saved progress, starting fresh: {}", text, broken);
+			return new Progress();
+		}
+	}
+}

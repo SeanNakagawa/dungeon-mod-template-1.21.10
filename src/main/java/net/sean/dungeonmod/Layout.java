@@ -13,7 +13,7 @@ import java.util.Random;
 public final class Layout {
 	/** What a room is about. Its mobs are in Dungeon and its blocks in Rooms. firstFloor is where it starts to appear. */
 	public enum Kind {
-		START(1), BOSS(1), TREASURE(1), CRYPT(1), BONES(1), NEST(1), BARRACKS(2), EMBER(3);
+		START(1), BOSS(1), TREASURE(1), SHRINE(1), CRYPT(1), BONES(1), NEST(1), BARRACKS(2), EMBER(3);
 
 		public final int firstFloor;
 
@@ -225,6 +225,13 @@ public final class Layout {
 					room -> doors.stream().filter(door -> door.touches(room.id)).count())).get();
 			treasure.kind = Kind.TREASURE;
 			rest.remove(treasure);
+			// And a shrine, if there's another spare small room.
+			List<Room> spare = small.stream().filter(room -> room != treasure).toList();
+			if (!spare.isEmpty() && rest.size() > 3) {
+				Room shrine = spare.get(random.nextInt(spare.size()));
+				shrine.kind = Kind.SHRINE;
+				rest.remove(shrine);
+			}
 		}
 		List<Kind> bag = new ArrayList<>();
 		for (Room room : rest) { // every kind comes up before any repeats
