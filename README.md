@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: one class, and five floors of randomly generated dungeon.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, and five floors of randomly generated dungeon.
 
 ## Play it
 
@@ -26,17 +26,33 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds |
 | Q: ultimate | Worldbreaker. Charges as you deal damage |
 | Left Control: extra | Nothing yet |
-| Y: ready up | Takes you to town if you're somewhere else |
+| Y: ready up | Takes you to town if you're somewhere else. In a dungeon, opens an upgrade you haven't picked yet |
+| K: skill tree | Spend points, swap abilities, change class |
 
-Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`.
+Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon unlock` (all floors), `/dungeon reward` (pick 1 of 3), `/dungeon cutscene boss_intro`.
+
+Don't run it together with the tricking mod yet. They use some of the same keys.
+
+## Classes, stats and skills
+
+- Berserker is the real one. Mage and Marksman are placeholder kits, there to prove magic and bows work. Each class has its own level, points and tree.
+- Any class can use any weapon. The wrong one does 60% damage. Off-class Arcana, Mending, Deadeye and Longshot count for half.
+- The inventory shows five stats where the crafting grid was. "All stats" opens the rest. Click a stat's square to choose your five.
+- Stats come from your class, skills, weapon, armor, upgrades found in the dungeon, and temporary buffs. They're all listed in `Stat.java`, and every damage number is worked out in `Formulas.java`.
 
 ## The dungeon
 
-Every run is a new layout. You start in a safe room. Walking into a room wakes up its mobs, and clearing it opens its other doors. Clear enough rooms (about 60%) and the boss door opens. Beating the boss unlocks the next floor, which is bigger and tougher.
+Every run is a new layout. You start in a safe room. Clearing a room opens its other doors, and every room behind them already has its mobs. Clear enough rooms (about 60%) and the boss door opens. When everyone stands in the portal, the party goes to the arena. Beating the boss unlocks the next floor, which is bigger and tougher.
+
+Mobs and bosses drop coins, gems, gold bars and crowns. Walk near them and they're added to your coins. Upgrades that last until the run ends:
+
+- Now and then a mob drops a health, armor or mana shard. Whoever grabs it, everyone gets it.
+- Every second cleared room gives everyone a pick of 1 from 3.
+- Shrine rooms do the same with your own class's upgrades.
 
 | Floor | Grid | Rooms, about | New rooms |
 | --- | --- | --- | --- |
-| 1 | 3x4 | 8 | Crypt, Bones, Nest, Treasure |
+| 1 | 3x4 | 8 | Crypt, Bones, Nest, Treasure, Shrine |
 | 2 | 4x4 | 11 | Barracks |
 | 3 | 4x5 | 13 | Ember |
 | 4 | 5x5 | 17 | |
@@ -50,12 +66,34 @@ The rooms are stand-ins until there are real builds. To fit, a build needs these
 - 9 blocks of air from floor to ceiling.
 - Doorways are 4 wide and 5 tall, in the middle of a cell's side. Any side can get one, so keep the middle of every side clear.
 
+## Adding things
+
+**A boss or a mob with attacks.** Give any mob a brain and hand it attacks. Later phases start at a share of its health, and it can't be hurt while it changes.
+
+```java
+Brain.give(mob)
+	.phase(1.0, Attacks.slam(24, 5, 40), Attacks.charge(22, 3, 14, 35))
+	.phase(0.5, Attacks.shockwave(22, 3, 3.5, 35), Attacks.volley(18, 12, 360, 3, 20, 0xB06CFF));
+```
+
+Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon`. The first number is mostly the warning time in ticks (20 is a second). Ground warnings come from the same shape as the hit, so what you see is what hurts. For a new attack, use `new Attack(...)` and copy one from `Attacks.java`.
+
+**A cutscene.** One line per shot in `Cutscene.java`: how long, where the camera starts and looks, where it ends and looks. Play it with `Cutscenes.play`.
+
+**A spell or ability.** Add it in `Abilities.java`. `Spell.java` and `Bolt.java` have the building blocks: beams, zones, chains, fans, rings and projectiles. `Status.java` has burn, bleed, chill, freeze, stun, weak and exposed.
+
+**A skill.** One line in `SkillTree.java`. The screen draws itself from it.
+
+**An upgrade.** One line in `Boon.java`.
+
 ## Where things are
 
-- `Hero.java`: mana, cooldowns and the berserker's moves, with the numbers to tune at the top.
-- `Dungeon.java`: ready up, waking and clearing rooms, which mobs live where, the boss, loot, and going down.
+- `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
+- `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
+- `Gear.java`, `ModItems.java`: the items and what they give.
+- `Progress.java`: what's saved. `Riches.java`: what coins look like.
+- `Dungeon.java`: ready up, clearing rooms, which mobs live where, the portal, the boss, and loot.
 - `Layout.java`: plans a dungeon: sizes per floor, room shapes, doors, and what each room is.
-- `Rooms.java`: turns the plan into blocks. `Places.java` builds the town.
-- `client/StatsPanel.java`: the stats beside your inventory.
-- `client/CombatAnimation.java`: how the player moves. `client/Hud.java`: the bars.
-- `src/gametest`: plays a whole run by itself on every push.
+- `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
+- `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
+- `src/gametest`: plays all five floors by itself on every push.
