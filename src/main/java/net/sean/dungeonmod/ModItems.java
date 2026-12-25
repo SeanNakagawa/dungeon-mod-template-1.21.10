@@ -39,6 +39,7 @@ public final class ModItems {
 			TagKey.create(Registries.ITEM, DungeonMod.id("repairs_berserker_armor")),
 			ResourceKey.create(EquipmentAssets.ROOT_ID, DungeonMod.id("berserker")));
 
+	// Coins are a number on the player now. These stay for old worlds, and turn into that number in Survival.
 	public static final Item COIN = item("coin", Item::new, new Item.Properties());
 	public static final Item COIN_STACK = item("coin_stack", Item::new, new Item.Properties());
 	public static final Item CHISEL = item("chisel", ChiselItem::new, new Item.Properties());
@@ -98,10 +99,10 @@ public final class ModItems {
 		return isClassWeapon(player.getMainHandItem());
 	}
 
-	/** A boss drop: a random axe. Every player gets their own roll. */
-	public static ItemStack rollLoot(RandomSource random) {
+	/** A boss drop: a random axe. Every player gets their own roll, and deeper floors hit harder. */
+	public static ItemStack rollLoot(RandomSource random, int floor) {
 		Rarity rarity = Rarity.roll(random);
-		double damage = Math.round(AXE_DAMAGE * rarity.power * (0.95 + random.nextDouble() * 0.2) * 10) / 10.0;
+		double damage = Math.round(AXE_DAMAGE * rarity.power * (1 + (floor - 1) * 0.2) * (0.95 + random.nextDouble() * 0.2) * 10) / 10.0;
 		ItemStack stack = new ItemStack(BERSERKER_AXE);
 		stack.set(DataComponents.CUSTOM_NAME, Component.literal(NAMES[random.nextInt(NAMES.length)] + " Axe")
 				.withStyle(style -> style.withColor(rarity.color).withItalic(false)));
@@ -129,7 +130,7 @@ public final class ModItems {
 				.icon(() -> new ItemStack(BERSERKER_AXE))
 				.displayItems((context, output) -> {
 					for (Item item : List.of(BERSERKER_AXE, BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS,
-							BERSERKER_BOOTS, COIN, COIN_STACK, CHISEL)) {
+							BERSERKER_BOOTS, CHISEL)) {
 						output.accept(item);
 					}
 				})

@@ -11,7 +11,7 @@
 		"main": ["net.sean.dungeonmod.DungeonMod"],
 		"client": ["net.sean.dungeonmod.client.DungeonModClient"]
 	},
-	"mixins": [{ "config": "dungeon-mod.client.mixins.json", "environment": "client" }],
+	"mixins": ["dungeon-mod.mixins.json", { "config": "dungeon-mod.client.mixins.json", "environment": "client" }],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.3",

@@ -5,10 +5,12 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,6 +45,12 @@ public class DungeonMod implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player) || !Dungeon.knockedOut(player));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> Dungeon.mobDied(entity));
+
+		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
+			if (Dungeon.isOurs(context.getOptional(LootContextParams.THIS_ENTITY))) {
+				drops.clear();
+			}
+		});
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> dispatcher.register(Commands.literal("dungeon")
 				.then(Commands.literal("town").executes(context -> {

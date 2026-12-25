@@ -29,12 +29,16 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("02-town-back");
 
 			press(context, Slot.READY);
+			context.waitTicks(5);
+			context.takeScreenshot("03-gate");
+			context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY)); // again to go
 			context.waitTicks(10);
-			context.takeScreenshot("03-ready");
 			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 200);
-			world.getServer().waitFor(server -> Dungeon.room() == 1, 200);
 			context.waitTicks(40);
-			context.takeScreenshot("04-room-1");
+			context.takeScreenshot("04-start-room");
+			visit(context, world, false);
+			context.waitTicks(15);
+			context.takeScreenshot("04-first-fight");
 
 			shoot(context, Slot.PRIMARY, "05-slash-right", 2, 2);
 			context.waitTicks(3);
@@ -53,14 +57,33 @@ public class PlaythroughTest implements FabricClientGameTest {
 			shoot(context, Slot.ULTIMATE, "11-ultimate", 5, 4, 4, 6, 6);
 			context.waitTicks(15);
 
-			for (int room = 2; room <= 3; room++) {
-				int next = room;
+			clear(world);
+			context.waitTicks(5);
+			java.util.Set<net.sean.dungeonmod.Layout.Kind> shot = new java.util.HashSet<>();
+			int fights = 1;
+			while (visit(context, world, false)) {
+				context.waitTicks(12);
+				var kind = world.getServer().computeOnServer(server -> Dungeon.layout().rooms.get(
+						net.sean.dungeonmod.Rooms.roomAt(Dungeon.layout(), player(server).position())).kind);
+				if (shot.add(kind)) {
+					context.takeScreenshot("12-room-" + kind.name().toLowerCase(java.util.Locale.ROOT));
+				}
+				if (kind.hasMobs() && Dungeon.mobs().isEmpty()) {
+					throw new AssertionError("nothing woke up in " + kind);
+				}
 				clear(world);
-				world.getServer().waitFor(server -> Dungeon.room() == next, 300);
-				context.waitTicks(room == 3 ? 45 : 20);
-				context.takeScreenshot("12-room-" + room);
+				context.waitTicks(5);
+				fights++;
+				if (fights > 40) {
+					throw new AssertionError("rooms never finish");
+				}
 			}
-			context.waitTicks(20);
+			if (!visit(context, world, true)) {
+				throw new AssertionError("the boss door never opened");
+			}
+			context.waitTicks(48);
+			context.takeScreenshot("12-room-boss");
+			context.waitTicks(4);
 			context.takeScreenshot("13-boss-slam");
 			clear(world);
 			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 300);
@@ -68,7 +91,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("14-loot");
 			world.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-				int coins = player.getInventory().countItem(ModItems.COIN), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
+				int coins = Hero.coins(player), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
 				System.out.println("LOOT coins=" + coins + " axes=" + axes);
 				if (player.getFoodData().getFoodLevel() != 17) {
 					throw new AssertionError("hunger is still moving");
@@ -79,10 +102,21 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("15-back-in-town");
 			world.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
-				int coins = player.getInventory().countItem(ModItems.COIN), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
+				int coins = Hero.coins(player), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
 				System.out.println("HOME coins=" + coins + " axes=" + axes);
-				if (coins < 26 || axes != 3) {
-					throw new AssertionError("the boss loot didn't come home");
+				if (coins < 26 || axes != 3 || player.getInventory().countItem(ModItems.COIN) != 0) {
+					throw new AssertionError("the loot didn't come home");
+				}
+				if (Hero.unlocked(player) != 2) {
+					throw new AssertionError("floor 2 didn't unlock");
+				}
+				// Nothing wears out, ours or the game's.
+				for (var item : java.util.List.of(ModItems.BERSERKER_CHESTPLATE, net.minecraft.world.item.Items.WOODEN_SWORD)) {
+					var stack = new net.minecraft.world.item.ItemStack(item);
+					stack.hurtAndBreak(500, player, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+					if (stack.isEmpty() || stack.getDamageValue() != 0) {
+						throw new AssertionError(item + " can still break");
+					}
 				}
 			});
 
@@ -92,6 +126,50 @@ public class PlaythroughTest implements FabricClientGameTest {
 			if (!context.computeOnClient(client -> ModItems.isFighting(client.player))) {
 				throw new AssertionError("the ultimate key dropped the axe");
 			}
+			context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+			context.waitTicks(5);
+			context.takeScreenshot("15-stats");
+			context.setScreen(() -> null);
+			press(context, Slot.READY);
+			context.waitTicks(5);
+			context.takeScreenshot("15-gate-floor-2");
+			context.setScreen(() -> null);
+
+			// The biggest floor, from above.
+			world.getServer().runOnServer(server -> {
+				var layout = new net.sean.dungeonmod.Layout(5, 5);
+				for (int x = 0; x < net.sean.dungeonmod.Layout.MAX_WIDTH; x++) {
+					for (int z = 0; z < net.sean.dungeonmod.Layout.MAX_DEPTH; z++) {
+						net.sean.dungeonmod.Rooms.buildCell(player(server).level(), layout, x, z);
+					}
+				}
+				var level = player(server).level();
+				for (int x = 0; x < 120; x++) { // lift the roof off for the picture
+					for (int z = 0; z < 144; z++) {
+						for (int y = 74; y <= 74; y++) {
+							level.setBlock(new net.minecraft.core.BlockPos(1000 + x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+						}
+					}
+				}
+				player(server).setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+				player(server).teleportTo(1060, 175, 72);
+			});
+			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+			context.getInput().lookAt(0, 90);
+			context.waitTicks(100);
+			context.takeScreenshot("17-floor-5-from-above");
+			world.getServer().runOnServer(server -> player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE));
+			context.waitTicks(5);
+			context.getInput().pressKey(options -> options.keyInventory);
+			context.waitTicks(5);
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen screen) {
+					screen.setSelectedTab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValue(net.sean.dungeonmod.DungeonMod.id("dungeon")));
+				}
+			});
+			context.waitTicks(5);
+			context.takeScreenshot("18-creative-tab");
+			context.setScreen(() -> null);
 			context.setScreen(() -> new net.minecraft.client.gui.screens.options.controls.KeyBindsScreen(null, net.minecraft.client.Minecraft.getInstance().options));
 			context.waitTicks(5);
 			for (int i = 0; i < 60; i++) {
@@ -101,6 +179,33 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("16-controls");
 			context.setScreen(() -> null);
 		}
+	}
+
+	private static ServerPlayer player(net.minecraft.server.MinecraftServer server) {
+		return server.getPlayerList().getPlayers().getFirst();
+	}
+
+	/** Steps into a room that's found but not entered, if its door is open. Returns false when there's none left. */
+	private static boolean visit(ClientGameTestContext context, TestSingleplayerContext world, boolean boss) {
+		boolean went = world.getServer().computeOnServer(server -> {
+			var layout = Dungeon.layout();
+			for (var door : layout.doors) {
+				if (door.boss() != boss || !Dungeon.isOpen(door)) {
+					continue;
+				}
+				for (int id : new int[] {door.from(), door.to()}) {
+					if (Dungeon.state(id) == Dungeon.SEEN) {
+						var spot = net.sean.dungeonmod.Rooms.center(id == door.from() ? door.cell() : door.next()).add(0, 0, -4);
+						player(server).setHealth(20);
+						player(server).teleportTo(spot.x, spot.y, spot.z);
+						return true;
+					}
+				}
+			}
+			return false;
+		});
+		context.waitTicks(3);
+		return went;
 	}
 
 	private static void press(ClientGameTestContext context, Slot slot) {

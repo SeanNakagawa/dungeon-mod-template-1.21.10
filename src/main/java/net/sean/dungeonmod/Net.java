@@ -48,9 +48,37 @@ public final class Net {
 		}
 	}
 
+	/** Someone in town picked a floor. */
+	public record Choose(int floor) implements CustomPacketPayload {
+		public static final Type<Choose> TYPE = new Type<>(DungeonMod.id("choose"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Choose> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Choose::floor, Choose::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * What you've found of the dungeon so far: width and depth, then a room number, state and kind for each cell,
+	 * then x, z, direction and whether it's the boss's for each door. Rooms you haven't found are sent as 0.
+	 */
+	public record Chart(List<Integer> values) implements CustomPacketPayload {
+		public static final Type<Chart> TYPE = new Type<>(DungeonMod.id("chart"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Chart> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list()), Chart::values, Chart::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Cooldowns are in ticks, each followed by its full length. */
 	public enum Stat {
-		MANA, ULTIMATE, RAGE, COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, PHASE, READY, PLAYERS, READY_COUNT, SECONDS, ROOM
+		MANA, ULTIMATE, RAGE, COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, PHASE, READY, PLAYERS, READY_COUNT, SECONDS,
+		COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS
 	}
 
 	private Net() {
@@ -60,11 +88,24 @@ public final class Net {
 		PayloadTypeRegistry.serverboundPlay().register(Press.TYPE, Press.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Play.TYPE, Play.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Status.TYPE, Status.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(Choose.TYPE, Choose.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Choose.TYPE, (payload, context) -> Dungeon.chooseFloor(context.player(), payload.floor));
 		ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (payload, context) -> {
 			if (payload.slot >= 0 && payload.slot < Slot.values().length) {
 				Hero.of(context.player()).press(context.player(), Slot.values()[payload.slot]);
 			}
 		});
+	}
+
+	/** Sends the map when something on it changed. */
+	public static void sendMap(ServerPlayer player) {
+		List<Integer> chart = Dungeon.chart(player);
+		Hero hero = Hero.of(player);
+		if (!chart.equals(hero.chart) && ServerPlayNetworking.canSend(player, Chart.TYPE)) {
+			hero.chart = chart;
+			ServerPlayNetworking.send(player, new Chart(chart));
+		}
 	}
 
 	public static void play(ServerPlayer player, Move move) {

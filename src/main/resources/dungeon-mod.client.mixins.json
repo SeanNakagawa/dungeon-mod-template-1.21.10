@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "net.sean.dungeonmod.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["MinecraftMixin"],
+	"client": ["ContainerScreenAccessor", "MinecraftMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

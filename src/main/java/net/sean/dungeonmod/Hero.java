@@ -46,6 +46,11 @@ public class Hero {
 
 	private static final AttachmentType<Boolean> STARTED = AttachmentRegistry.create(DungeonMod.id("started"),
 			builder -> builder.persistent(Codec.BOOL).copyOnDeath());
+	// Saved with the player, and kept when they die.
+	private static final AttachmentType<Integer> COINS = AttachmentRegistry.create(DungeonMod.id("coins"),
+			builder -> builder.persistent(Codec.INT).copyOnDeath());
+	private static final AttachmentType<Integer> FLOOR = AttachmentRegistry.create(DungeonMod.id("floor"),
+			builder -> builder.persistent(Codec.INT).copyOnDeath());
 	private static final Map<UUID, Hero> HEROES = new HashMap<>();
 
 	private record Later(int tick, Runnable action) {
@@ -60,6 +65,7 @@ public class Hero {
 	private final Set<Mob> charged = new HashSet<>();
 	private final List<Later> later = new ArrayList<>();
 	private List<Integer> sent = List.of();
+	List<Integer> chart = List.of(); // the map this player was last sent
 
 	public static void register() {
 		// Loads the class, which registers STARTED.
@@ -94,6 +100,37 @@ public class Hero {
 		}
 	}
 
+	public static int coins(ServerPlayer player) {
+		return player.getAttachedOrElse(COINS, 0);
+	}
+
+	public static void addCoins(ServerPlayer player, int amount) {
+		player.setAttached(COINS, Math.max(0, coins(player) + amount));
+	}
+
+	/** The highest floor this player can enter. */
+	public static int unlocked(ServerPlayer player) {
+		return player.getAttachedOrElse(FLOOR, 1);
+	}
+
+	/** Returns true if that's new for them. */
+	public static boolean unlock(ServerPlayer player, int floor) {
+		if (floor <= unlocked(player)) {
+			return false;
+		}
+		player.setAttached(FLOOR, floor);
+		return true;
+	}
+
+	/** Coins used to be items. Any that are still around go into the balance. */
+	private static void bankCoins(ServerPlayer player) {
+		int found = player.getInventory().countItem(ModItems.COIN);
+		if (found > 0 && !player.isCreative()) {
+			player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.COIN), -1, player.inventoryMenu.getCraftSlots());
+			addCoins(player, found);
+		}
+	}
+
 	/** Fresh for a new run. */
 	public void refill(ServerPlayer player) {
 		mana = MAX_MANA;
@@ -119,6 +156,9 @@ public class Hero {
 		player.getFoodData().setSaturation(0);
 		if (now - lastHurt > 100 && now % 40 == 0) {
 			player.heal(1);
+		}
+		if (now % 20 == 0) {
+			bankCoins(player);
 		}
 		mana = Math.min(MAX_MANA, mana + MANA_PER_TICK);
 		ultimate = Math.min(100, ultimate + ULTIMATE_PER_TICK);
@@ -156,7 +196,9 @@ public class Hero {
 		values[Net.Stat.FULL_2.ordinal()] = CYCLONE_COOLDOWN;
 		values[Net.Stat.COOL_3.ordinal()] = Math.max(0, rageReady - now);
 		values[Net.Stat.FULL_3.ordinal()] = RAGE_COOLDOWN;
+		values[Net.Stat.COINS.ordinal()] = coins(player);
 		Dungeon.fillStatus(player, values);
+		Net.sendMap(player);
 		List<Integer> list = List.of(values);
 		if (!list.equals(sent) && ServerPlayNetworking.canSend(player, Net.Status.TYPE)) {
 			sent = list;

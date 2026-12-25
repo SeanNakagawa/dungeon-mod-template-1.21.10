@@ -9,15 +9,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
-/** Builds the starter town and arena out of blocks. Raise a VERSION to have it rebuilt in old worlds. */
+/** Builds the starter town out of blocks. Raise TOWN_VERSION to have it rebuilt in old worlds. */
 public final class Places {
 	public static final int FLOOR = 65; // where feet go
 	public static final Vec3 TOWN_SPAWN = new Vec3(0.5, FLOOR, 13.5);
-	public static final Vec3 ARENA = new Vec3(400.5, FLOOR, 0.5);
-	public static final int ARENA_HALF = 17;
-	public static final Vec3 ARENA_SPAWN = ARENA.add(0, 0, -12);
 
-	private static final int TOWN_VERSION = 1, ARENA_VERSION = 2;
+	private static final int TOWN_VERSION = 1;
 	private static final int TOWN_RADIUS = 27;
 
 	private Places() {
@@ -153,60 +150,7 @@ public final class Places {
 		}
 	}
 
-	public static void buildArena(ServerLevel level) {
-		int cx = (int) Math.floor(ARENA.x), cz = (int) Math.floor(ARENA.z);
-		if (standing(level, cx, cz, ARENA_VERSION)) {
-			return;
-		}
-		RandomSource random = RandomSource.create(11);
-		int y = FLOOR - 1, half = ARENA_HALF;
-		for (int x = -half - 1; x <= half + 1; x++) {
-			for (int z = -half - 1; z <= half + 1; z++) {
-				boolean wall = Math.abs(x) > half || Math.abs(z) > half;
-				boolean lamp = Math.floorMod(x, 6) == 0 && Math.floorMod(z, 6) == 0;
-				put(level, cx + x, y - 1, cz + z, Blocks.DEEPSLATE);
-				put(level, cx + x, y, cz + z, lamp ? Blocks.SEA_LANTERN
-						: pick(random, Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILES, Blocks.POLISHED_DEEPSLATE, Blocks.CRACKED_DEEPSLATE_TILES));
-				for (int h = 1; h <= 11; h++) {
-					put(level, cx + x, y + h, cz + z, wall ? pick(random, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS) : Blocks.AIR);
-				}
-				put(level, cx + x, y + 12, cz + z, lamp ? Blocks.SEA_LANTERN : Blocks.DEEPSLATE_BRICKS);
-			}
-		}
-		for (int sx : new int[] {-11, 11}) {
-			for (int sz : new int[] {-11, 11}) {
-				for (int x = -1; x <= 1; x++) {
-					for (int z = -1; z <= 1; z++) {
-						for (int h = 1; h <= 11; h++) {
-							boolean base = h == 1 || h == 11;
-							if (base || x == 0 || z == 0) {
-								put(level, cx + sx + x, y + h, cz + sz + z, base ? Blocks.POLISHED_DEEPSLATE : h % 4 == 2 ? Blocks.AMETHYST_BLOCK : Blocks.POLISHED_BASALT);
-							}
-						}
-					}
-				}
-			}
-		}
-		for (int x = -15; x <= 15; x += 5) { // unseen lights, so you can read the fight
-			for (int z = -15; z <= 15; z += 5) {
-				BlockPos at = new BlockPos(cx + x, y + 4, cz + z);
-				if (level.getBlockState(at).isAir()) {
-					level.setBlock(at, Blocks.LIGHT.defaultBlockState(), 2);
-				}
-			}
-		}
-		for (int i = 0; i < 14; i++) { // amethyst along the walls
-			int along = random.nextInt(half * 2 - 3) - half + 2;
-			int edge = random.nextBoolean() ? half : -half;
-			boolean flip = random.nextBoolean();
-			for (int h = 1; h <= 1 + random.nextInt(3); h++) {
-				put(level, cx + (flip ? edge : along), y + h, cz + (flip ? along : edge), Blocks.AMETHYST_BLOCK);
-			}
-		}
-		put(level, cx, 10 + ARENA_VERSION, cz, Blocks.BEDROCK);
-	}
-
-	private static Block pick(RandomSource random, Block... blocks) {
+	static Block pick(RandomSource random, Block... blocks) {
 		return blocks[random.nextInt(blocks.length)];
 	}
 }

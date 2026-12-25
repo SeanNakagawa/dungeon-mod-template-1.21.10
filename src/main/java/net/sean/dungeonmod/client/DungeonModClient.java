@@ -58,6 +58,7 @@ public class DungeonModClient implements ClientModInitializer {
 
 	public static final Map<Slot, KeyMapping> KEYS = new EnumMap<>(Slot.class);
 	private static List<Integer> status = List.of();
+	static List<Integer> chart = List.of(); // the map, as Net.Chart describes
 	private static Slot wanted;
 	private static int wantedFor;
 	private static int lastPhase;
@@ -85,7 +86,14 @@ public class DungeonModClient implements ClientModInitializer {
 		key(Slot.READY, "ready", InputConstants.Type.KEYBOARD, InputConstants.KEY_Y, category, IN_DUNGEON);
 
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
-		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> status = payload.values());
+		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
+			int before = stat(Net.Stat.COINS);
+			boolean known = !status.isEmpty();
+			status = payload.values();
+			if (known && stat(Net.Stat.COINS) > before) {
+				Hud.earned(stat(Net.Stat.COINS) - before);
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Play.TYPE, (payload, context) -> {
 			Minecraft client = context.client();
 			if (client.level != null && client.level.getEntity(payload.entity()) instanceof AbstractClientPlayer player) {
@@ -94,6 +102,7 @@ public class DungeonModClient implements ClientModInitializer {
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			status = List.of();
+			chart = List.of();
 			lastPhase = 0;
 		});
 		// Q is the ultimate, so it can't also throw your weapon on the floor. This runs before the game reads it.
@@ -102,7 +111,9 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(DungeonModClient::tick);
+		ClientPlayNetworking.registerGlobalReceiver(Net.Chart.TYPE, (payload, context) -> chart = payload.values());
 		Hud.register();
+		StatsPanel.register();
 	}
 
 	private static void key(Slot slot, String name, InputConstants.Type type, int code, KeyMapping.Category category, KeyMappingContext context) {
@@ -131,6 +142,10 @@ public class DungeonModClient implements ClientModInitializer {
 
 		for (Slot slot : Slot.values()) {
 			while (KEYS.get(slot).consumeClick()) {
+				if (slot == Slot.READY && stat(Net.Stat.PHASE) == 1 && stat(Net.Stat.READY) == 0) {
+					client.gui.setScreen(new GateScreen());
+					continue;
+				}
 				wanted = slot;
 				wantedFor = slot == Slot.READY ? 1 : BUFFER;
 			}
