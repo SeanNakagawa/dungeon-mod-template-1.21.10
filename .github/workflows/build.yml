@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [dungeon-26.3]
+    branches: [dungeon-26.3, work]
 
 permissions:
   contents: write
@@ -47,8 +47,9 @@ jobs:
           sudo apt-get install -y imagemagick >/dev/null
           cd build/run/clientGameTest/screenshots
           for f in *.png; do echo "SHOT $f"; convert "$f" -resize 854x -quality 72 jpg:- | base64 -w 4000 | sed 's/^/IMG /'; done
-      # The newest working build is always at the same download link.
-      - env:
+      # The newest working build is always at the same download link. The work branch never touches it.
+      - if: github.ref_name == 'dungeon-26.3'
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --target dungeon-26.3 --title "Latest build" --notes "Put dungeon-mod.jar in your mods folder. See the README on the dungeon-26.3 branch."
