@@ -126,7 +126,11 @@ public class Hero {
 	private static void bankCoins(ServerPlayer player) {
 		int found = player.getInventory().countItem(ModItems.COIN);
 		if (found > 0 && !player.isCreative()) {
-			player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.COIN), -1, player.inventoryMenu.getCraftSlots());
+			for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+				if (player.getInventory().getItem(i).is(ModItems.COIN)) {
+					player.getInventory().setItem(i, ItemStack.EMPTY);
+				}
+			}
 			addCoins(player, found);
 		}
 	}
