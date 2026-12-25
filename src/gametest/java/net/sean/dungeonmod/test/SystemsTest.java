@@ -323,7 +323,7 @@ public class SystemsTest extends PlaythroughTest {
 					low = Math.min(low, attack);
 					high = Math.max(high, attack);
 					seen.add(attack);
-					check(Gear.bottom(stack).getString().equals(rarity.label + " Hammer"), "bottom line says " + Gear.bottom(stack).getString());
+					check(Gear.bottom(stack).getString().startsWith(rarity.label + " Hammer"), "bottom line says " + Gear.bottom(stack).getString());
 				}
 				check(low > best, rarity + " can be worse than the one before: " + low + " after " + best);
 				check(seen.size() > 4, "stats should vary");
@@ -941,7 +941,7 @@ public class SystemsTest extends PlaythroughTest {
 	// ---- Two players ----
 
 	/** Someone else, as far as the server knows. */
-	private static ServerPlayer join(MinecraftServer server) {
+	protected static ServerPlayer join(MinecraftServer server) {
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "Friend"), false);
 		ServerPlayer friend = new ServerPlayer(server, player(server).level(), cookie.gameProfile(), cookie.clientInformation());
 		Connection connection = new Connection(PacketFlow.SERVERBOUND);

@@ -76,7 +76,7 @@ public final class ModItems {
 
 	// ---- Magic, one for each school. How each one casts is in Casts. The five strange ones only come from bosses and secrets. ----
 
-	public static final Item EMBERWAKE = magic("emberwake_staff", WeaponType.STAFF, 48, School.FIRE, "ember", StatBlock.of(Stat.FIRE_ARCANA, 8));
+	public static final Item EMBERWAKE = magic("emberwake_staff", WeaponType.STAFF, 30, School.FIRE, "ember", StatBlock.of(Stat.FIRE_ARCANA, 8));
 	public static final Item TIDECALLER = magic("tidecaller", WeaponType.STAFF, 44, School.WATER, "tide", StatBlock.of(Stat.WATER_ARCANA, 8));
 	public static final Item THORNROOT = magic("thornroot_staff", WeaponType.STAFF, 46, School.NATURE, "thorns", StatBlock.of(Stat.NATURE_ARCANA, 6, Stat.MENDING, 8));
 	public static final Item SOUL_LANTERN = magic("soul_lantern", WeaponType.CATALYST, 15, School.DARK, "siphon", StatBlock.of(Stat.DARK_ARCANA, 8));
