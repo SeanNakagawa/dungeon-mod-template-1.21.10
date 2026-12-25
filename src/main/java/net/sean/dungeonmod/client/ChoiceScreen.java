@@ -14,7 +14,7 @@ import net.sean.dungeonmod.Net;
 
 /** Pick one of three upgrades for the rest of this dungeon. Click one, or press 1, 2 or 3. */
 public class ChoiceScreen extends Screen {
-	private static final int WIDE = 112, HIGH = 132, GAP = 12;
+	private static final int WIDE = 128, HIGH = 132, GAP = 12;
 	private final List<Boon> choices = ClientState.offer;
 	private final long opened = Util.getMillis();
 
@@ -70,11 +70,16 @@ public class ChoiceScreen extends Screen {
 			middle(graphics, boon.hero() == null ? boon.rarity().label : boon.rarity().label + ", " + boon.hero().label, x, y + 64, color);
 			int line = y + 80;
 			for (var stat : boon.stats().values().entrySet()) {
-				middle(graphics, stat.getKey().showChange(stat.getValue()) + " " + stat.getKey().label, x, line, stat.getValue() >= 0 ? 0xFF7BE07A : 0xFFF08070);
+				middle(graphics, fit(stat.getKey(), stat.getValue()), x, line, stat.getValue() >= 0 ? 0xFF7BE07A : 0xFFF08070);
 				line += 11;
 			}
 			middle(graphics, Integer.toString(i + 1), x, y + HIGH - 13, 0xFF8A7D99);
 		}
+	}
+
+	private String fit(net.sean.dungeonmod.Stat stat, float amount) {
+		String full = stat.showChange(amount) + " " + stat.label;
+		return font.width(full) <= WIDE - 10 ? full : stat.showChange(amount) + " " + stat.brief;
 	}
 
 	private void middle(GuiGraphicsExtractor graphics, String text, int x, int y, int color) {

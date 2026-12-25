@@ -27,8 +27,9 @@ import net.sean.dungeonmod.Slot;
 
 /** The skill tree. Drag to move around, scroll to zoom, click to learn, and click a learned ability to put it in its slot. */
 public class SkillScreen extends Screen {
-	private static final int STEP = 52, NODE = 13;
+	private static final int ACROSS = 52, DOWN = 42, NODE = 13;
 	private static double panX, panY, zoom = 1; // stays where you left it
+	private static HeroClass fitted;
 
 	private final Map<String, Long> learned = new HashMap<>(); // for the burst when you buy one
 	private double pressX, pressY;
@@ -39,8 +40,23 @@ public class SkillScreen extends Screen {
 		super(Component.literal("Skill tree"));
 	}
 
+	/** Zooms so the whole tree is in view. */
+	private void fit() {
+		List<SkillTree.Node> nodes = SkillTree.of(hero());
+		int left = nodes.stream().mapToInt(SkillTree.Node::x).min().orElse(0), right = nodes.stream().mapToInt(SkillTree.Node::x).max().orElse(0);
+		int top = nodes.stream().mapToInt(SkillTree.Node::y).min().orElse(0), bottom = nodes.stream().mapToInt(SkillTree.Node::y).max().orElse(0);
+		double wide = (right - left) * ACROSS + NODE * 4, high = (bottom - top) * DOWN + NODE * 4;
+		zoom = Math.max(0.5, Math.min(1.3, Math.min((width - 20) / wide, (height - 38) / high)));
+		panX = -(left + right) / 2.0 * ACROSS * zoom;
+		panY = 17 - (top + bottom) / 2.0 * DOWN * zoom; // 17 for the header
+		fitted = hero();
+	}
+
 	@Override
 	protected void init() {
+		if (fitted != hero()) {
+			fit();
+		}
 		reset = addRenderableWidget(Button.builder(Component.literal("Reset skills"), button -> act("reset", "")).bounds(width - 98, height - 28, 90, 20).build());
 		change = addRenderableWidget(Button.builder(Component.literal("Change class"), button -> minecraft.gui.setScreen(new ClassScreen(this)))
 				.bounds(width - 98, height - 52, 90, 20).build());
@@ -67,11 +83,18 @@ public class SkillScreen extends Screen {
 	}
 
 	private double x(SkillTree.Node node) {
-		return width / 2.0 + panX + node.x() * STEP * zoom;
+		return width / 2.0 + panX + node.x() * ACROSS * zoom;
 	}
 
 	private double y(SkillTree.Node node) {
-		return height / 2.0 + panY + node.y() * STEP * zoom;
+		return height / 2.0 + panY + node.y() * DOWN * zoom;
+	}
+
+	/** Where a node is on the open screen, for tests. */
+	public static double[] whereIs(String id) {
+		SkillScreen screen = (SkillScreen) net.minecraft.client.Minecraft.getInstance().gui.screen();
+		SkillTree.Node node = SkillTree.find(hero(), id);
+		return new double[] {screen.x(node), screen.y(node)};
 	}
 
 	private SkillTree.Node at(double mouseX, double mouseY) {
@@ -84,7 +107,7 @@ public class SkillScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 		int tint = hero().color;
-		graphics.fillGradient(0, 0, width, height, 0xF0140D1C, 0xF0000000 | mix(0x140D1C, tint, 0.16F));
+		graphics.fillGradient(0, 0, width, height, 0xFF140D1C, 0xFF000000 | mix(0x140D1C, tint, 0.16F));
 		// A quiet grid that drifts slower than the tree.
 		int gap = 26, ox = Math.floorMod((int) (panX * 0.5), gap), oy = Math.floorMod((int) (panY * 0.5), gap);
 		for (int x = ox - gap; x < width; x += gap) {
@@ -311,7 +334,7 @@ public class SkillScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double sideways, double amount) {
 		double before = zoom;
-		zoom = Math.max(0.6, Math.min(1.8, zoom * (amount > 0 ? 1.12 : 1 / 1.12)));
+		zoom = Math.max(0.5, Math.min(1.8, zoom * (amount > 0 ? 1.12 : 1 / 1.12)));
 		// Keeps whatever's under the mouse in place.
 		panX = (panX - (mouseX - width / 2.0)) * zoom / before + mouseX - width / 2.0;
 		panY = (panY - (mouseY - height / 2.0)) * zoom / before + mouseY - height / 2.0;

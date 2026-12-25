@@ -29,11 +29,12 @@ import net.sean.dungeonmod.mixin.SlotAccessor;
 public final class StatsPanel {
 	// Inside the inventory picture: the part that held the crafting grid.
 	private static final int GRID_X = 95, GRID_Y = 6, GRID_WIDE = 76, GRID_HIGH = 73;
-	private static final int INVENTORY = 176, WIDE = 142, HIGH = 166, ROW = 11, TOP = 42;
+	private static final int INVENTORY = 176, WIDEST = 142, HIGH = 166, ROW = 11, TOP = 42;
 	private static final int INK = 0xFF404040, PAPER = 0xFFC6C6C6;
 
 	private static boolean open;
 	private static int scroll;
+	private static int wide = WIDEST; // narrower when the window is small
 
 	private StatsPanel() {
 	}
@@ -56,7 +57,7 @@ public final class StatsPanel {
 			});
 			ScreenMouseEvents.allowMouseClick(screen).register((shown, event) -> !click(client, inventory, event.x(), event.y()));
 			ScreenMouseEvents.allowMouseScroll(screen).register((shown, mouseX, mouseY, sideways, amount) -> {
-				if (!open || mouseX < panelX(inventory) || mouseX > panelX(inventory) + WIDE) {
+				if (!open || mouseX < panelX(inventory) || mouseX > panelX(inventory) + wide) {
 					return true;
 				}
 				scroll = Math.max(0, Math.min(rows().size() * ROW - (HIGH - TOP - 8), scroll - (int) (amount * ROW * 2)));
@@ -122,26 +123,28 @@ public final class StatsPanel {
 	private static void full(Minecraft client, InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		Font font = client.font;
 		int x = panelX(screen), y = top(screen);
+		wide = Math.max(100, Math.min(WIDEST, graphics.guiWidth() - x - 2));
 		// The same grey, bevelled look as the inventory.
-		graphics.fill(x + 1, y, x + WIDE - 1, y + HIGH, 0xFF000000);
-		graphics.fill(x, y + 1, x + WIDE, y + HIGH - 1, 0xFF000000);
-		graphics.fill(x + 1, y + 1, x + WIDE - 1, y + HIGH - 1, 0xFFFFFFFF);
-		graphics.fill(x + 3, y + 3, x + WIDE - 1, y + HIGH - 1, 0xFF555555);
-		graphics.fill(x + 3, y + 3, x + WIDE - 3, y + HIGH - 3, PAPER);
-		String title = ClientState.progress.heroClass().label + ", level " + ClientState.get(Field.LEVEL);
+		graphics.fill(x + 1, y, x + wide - 1, y + HIGH, 0xFF000000);
+		graphics.fill(x, y + 1, x + wide, y + HIGH - 1, 0xFF000000);
+		graphics.fill(x + 1, y + 1, x + wide - 1, y + HIGH - 1, 0xFFFFFFFF);
+		graphics.fill(x + 3, y + 3, x + wide - 1, y + HIGH - 1, 0xFF555555);
+		graphics.fill(x + 3, y + 3, x + wide - 3, y + HIGH - 3, PAPER);
+		int level = ClientState.get(Field.LEVEL);
+		String title = ClientState.progress.heroClass().label + ", level " + level;
 		graphics.text(font, title, x + 8, y + 7, INK, false);
 
-		graphics.fill(x + 7, y + 19, x + WIDE - 7, y + 37, 0xFF373737);
-		graphics.fill(x + 8, y + 20, x + WIDE - 7, y + 37, 0xFFFFFFFF);
-		graphics.fill(x + 8, y + 20, x + WIDE - 8, y + 36, 0xFF2B2333);
+		graphics.fill(x + 7, y + 19, x + wide - 7, y + 37, 0xFF373737);
+		graphics.fill(x + 8, y + 20, x + wide - 7, y + 37, 0xFFFFFFFF);
+		graphics.fill(x + 8, y + 20, x + wide - 8, y + 36, 0xFF2B2333);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/item/coin.png"), x + 9, y + 20, 0, 0, 16, 16, 16, 16);
 		String coins = String.format(java.util.Locale.ROOT, "%,d", ClientState.get(Field.COINS));
 		graphics.text(font, "Coins", x + 28, y + 24, 0xFFFFD35C, true);
-		graphics.text(font, coins, x + WIDE - 12 - font.width(coins), y + 24, 0xFFFFFFFF, true);
+		graphics.text(font, coins, x + wide - 12 - font.width(coins), y + 24, 0xFFFFFFFF, true);
 
 		List<Stat> rows = rows();
 		int listTop = y + TOP, listEnd = y + HIGH - 6;
-		graphics.enableScissor(x + 4, listTop, x + WIDE - 4, listEnd);
+		graphics.enableScissor(x + 4, listTop, x + wide - 4, listEnd);
 		Stat over = null;
 		for (int i = 0; i < rows.size(); i++) {
 			Stat stat = rows.get(i);
@@ -149,24 +152,24 @@ public final class StatsPanel {
 			if (stat == null || line < listTop - ROW || line > listEnd) {
 				continue;
 			}
-			boolean here = mouseX >= x + 5 && mouseX < x + WIDE - 9 && mouseY >= Math.max(listTop, line - 1) && mouseY < Math.min(listEnd, line + ROW - 1);
+			boolean here = mouseX >= x + 5 && mouseX < x + wide - 9 && mouseY >= Math.max(listTop, line - 1) && mouseY < Math.min(listEnd, line + ROW - 1);
 			if (here) {
-				graphics.fill(x + 5, line - 1, x + WIDE - 9, line + ROW - 2, 0x40FFFFFF);
+				graphics.fill(x + 5, line - 1, x + wide - 9, line + ROW - 2, 0x40FFFFFF);
 				over = stat;
 			}
 			// A filled square is pinned to the short list.
 			graphics.fill(x + 7, line + 1, x + 12, line + 6, 0xFF555555);
 			graphics.fill(x + 8, line + 2, x + 11, line + 5, ClientState.pins.contains(stat) ? 0xFFFFC83D : PAPER);
 			String value = stat.show(round(ClientState.stat(stat)));
-			String name = font.width(stat.label) > WIDE - 40 - font.width(value) ? stat.brief : stat.label;
+			String name = font.width(stat.label) > wide - 40 - font.width(value) ? stat.brief : stat.label;
 			graphics.text(font, name, x + 16, line, INK, false);
-			graphics.text(font, value, x + WIDE - 12 - font.width(value), line, color(stat), false);
+			graphics.text(font, value, x + wide - 12 - font.width(value), line, color(stat), false);
 		}
 		graphics.disableScissor();
 		int all = rows.size() * ROW, shown = listEnd - listTop;
 		int knob = Math.max(12, shown * shown / all), knobY = listTop + (shown - knob) * scroll / Math.max(1, all - shown + 2);
-		graphics.fill(x + WIDE - 7, listTop, x + WIDE - 5, listEnd, 0xFF8B8B8B);
-		graphics.fill(x + WIDE - 7, knobY, x + WIDE - 5, Math.min(listEnd, knobY + knob), INK);
+		graphics.fill(x + wide - 7, listTop, x + wide - 5, listEnd, 0xFF8B8B8B);
+		graphics.fill(x + wide - 7, knobY, x + wide - 5, Math.min(listEnd, knobY + knob), INK);
 		if (over != null) {
 			tooltip(graphics, font, over, mouseX, mouseY, true);
 		}
@@ -212,7 +215,7 @@ public final class StatsPanel {
 			return true;
 		}
 		int x = panelX(screen), y = top(screen);
-		if (!open || mouseX < x || mouseX > x + WIDE || mouseY < y || mouseY > y + HIGH) {
+		if (!open || mouseX < x || mouseX > x + wide || mouseY < y || mouseY > y + HIGH) {
 			return false;
 		}
 		int row = (int) Math.floor((mouseY - (y + TOP + 1) + scroll) / ROW);

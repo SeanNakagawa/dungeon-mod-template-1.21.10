@@ -114,6 +114,9 @@ public final class CutscenePlayer {
 			Popups.big(graphics, font, text.title(), wide / 2F, high * 0.7F, 3, 0xFFFFFF, alpha);
 			Popups.big(graphics, font, text.subtitle(), wide / 2F, high * 0.7F + 24, 1.2F, 0xC3B2D1, alpha);
 		}
+		if (!playing.fades.isEmpty() && playing.fades.getFirst().in() && now < playing.fades.getFirst().start()) {
+			graphics.fill(0, 0, wide, high, 0xFF000000); // still dark while the place loads
+		}
 		for (Cutscene.Fade fade : playing.fades) {
 			float part = (now - fade.start()) / fade.ticks();
 			if (part >= 0 && part <= 1) {

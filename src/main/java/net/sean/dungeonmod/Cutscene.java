@@ -27,10 +27,10 @@ public final class Cutscene {
 
 	static {
 		// Placeholder: shows off the system when a boss fight starts.
-		new Cutscene("boss_intro").fade(0, 12, true)
-				.shot(45, 9, 2.5, -12, 0, 2, 0, 5, 3, -9, 0, 3, 0)
-				.shot(45, -3, 1.2, -5, 0, 3.2, 0, 3, 1.6, -5, 0, 3.6, 0).title(50, 38, "The Gate Warden", "Keeper of this floor")
-				.fade(80, 10, false);
+		new Cutscene("boss_intro").fade(22, 14, true)
+				.shot(70, 9, 2.5, -12, 0, 2, 0, 5, 3, -9, 0, 3, 0)
+				.shot(45, -3, 1.2, -5, 0, 3.2, 0, 3, 1.6, -5, 0, 3.6, 0).title(76, 38, "The Gate Warden", "Keeper of this floor")
+				.fade(107, 8, false);
 	}
 
 	public final String id;

@@ -168,7 +168,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			player(server).teleportTo(at.x, at.y, at.z);
 		});
 		waitFor(server -> Dungeon.atBoss(), 100, "the portal didn't work");
-		context.waitTicks(28);
+		context.waitTicks(44);
 		check(context.computeOnClient(client -> CutscenePlayer.isPlaying()), "the intro didn't play");
 		shot("19-cutscene-1");
 		context.waitTicks(40);
@@ -223,8 +223,9 @@ public class PlaythroughTest implements FabricClientGameTest {
 		int points = ask(server -> SkillTree.points(hero(server).heroClass(), hero(server).progress.track()));
 		context.setScreen(SkillScreen::new);
 		context.waitTicks(5);
-		// Buy the middle one with a real click.
-		double[] middle = context.computeOnClient(client -> new double[] {client.getWindow().getWidth() / 2.0, client.getWindow().getHeight() / 2.0});
+		// Buy the first one with a real click.
+		double[] middle = context.computeOnClient(client -> SkillScreen.whereIs("might"));
+		middle = new double[] {middle[0] * scale(), middle[1] * scale()};
 		context.getInput().setCursorPos(middle[0], middle[1]);
 		context.waitTicks(1);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -247,7 +248,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 		});
 		context.waitTicks(8);
 		shot("30-skill-tree");
-		context.getInput().setCursorPos(middle[0] - 52 * 2 * scale(), middle[1]);
+		double[] throwing = context.computeOnClient(client -> SkillScreen.whereIs("throwing"));
+		context.getInput().setCursorPos(throwing[0] * scale(), throwing[1] * scale());
 		context.waitTicks(3);
 		shot("31-skill-tooltip");
 		context.setScreen(() -> null);
@@ -583,11 +585,11 @@ public class PlaythroughTest implements FabricClientGameTest {
 		};
 	}
 
-	/** A zombie that can take a beating, 4 blocks north of the player. */
+	/** A zombie that can take a beating, a few blocks north of the player. */
 	private static Mob dummy(MinecraftServer server) {
 		ServerPlayer player = player(server);
 		Mob mob = EntityTypes.ZOMBIE.create(player.level(), EntitySpawnReason.TRIGGERED);
-		mob.snapTo(player.getX(), player.getY(), player.getZ() - 4, 0, 0);
+		mob.snapTo(player.getX(), player.getY(), player.getZ() - 2.6, 0, 0);
 		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
 		mob.setHealth(1000);
 		mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);

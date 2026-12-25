@@ -33,7 +33,7 @@ public final class Bolt {
 	private Vec3 at, speed;
 	private double pace = 1.5, size = 0.3, gravity, homing, flown, range = 40;
 	private int pierce;
-	private float dot = 1;
+	private float dot = 1, glow = 1;
 	private int color = 0xFFFFFF;
 	private ParticleOptions trail;
 	private Predicate<LivingEntity> targets;
@@ -46,6 +46,9 @@ public final class Bolt {
 		this.owner = owner;
 		level = (ServerLevel) owner.level();
 		at = owner.getEyePosition().add(0, -0.2, 0);
+		if (owner instanceof Mob) {
+			glow = 1.7F; // what you have to dodge should be easy to see
+		}
 		// Players hit mobs, and mobs hit players.
 		targets = owner instanceof Mob ? target -> target instanceof ServerPlayer player && !player.isSpectator() && !player.isCreative() : Spell::isTarget;
 	}
@@ -173,7 +176,7 @@ public final class Bolt {
 	}
 
 	private void draw(Vec3 from, Vec3 to) {
-		ParticleOptions dust = new DustParticleOptions(color, dot);
+		ParticleOptions dust = new DustParticleOptions(color, Math.min(4, dot * glow));
 		int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 0.3));
 		for (int i = 0; i < steps; i++) {
 			Vec3 spot = from.lerp(to, (i + 1.0) / steps);

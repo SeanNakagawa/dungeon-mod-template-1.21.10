@@ -76,7 +76,7 @@ public final class Popups {
 			float age = now - coinsAt;
 			float pop = 1 + 0.35F * Math.max(0, 1 - age / 160);
 			String text = "+" + String.format(java.util.Locale.ROOT, "%,d", coins) + (coins == 1 ? " coin" : " coins");
-			big(graphics, font, text, middle, graphics.guiHeight() - 66 - Math.min(4, age / 40), 1.7F * pop, GOLD, fade(age, COIN_TIME));
+			big(graphics, font, text, middle, graphics.guiHeight() - 84 - Math.min(4, age / 40), 1.7F * pop, GOLD, fade(age, COIN_TIME));
 		}
 		if (now - bannerAt < BANNER_TIME && !banner.isEmpty()) {
 			float age = now - bannerAt;

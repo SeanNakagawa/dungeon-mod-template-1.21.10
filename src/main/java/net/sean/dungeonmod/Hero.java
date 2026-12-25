@@ -387,6 +387,10 @@ public class Hero {
 
 	public void tick() {
 		now++;
+		if (now == 1) {
+			refresh();
+			mana = stats.get(Stat.MANA);
+		}
 		if (joining && now > 10) {
 			joining = false;
 			// Your first time in a world starts in town.

@@ -198,11 +198,14 @@ public final class Hud {
 			under = !ClientState.offer.isEmpty() ? "Press " + key + " to choose your upgrade" : boss == 2 ? "Beat the boss" : inside > 0 && inside < alive ? inside + " of " + alive + " in the portal" : won < needed ? "Clear " + (needed - won) + " more " + (needed - won == 1 ? "room" : "rooms") + " to open the boss door"
 					: boss == 0 ? "Find the boss door" : alive > 1 ? "Everyone into the portal" : "Step into the portal";
 		}
-		int y = phase == 3 && ClientState.get(Field.BOSS) == 2 ? 24 : 6; // under the boss bar
-		int width = Math.max(font.width(top), font.width(under)) + 12;
-		graphics.fill(middle - width / 2, y, middle + width / 2, y + (under.isEmpty() ? 14 : 25), 0xB0120B19);
-		graphics.text(font, top, middle - font.width(top) / 2, y + 3, INK, true);
-		graphics.text(font, under, middle - font.width(under) / 2, y + 14, DIM, true);
+		boolean quiet = phase == 3 && ClientState.get(Field.BOSS) == 2 && ClientState.offer.isEmpty(); // the boss bar says enough
+		if (!quiet) {
+			int y = phase == 3 && ClientState.get(Field.BOSS) == 2 ? 24 : 6; // under the boss bar
+			int width = Math.max(font.width(top), font.width(under)) + 12;
+			graphics.fill(middle - width / 2, y, middle + width / 2, y + (under.isEmpty() ? 14 : 25), 0xB0120B19);
+			graphics.text(font, top, middle - font.width(top) / 2, y + 3, INK, true);
+			graphics.text(font, under, middle - font.width(under) / 2, y + 14, DIM, true);
+		}
 		String coins = String.format(java.util.Locale.ROOT, "%,d", ClientState.get(Field.COINS));
 		int right = graphics.guiWidth() - 6;
 		graphics.text(font, coins, right - font.width(coins), 8, 0xFFFFD35C, true);
