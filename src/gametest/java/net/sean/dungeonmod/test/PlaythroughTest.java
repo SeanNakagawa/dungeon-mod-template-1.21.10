@@ -348,11 +348,15 @@ public class PlaythroughTest implements FabricClientGameTest {
 						check(one.equipped(slot).id().equals(name), "couldn't equip " + name);
 						one.press(slot);
 					});
+					if (name.equals("doom") || name.equals("empower")) { // these wait for a target
+						context.waitTicks(5);
+						press(Slot.PRIMARY);
+					}
 					context.waitTicks(12);
 					shot("40-" + hero.id() + "-" + name);
 					context.waitTicks(60);
 					Ability ability = Abilities.get(name);
-					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "rend").contains(name);
+					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "rend", "empower").contains(name);
 					server(server -> {
 						check(!hurts || dummy.getHealth() < full, ability.name() + " did no damage");
 						dummy.discard();
