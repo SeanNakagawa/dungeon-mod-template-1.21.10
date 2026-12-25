@@ -138,6 +138,7 @@ public class DungeonModClient implements ClientModInitializer {
 				HeroClass hero = ClientState.progress.heroClass();
 				Popups.banner("Level " + text, "Press " + SKILLS.getTranslatedKeyMessage().getString() + " to spend your skill point", SkillScreen.mix(hero.color, 0xFFFFFF, 0.4F));
 			}
+			case "title" -> Popups.banner(text, "", 0xFFFFFF);
 			case "blessed" -> Popups.banner("Heavenblessed", "Not today", 0xFFF1B8);
 			default -> {
 			}

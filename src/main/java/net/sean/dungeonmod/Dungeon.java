@@ -13,8 +13,6 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -836,7 +834,6 @@ public final class Dungeon {
 	}
 
 	private static void title(ServerPlayer player, String text) {
-		player.connection.send(new ClientboundSetTitlesAnimationPacket(4, 22, 10));
-		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text)));
+		Net.tell(player, "title", text);
 	}
 }

@@ -69,7 +69,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 			classes();
 			rules();
 			goingDown();
-			pictures();
+			deepFloors();
+		pictures();
 		}
 	}
 
@@ -414,6 +415,49 @@ public class PlaythroughTest implements FabricClientGameTest {
 			check(Dungeon.isHere(player) && player.getX() < 100 && !player.isSpectator() && player.getHealth() == player.getMaxHealth() && Hero.coins(player) >= coins,
 					"going down didn't bring you home");
 		});
+	}
+
+	/** The bigger floors, start to finish. */
+	private void deepFloors() {
+		server(server -> {
+			Hero.unlock(player(server), Layout.FLOORS);
+			player(server).setInvulnerable(true);
+		});
+		for (int floor = 3; floor <= Layout.FLOORS; floor++) {
+			int wanted = floor;
+			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Act("floor", String.valueOf(wanted))));
+			context.waitTicks(5);
+			press(Slot.READY);
+			context.waitTicks(3);
+			context.getInput().pressKey(DungeonModClient.KEYS.get(Slot.READY));
+			waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 300, "floor " + floor + " didn't start");
+			check(ask(server -> Dungeon.floor()) == floor, "wrong floor");
+			int rooms = 0;
+			while (visit()) {
+				context.waitTicks(8);
+				choose();
+				if (rooms == 3) {
+					shot("6" + floor + "-floor");
+				}
+				clear();
+				context.waitTicks(12);
+				choose();
+				check(rooms++ < 60, "rooms never finish on floor " + floor);
+			}
+			server(server -> {
+				Vec3 at = Rooms.center(Dungeon.layout().boss);
+				player(server).teleportTo(at.x, at.y, at.z);
+			});
+			waitFor(server -> Dungeon.atBoss(), 200, "the portal didn't work on floor " + floor);
+			waitFor(server -> !Cutscenes.isPlaying(), 300, "the intro never ended"); // all of it this time
+			context.waitTicks(100); // let the boss pick its own attacks
+			shot("6" + floor + "-boss");
+			clear();
+			waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 200, "the boss didn't count on floor " + floor);
+			waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 500, "never went home from floor " + floor);
+			context.waitTicks(20);
+		}
+		server(server -> player(server).setInvulnerable(false));
 	}
 
 	private void pictures() {

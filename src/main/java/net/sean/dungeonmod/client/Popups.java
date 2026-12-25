@@ -30,8 +30,11 @@ public final class Popups {
 	private static final List<Pop> NUMBERS = new ArrayList<>();
 	private static int coins, chain;
 	private static long coinsAt;
-	private static String banner = "", bannerUnder = "";
-	private static int bannerColor;
+	/** Big words in the middle. They take turns instead of covering each other. */
+	private record Banner(String text, String under, int color) {
+	}
+
+	private static final java.util.ArrayDeque<Banner> BANNERS = new java.util.ArrayDeque<>();
 	private static long bannerAt;
 
 	private Popups() {
@@ -62,10 +65,12 @@ public final class Popups {
 	}
 
 	static void banner(String text, String under, int color) {
-		banner = text;
-		bannerUnder = under;
-		bannerColor = color;
-		bannerAt = Util.getMillis();
+		if (BANNERS.isEmpty()) {
+			bannerAt = Util.getMillis();
+		} else if (BANNERS.size() > 3) {
+			return;
+		}
+		BANNERS.add(new Banner(text, under, color));
 	}
 
 	static void draw(GuiGraphicsExtractor graphics, Font font) {
@@ -78,11 +83,18 @@ public final class Popups {
 			String text = "+" + String.format(java.util.Locale.ROOT, "%,d", coins) + (coins == 1 ? " coin" : " coins");
 			big(graphics, font, text, middle, graphics.guiHeight() - 84 - Math.min(4, age / 40), 1.7F * pop, GOLD, fade(age, COIN_TIME));
 		}
-		if (now - bannerAt < BANNER_TIME && !banner.isEmpty()) {
+		int bannerTime = BANNERS.size() > 1 ? 1500 : BANNER_TIME;
+		if (!BANNERS.isEmpty() && now - bannerAt >= bannerTime) {
+			BANNERS.removeFirst();
+			bannerAt = now;
+			bannerTime = BANNERS.size() > 1 ? 1500 : BANNER_TIME;
+		}
+		if (!BANNERS.isEmpty()) {
+			Banner banner = BANNERS.getFirst();
 			float age = now - bannerAt;
-			float alpha = fade(age, BANNER_TIME);
-			big(graphics, font, banner, middle, graphics.guiHeight() * 0.27F, 2.2F + 0.8F * Math.max(0, 1 - age / 200), bannerColor, alpha);
-			big(graphics, font, bannerUnder, middle, graphics.guiHeight() * 0.27F + 24, 1, 0xFFFFFF, alpha);
+			float alpha = fade(age, bannerTime);
+			big(graphics, font, banner.text, middle, graphics.guiHeight() * 0.27F, 2.2F + 0.8F * Math.max(0, 1 - age / 200), banner.color, alpha);
+			big(graphics, font, banner.under, middle, graphics.guiHeight() * 0.27F + 24, 1, 0xFFFFFF, alpha);
 		}
 	}
 
