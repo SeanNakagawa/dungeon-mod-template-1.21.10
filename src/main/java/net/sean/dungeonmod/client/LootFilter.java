@@ -66,7 +66,6 @@ public final class LootFilter {
 		}
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof InventoryScreen inventory) {
-				ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> draw(client, inventory, graphics, mouseX, mouseY));
 				ScreenMouseEvents.allowMouseClick(screen).register((shown, event) -> !click(client, inventory, event.x(), event.y(), event.button(), (event.modifiers() & 4) != 0));
 			}
 		});
@@ -144,15 +143,15 @@ public final class LootFilter {
 		return slot instanceof Equipment.EquipmentSlot ? Smith.EQUIPMENT_SLOTS + slot.getContainerSlot() : slot.container instanceof Inventory ? slot.getContainerSlot() : -1;
 	}
 
-	private static void draw(Minecraft client, InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-		Font font = client.font;
-		int x = left(screen), y = top(screen);
+	/** Over the items and under the tooltips. The game has already moved everything to the inventory's corner. */
+	public static void slots(InventoryScreen screen, GuiGraphicsExtractor graphics) {
+		Minecraft client = Minecraft.getInstance();
 		boolean on = isOn();
 		for (Slot slot : screen.getMenu().slots) {
 			if (!slot.hasItem() || !slot.isActive() || slot.x < -900 || number(slot) < 0) {
 				continue;
 			}
-			int sx = x + slot.x, sy = y + slot.y;
+			int sx = slot.x, sy = slot.y;
 			boolean worn = slot instanceof Equipment.EquipmentSlot || number(slot) >= 36;
 			if (on && !worn && !fits(slot.getItem())) {
 				graphics.fill(sx, sy, sx + 16, sy + 16, 0xC8302838);
@@ -170,10 +169,15 @@ public final class LootFilter {
 				graphics.pose().popMatrix();
 			}
 		}
+	}
+
+	public static void background(InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		Font font = Minecraft.getInstance().font;
+		boolean on = isOn();
 		Ui.button(graphics, font, "Filter", buttonX(screen), buttonY(screen), 44, 13, open || on, true, mouseX, mouseY);
 		Ui.button(graphics, font, "Character", buttonX(screen), buttonY(screen) + 15, 44, 13, false, true, mouseX, mouseY);
 		if (open) {
-			panel(client, screen, graphics, font, mouseX, mouseY);
+			panel(screen, graphics, font, mouseX, mouseY);
 		}
 	}
 
@@ -213,7 +217,7 @@ public final class LootFilter {
 		};
 	}
 
-	private static void panel(Minecraft client, InventoryScreen screen, GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
+	private static void panel(InventoryScreen screen, GuiGraphicsExtractor graphics, Font font, int mouseX, int mouseY) {
 		int x = panelX(screen), y = top(screen);
 		Ui.panel(graphics, x, y, WIDE, HIGH, 0x8F7AB0);
 		for (int i = 0; i < Rarity.values().length; i++) {

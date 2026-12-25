@@ -267,7 +267,7 @@ public final class Hud {
 		boolean quiet = phase == 3 && ClientState.get(Field.BOSS) == 2 && ClientState.offer.isEmpty(); // the boss bar says enough
 		int y = Overlay.boss(graphics, font, middle);
 		if (phase == 3 && ClientState.get(Field.MINI) > 0) {
-			y = Math.max(y, 24); // under the miniboss's bar
+			y = Math.max(y, 5 + 19 * ClientState.get(Field.MINI)); // under the minibosses' bars
 		}
 		if (!quiet) {
 			int width = Math.max(font.width(top), font.width(under)) + 12;

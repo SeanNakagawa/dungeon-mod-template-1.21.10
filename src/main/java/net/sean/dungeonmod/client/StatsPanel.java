@@ -49,12 +49,6 @@ public final class StatsPanel {
 				((SlotAccessor) inventory.getMenu().getSlot(i)).dungeon$setX(-9999);
 			}
 			Screens.getWidgets(screen).removeIf(widget -> widget instanceof ImageButton);
-			ScreenEvents.afterExtract(screen).register((shown, graphics, mouseX, mouseY, delta) -> {
-				pinned(client, inventory, graphics, mouseX, mouseY);
-				if (open) {
-					full(client, inventory, graphics, mouseX, mouseY);
-				}
-			});
 			ScreenMouseEvents.allowMouseClick(screen).register((shown, event) -> !click(client, inventory, event.x(), event.y()));
 			ScreenMouseEvents.allowMouseScroll(screen).register((shown, mouseX, mouseY, sideways, amount) -> {
 				if (!open || mouseX < panelX(inventory) || mouseX > panelX(inventory) + wide) {
@@ -68,6 +62,15 @@ public final class StatsPanel {
 
 	static void close() {
 		open = false;
+	}
+
+	/** Drawn with the inventory's own background, so items and tooltips end up on top. */
+	public static void background(InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		Minecraft client = Minecraft.getInstance();
+		pinned(client, screen, graphics, mouseX, mouseY);
+		if (open) {
+			full(client, screen, graphics, mouseX, mouseY);
+		}
 	}
 
 	private static int left(InventoryScreen screen) {

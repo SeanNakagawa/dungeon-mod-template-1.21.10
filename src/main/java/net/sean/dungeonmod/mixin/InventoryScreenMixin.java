@@ -3,6 +3,8 @@ package net.sean.dungeonmod.mixin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.sean.dungeonmod.client.EquipmentPanel;
+import net.sean.dungeonmod.client.LootFilter;
+import net.sean.dungeonmod.client.StatsPanel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,5 +16,7 @@ public class InventoryScreenMixin {
 	private void dungeon$panel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo info) {
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;
 		EquipmentPanel.background(graphics, screen.dungeon$left(), screen.dungeon$top());
+		StatsPanel.background((InventoryScreen) (Object) this, graphics, mouseX, mouseY);
+		LootFilter.background((InventoryScreen) (Object) this, graphics, mouseX, mouseY);
 	}
 }

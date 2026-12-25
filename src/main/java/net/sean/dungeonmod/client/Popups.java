@@ -18,7 +18,7 @@ public final class Popups {
 	private static final int GOLD = 0xFFD23F, MOST_EACH = 4, COIN_TIME = 2200, BANNER_TIME = 3000;
 
 	/** By Combat's icon numbers. */
-	private static final String[] ICONS = {"", "drop", "flame", "frost", "shield"};
+	private static final String[] ICONS = {"", "drop", "flame", "frost", "shield", "leaf", "zap", "skull"};
 
 	private static final class Pop {
 		final Net.Number number;
@@ -114,8 +114,9 @@ public final class Popups {
 			Banner banner = BANNERS.getFirst();
 			float age = now - bannerAt;
 			float alpha = fade(age, bannerTime);
-			big(graphics, font, banner.text, middle, graphics.guiHeight() * 0.27F, 2.2F + 0.8F * Math.max(0, 1 - age / 200), banner.color, alpha);
-			big(graphics, font, banner.under, middle, graphics.guiHeight() * 0.27F + 24, 1, 0xFFFFFF, alpha);
+			float y = Math.max(graphics.guiHeight() * 0.27F, Hud.below + 16); // never over what's at the top
+			big(graphics, font, banner.text, middle, y, 2.2F + 0.8F * Math.max(0, 1 - age / 200), banner.color, alpha);
+			big(graphics, font, banner.under, middle, y + 24, 1, 0xFFFFFF, alpha);
 		}
 	}
 

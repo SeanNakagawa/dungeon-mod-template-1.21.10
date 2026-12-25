@@ -35,7 +35,7 @@ public class AltarScreen extends Screen {
 	}
 
 	private float y() {
-		return height / 2F - 2;
+		return height / 2F + 4;
 	}
 
 	private int at(double mouseX, double mouseY) {
@@ -78,9 +78,9 @@ public class AltarScreen extends Screen {
 			}
 			return;
 		}
-		Popups.big(graphics, font, picked < 0 ? "The altar offers" : "Are you sure?", width / 2F, y() - HIGH / 2F - 22, 1.5F, 0xFFFFFF, 1);
+		Popups.big(graphics, font, picked < 0 ? "The altar offers" : "Are you sure?", width / 2F, y() - HIGH / 2F - 26, 1.4F, 0xFFFFFF, 1);
 		if (picked < 0) {
-			Popups.big(graphics, font, "It counts for everyone, until this dungeon ends", width / 2F, y() - HIGH / 2F - 9, 0.9F, 0xC3B2D1, 1);
+			Popups.big(graphics, font, "It counts for everyone, until this dungeon ends", width / 2F, y() - HIGH / 2F - 14, 0.8F, 0xC3B2D1, 1);
 			Ui.button(graphics, font, "Walk away", width / 2 - 40, (int) (y() + HIGH / 2F + 10), 80, 16, false, true, mouseX, mouseY);
 		} else {
 			Ui.button(graphics, font, "Make the sacrifice", width / 2 - 104, (int) (y() + HIGH / 2F + 10), 100, 16, true, true, mouseX, mouseY);
@@ -93,8 +93,8 @@ public class AltarScreen extends Screen {
 		if (in <= 0) {
 			return;
 		}
-		float drop = 1 - (1 - in) * (1 - in), x = x(i), y = y() + 60 * (1 - drop) - up * 7 + (float) Math.sin(now / 520.0 + i * 2) * (1 + up * 1.6F);
-		float tilt = up * (float) Math.max(-1, Math.min(1, (mouseX - x) / (WIDE / 2F))) * 0.035F + (float) Math.sin(now / 900.0 + i * 1.7) * 0.012F, scale = 0.9F + 0.1F * drop + up * 0.05F;
+		float drop = 1 - (1 - in) * (1 - in), x = x(i), y = y() + 60 * (1 - drop) - up * 4 + (float) Math.sin(now / 520.0 + i * 2) * (1 + up * 1.6F);
+		float tilt = up * (float) Math.max(-1, Math.min(1, (mouseX - x) / (WIDE / 2F))) * 0.035F + (float) Math.sin(now / 900.0 + i * 1.7) * 0.012F, scale = 0.9F + 0.1F * drop + up * 0.03F;
 		if (slammed > 0) { // up, and then down hard
 			float t = Math.min(1, (now - slammed) / (float) SLAM);
 			scale = t < 1 ? 1.05F + (float) Math.sin(t * Math.PI) * 0.45F : 0.92F;

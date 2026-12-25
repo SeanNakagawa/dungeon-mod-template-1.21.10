@@ -155,7 +155,7 @@ public final class Combat {
 			return false;
 		}
 		float before = player.getHealth() + hero.shieldShown() / Formulas.SHOWN;
-		if (!player.hurtServer(player.level(), player.level().damageSources().stalagmite(), player.getMaxHealth() * percent / 100)) {
+		if (!player.hurtServer(player.level(), player.level().damageSources().cactus(), player.getMaxHealth() * percent / 100)) {
 			return false;
 		}
 		float lost = (before - player.getHealth() - hero.shieldShown() / Formulas.SHOWN) * Formulas.SHOWN;

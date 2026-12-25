@@ -94,6 +94,23 @@ public final class Dungeon {
 	private Dungeon() {
 	}
 
+	/** Whether the rooms and the arena are held in memory. Without that the game puts away far off enemies, and they'd look beaten. */
+	private static boolean kept = true;
+
+	private static void keep(ServerLevel level, boolean on) {
+		if (kept == on) {
+			return;
+		}
+		kept = on;
+		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds())) {
+			for (int x = (int) Math.floor(place.minX) >> 4; x <= (int) Math.floor(place.maxX) >> 4; x++) {
+				for (int z = (int) Math.floor(place.minZ) >> 4; z <= (int) Math.floor(place.maxZ) >> 4; z++) {
+					level.setChunkForced(x, z, on);
+				}
+			}
+		}
+	}
+
 	public static void reset() {
 		phase = Phase.LOBBY;
 		timer = built = portal = 0;
@@ -109,6 +126,7 @@ public final class Dungeon {
 		mobs.clear();
 		drops.clear();
 		boss = null;
+		kept = true; // so the next look at the lobby lets go of them
 		encounters.values().forEach(Encounter::mend);
 		encounters.clear();
 		summoned.clear();
@@ -378,7 +396,7 @@ public final class Dungeon {
 			values[Net.Field.BOSS.ordinal()] = atBoss ? 2 : states[layout.boss.id] == HIDDEN ? 0 : 1;
 			values[Net.Field.LEFT.ordinal()] = Run.now() == null || phase != Phase.FIGHT ? 0 : Run.now().secondsLeft();
 			values[Net.Field.TIME.ordinal()] = Run.now() == null ? 0 : Run.now().ticks / 20;
-			values[Net.Field.MINI.ordinal()] = minis.values().stream().anyMatch(bar -> bar.getPlayers().contains(player)) ? 1 : 0;
+			values[Net.Field.MINI.ordinal()] = (int) minis.values().stream().filter(bar -> bar.getPlayers().contains(player)).count();
 			List<ServerPlayer> alive = alive(player.level().getServer());
 			values[Net.Field.ALIVE.ordinal()] = alive.size();
 			values[Net.Field.IN_PORTAL.ordinal()] = (int) alive.stream().filter(Dungeon::inPortal).count();
@@ -517,11 +535,13 @@ public final class Dungeon {
 			phase = Phase.LOBBY;
 			timer = 0;
 			layout = null;
+			keep(level, false);
 			return;
 		}
 		if (phase == Phase.LOBBY) {
 			phase = Phase.COUNTDOWN;
 			timer = COUNTDOWN_TICKS;
+			keep(level, true);
 			layout = new Layout(floor, level.getRandom().nextLong());
 			Crates.clearAll(); // the last run's
 			Secrets.clearAll();
@@ -608,7 +628,12 @@ public final class Dungeon {
 			lose(server, fighters, "Out of time");
 			return;
 		}
-		mobs.removeIf(mob -> !mob.isAlive() || mob.isRemoved());
+		mobs.removeIf(mob -> {
+			if (mob.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+				DungeonMod.LOGGER.warn("PROBLEM {} was put away", mob);
+			}
+			return !mob.isAlive() || mob.isRemoved();
+		});
 		for (Mob mob : mobs) {
 			if (mob.getY() < 40) {
 				mob.discard();
@@ -637,6 +662,11 @@ public final class Dungeon {
 					win(level, fighters);
 				} else {
 					boss.step();
+					if (boss != null && boss.isGone()) { // something other than a player took it away, so it comes back
+						DungeonMod.LOGGER.warn("PROBLEM {} vanished: {}", boss.boss().name(), boss.main().getRemovalReason());
+						startBoss(level);
+						return;
+					}
 					if (server.getTickCount() % 3 == 0) {
 						BossFight.show(fighters, boss);
 					}

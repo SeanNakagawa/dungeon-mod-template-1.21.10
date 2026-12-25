@@ -107,6 +107,9 @@ public class Hero {
 	/** Spells and abilities to pick a target for, see Aim. */
 	Ability aiming;
 	int aimingUntil;
+	/** The game sends a press a few times to be sure, so the button that just started or ended aiming has to rest. */
+	private Slot quiet;
+	private int quietUntil;
 
 	private Hero(ServerPlayer player) {
 		this.player = player;
@@ -637,6 +640,9 @@ public class Hero {
 			Dungeon.toggleReady(player);
 			return;
 		}
+		if (slot == quiet && now < quietUntil) {
+			return;
+		}
 		if (Downed.is(player) || slot == Slot.PRIMARY && !player.isSpectator() && Downed.help(player)) {
 			return; // helping someone up comes before hitting something
 		}
@@ -680,6 +686,7 @@ public class Hero {
 			case SECONDARY, ABILITY_1, ABILITY_2, ULTIMATE -> {
 				if (aiming != null) {
 					boolean same = aiming == equipped(slot);
+					hush(slot);
 					aiming = null; // right click, or the same button again, calls it off
 					if (same || slot == Slot.SECONDARY) {
 						return;
@@ -689,6 +696,9 @@ public class Hero {
 					return;
 				}
 				cast(equipped(slot));
+				if (aiming != null) {
+					hush(slot);
+				}
 			}
 			case EXTRA -> {
 				if (equipped(slot) != null) {
@@ -698,6 +708,11 @@ public class Hero {
 			default -> {
 			}
 		}
+	}
+
+	private void hush(Slot slot) {
+		quiet = slot;
+		quietUntil = now + 8;
 	}
 
 	public Ability equipped(Slot slot) {

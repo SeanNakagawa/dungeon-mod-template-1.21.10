@@ -109,8 +109,8 @@ public record Boon(String id, String name, String icon, Rarity rarity, HeroClass
 				return mine;
 			}
 		}
-		// Their own class's come first.
-		return open.stream().sorted(java.util.Comparator.comparingInt(boon -> boon.hero == null ? 1 : 0)).limit(Config.get().rewards.pool).toList();
+		// Their own class's come first, then the ones that build on each other.
+		return open.stream().sorted(java.util.Comparator.comparingInt(boon -> boon.hero != null ? 0 : boon.tag != null ? 1 : 2)).limit(Config.get().rewards.pool).toList();
 	}
 
 	/** Puts one in the pool or takes it out. */

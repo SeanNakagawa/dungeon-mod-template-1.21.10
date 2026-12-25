@@ -98,7 +98,14 @@ public abstract class BossFight {
 
 	final void step() {
 		ticks++;
-		tick();
+		if (!isGone()) {
+			tick();
+		}
+	}
+
+	/** Nobody is left, however that happened. */
+	final boolean isGone() {
+		return bodies.stream().noneMatch(body -> body.isAlive() && !body.isRemoved());
 	}
 
 	final Bar bar() {

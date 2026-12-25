@@ -124,6 +124,20 @@ final class BossFights {
 					.phase(1, Attacks.barrage(4, 16, 2.6, 28, green), roots(3), Attacks.volley(20, 10, 360, 3, 18, green), Attacks.summon(3).every(260))
 					.phase(0.5, Attacks.barrage(6, 12, 2.8, 28, green), roots(5), Attacks.volley(16, 14, 360, 4, 18, green), Attacks.shockwave(24, 4, 3.6, 30).every(160), Attacks.summon(4).every(240))
 					.onPhase(phase -> say("The roots wake up", "The floor is moving"));
+			// A crown up to the ceiling, until there's a real model.
+			for (int h = 10; h <= 13; h++) {
+				for (int x = -5; x <= 5; x++) {
+					for (int z = -5; z <= 5; z++) {
+						double far = Math.hypot(x, z);
+						BlockPos pos = BlockPos.containing(MIDDLE.x + x, Places.FLOOR + h - 1, MIDDLE.z + z);
+						if (far < 1.6) {
+							level.setBlock(pos, Blocks.MANGROVE_ROOTS.defaultBlockState(), 2 | 16);
+						} else if (h > 10 && far < 5.4 && (x * 7 + z * 13 + h * 5) % 4 != 0) {
+							level.setBlock(pos, Blocks.AZALEA_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PERSISTENT, true), 2 | 16);
+						}
+					}
+				}
+			}
 			// Roots around its foot, so it looks like it grew there.
 			for (int i = 0; i < 26; i++) {
 				double turn = i * 2.4, far = 2 + i % 5;
