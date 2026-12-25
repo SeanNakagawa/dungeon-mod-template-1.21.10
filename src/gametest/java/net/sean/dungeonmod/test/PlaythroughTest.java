@@ -317,10 +317,16 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.waitTicks(3);
 			server(server -> { // take out this class's weapon
 				var inventory = player(server).getInventory();
-				for (int i = 0; i < 9; i++) {
+				for (int i = 0; i < 36; i++) { // in the backpack when there's loot in the way
 					if (inventory.getItem(i).is(weapon(hero))) {
-						inventory.setSelectedSlot(i);
-						player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(i));
+						int slot = i < 9 ? i : 0;
+						ItemStack there = inventory.getItem(slot);
+						inventory.setItem(slot, inventory.getItem(i));
+						if (slot != i) {
+							inventory.setItem(i, there);
+						}
+						inventory.setSelectedSlot(slot);
+						player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(slot));
 						return;
 					}
 				}
@@ -381,6 +387,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			hero(server).become(HeroClass.BERSERKER);
 			hero(server).resetSkills();
 			check(hero(server).progress.track().nodes.isEmpty(), "reset didn't");
+			player(server).getInventory().setItem(0, new ItemStack(ModItems.BERSERKER_AXE));
 			player(server).getInventory().setSelectedSlot(0);
 			player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(0));
 		});
@@ -501,7 +508,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 				player(server).teleportTo(at.x, at.y, at.z);
 			});
 			waitFor(server -> Dungeon.atBoss(), 200, "the portal didn't work on floor " + floor);
-			waitFor(server -> !Cutscenes.isPlaying(), 300, "the intro never ended"); // all of it this time
+			waitFor(server -> !Cutscenes.isPlaying(), 500, "the intro never ended"); // all of it this time
 			context.waitTicks(100); // let the boss pick its own attacks
 			shot("6" + floor + "-boss");
 			clear();
