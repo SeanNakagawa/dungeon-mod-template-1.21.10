@@ -1,5 +1,19 @@
 {
   "item.dungeon-mod.coin": "Coin",
   "item.dungeon-mod.coin_stack": "Coin Stack",
-  "item.dungeon-mod.chisel": "Chisel"
+  "item.dungeon-mod.chisel": "Chisel",
+  "item.dungeon-mod.berserker_axe": "Berserker Axe",
+  "item.dungeon-mod.berserker_helmet": "Berserker Helm",
+  "item.dungeon-mod.berserker_chestplate": "Berserker Mantle",
+  "item.dungeon-mod.berserker_leggings": "Berserker Warkilt",
+  "item.dungeon-mod.berserker_boots": "Berserker Boots",
+  "itemGroup.dungeon-mod.dungeon": "Dungeon Mod",
+  "key.category.dungeon-mod.dungeon": "Dungeon Classes",
+  "key.dungeon-mod.primary": "Primary attack",
+  "key.dungeon-mod.secondary": "Secondary attack",
+  "key.dungeon-mod.ability_1": "Ability 1",
+  "key.dungeon-mod.ability_2": "Ability 2",
+  "key.dungeon-mod.ultimate": "Ultimate",
+  "key.dungeon-mod.extra": "Extra ability",
+  "key.dungeon-mod.ready": "Ready up / go to town"
 }

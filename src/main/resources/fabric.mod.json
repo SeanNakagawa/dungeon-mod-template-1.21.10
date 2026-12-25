@@ -3,38 +3,20 @@
 	"id": "dungeon-mod",
 	"version": "${version}",
 	"name": "Dungeon Mod",
-	"description": "Dungeon mod for allat",
-	"authors": [
-		"Snan"
-	],
-	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
-	},
-	"license": "CC0-1.0",
+	"description": "Classes, a town, and co-op dungeon runs with loot and bosses.",
+	"authors": ["Sean Nakagawa"],
 	"icon": "assets/dungeon-mod/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": [
-			"net.sean.dungeonmod.DungeonMod"
-		],
-		"fabric-datagen": [
-			"net.sean.dungeonmod.DungeonModDataGenerator"
-		],
-      "client": [
-        "net.sean.dungeonmod.DungeonModClient"
-      ]
+		"main": ["net.sean.dungeonmod.DungeonMod"],
+		"client": ["net.sean.dungeonmod.client.DungeonModClient"]
 	},
-	"mixins": [
-		"dungeon-mod.mixins.json"
-	],
+	"mixins": [{ "config": "dungeon-mod.client.mixins.json", "environment": "client" }],
 	"depends": {
-		"fabricloader": ">=0.17.3",
-		"minecraft": "~1.21.10",
-		"java": ">=21",
-		"fabric-api": "*"
-	},
-	"suggests": {
-		"another-mod": "*"
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"player_animation_library": "*"
 	}
 }

@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "dungeon-mod-test",
+	"version": "1.0.0",
+	"name": "Dungeon Mod test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["net.sean.dungeonmod.test.PlaythroughTest"]
+	}
+}
