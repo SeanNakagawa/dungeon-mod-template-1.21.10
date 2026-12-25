@@ -20,6 +20,7 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.DungeonMod;
 import net.sean.dungeonmod.ModItems;
@@ -182,7 +183,8 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		}
 		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE) {
-			player.swing(move == Move.SLASH_LEFT ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+			InteractionHand hand = move == Move.SLASH_LEFT ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+			player.swing(hand, SwingAnimation.DEFAULT, false);
 		}
 	}
 }

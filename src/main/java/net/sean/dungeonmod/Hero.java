@@ -357,7 +357,7 @@ public class Hero {
 		if (crit) {
 			damage *= CRIT_DAMAGE;
 		}
-		mob.invulnerableTime = 0; // fast moves have to land every hit
+		mob.setInvulnerableTime(0); // fast moves have to land every hit
 		if (!mob.hurtServer(player.level(), player.level().damageSources().playerAttack(player), damage)) {
 			return;
 		}
