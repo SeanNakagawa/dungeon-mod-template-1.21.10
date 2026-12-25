@@ -45,6 +45,7 @@ public final class Combat {
 		}
 		damage = Foe.soften(mob, damage);
 		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
+		net.minecraft.world.phys.Vec3 moving = mob.getDeltaMovement();
 		if (!mob.hurtServer(level, level.damageSources().playerAttack(player), damage / Formulas.SHOWN)) {
 			return false;
 		}
@@ -54,13 +55,10 @@ public final class Combat {
 				crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
 				blood ? BLOOD_ICON : magic && cold ? FROST_ICON : magic && hot ? FIRE_ICON : NO_ICON);
 		Foe.hurtBy(mob, hero, damage);
-		if (hit.push != null) {
-			double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-			if (weight > 0) {
-				mob.setDeltaMovement(hit.push.scale(weight));
-				mob.needsSync = true;
-			}
-		}
+		// Only our own push counts, not the knockback the game adds to every hit. Fast weapons would throw enemies out of reach.
+		double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+		mob.setDeltaMovement(hit.push != null && weight > 0 ? hit.push.scale(weight) : moving);
+		mob.needsSync = true;
 		if (hit.status != null) {
 			// Burns and bleeds do a fifth of the hit's normal damage each pulse.
 			boolean ticks = hit.status == Status.BURN || hit.status == Status.BLEED;
@@ -90,7 +88,11 @@ public final class Combat {
 			return;
 		}
 		target.damageCooldownTime = 0;
+		net.minecraft.world.phys.Vec3 moving = target.getDeltaMovement();
 		if (target.hurtServer(level, level.damageSources().magic(), damage / Formulas.SHOWN)) {
+			if (target instanceof Mob) {
+				target.setDeltaMovement(moving);
+			}
 			Net.number(level, target, Math.max(1, Math.round(damage)), OVER_TIME, color, icon);
 			if (from != null && target instanceof Mob) {
 				from.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);

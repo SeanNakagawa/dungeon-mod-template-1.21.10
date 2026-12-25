@@ -414,7 +414,7 @@ public final class Foe {
 			}
 			noticed.add(bolt);
 			if (mob.getRandom().nextDouble() < dodgeChance()) {
-				int reaction = Math.max(1, 6 - floor / 2 + mob.getRandom().nextInt(4));
+				int reaction = Math.max(1, 5 - floor / 2 + mob.getRandom().nextInt(3));
 				if (reaction <= when + 1) { // too slow for this one otherwise
 					dodgeReady = now + (is(Modifier.AGILE) ? 40 : 80) + mob.getRandom().nextInt(30);
 					LATER.add(new Later(now + reaction, () -> sidestep(way)));

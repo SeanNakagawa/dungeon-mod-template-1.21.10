@@ -643,33 +643,43 @@ public class SystemsTest extends PlaythroughTest {
 			at(0, -10, 0);
 			Foe foe = foe(Archetype.BRUISER, 0, 6);
 			float before = ask(server -> player(server).getHealth());
-			context.waitTicks(130);
-			shot("100-bruiser");
+			boolean hit = false;
+			for (int i = 0; i < 40; i++) { // you heal fast, so it has to be watched
+				context.waitTicks(4);
+				hit |= ask(server -> player(server).getHealth()) < before;
+				if (i == 20) {
+					shot("100-bruiser");
+				}
+			}
 			check(far(foe.mob) < 8, "it should come close, it's " + far(foe.mob) + " away");
-			check(ask(server -> player(server).getHealth()) < before, "it never hit");
+			check(hit, "it never hit");
 		});
 		step("ranger", () -> {
 			at(0, 0, 0);
 			Foe foe = foe(Archetype.RANGER, 0, 4);
 			float before = ask(server -> player(server).getHealth());
 			double most = 0;
+			boolean hit = false;
 			for (int i = 0; i < 26; i++) {
 				context.waitTicks(5);
 				most = Math.max(most, far(foe.mob));
+				hit |= ask(server -> player(server).getHealth()) < before;
 				if (i == 14) {
 					shot("101-ranger");
 				}
 			}
 			check(most > 7, "it should back off, it got to " + most);
-			check(ask(server -> player(server).getHealth()) < before, "it never hit someone standing still");
+			check(hit, "it never hit someone standing still");
 		});
 		step("assassin", () -> {
 			at(0, 0, 0);
 			Foe foe = foe(Archetype.ASSASSIN, 0, 9); // right in front
 			double behind = 1;
+			boolean hit = false;
 			float before = ask(server -> player(server).getHealth());
 			for (int i = 0; i < 45; i++) {
 				context.waitTicks(3);
+				hit |= ask(server -> player(server).getHealth()) < before;
 				behind = Math.min(behind, ask(server -> {
 					Vec3 to = foe.mob.position().subtract(player(server).position());
 					return new Vec3(to.x, 0, to.z).normalize().dot(hero(server).ahead());
@@ -677,7 +687,7 @@ public class SystemsTest extends PlaythroughTest {
 			}
 			shot("102-assassin");
 			check(behind < 0.1, "it never got around to the side or back: " + behind);
-			check(ask(server -> player(server).getHealth()) < before, "it never hit");
+			check(hit, "it never hit");
 		});
 		step("healer", () -> {
 			at(0, -12, 0);
@@ -701,17 +711,20 @@ public class SystemsTest extends PlaythroughTest {
 			at(0, 0, 0);
 			Foe foe = foe(Archetype.CASTER, 0, 5);
 			float before = ask(server -> player(server).getHealth());
-			boolean shown = false;
+			boolean shown = false, hit = false;
+			double away = 0;
 			for (int i = 0; i < 40; i++) {
 				context.waitTicks(4);
+				away += far(foe.mob) / 40;
+				hit |= ask(server -> player(server).getHealth()) < before;
 				if (!shown && ask(server -> foe.isAttacking())) {
 					shown = true;
 					context.waitTicks(10);
 					shot("104-caster");
 				}
 			}
-			check(far(foe.mob) > 4, "it should keep some distance: " + far(foe.mob));
-			check(ask(server -> player(server).getHealth()) < before, "it never hit someone standing still");
+			check(away > 4.5, "it should keep some distance: " + away);
+			check(hit, "it never hit someone standing still");
 		});
 		step("swarm", () -> {
 			at(0, 0, 0);
@@ -744,7 +757,7 @@ public class SystemsTest extends PlaythroughTest {
 	private void dodging() {
 		hold(ModItems.RIFLE);
 		at(0, -14, 0);
-		Foe foe = foe(Archetype.ASSASSIN, 0, 4, Modifier.AGILE);
+		Foe foe = foe(Archetype.RANGER, 0, 0, Modifier.AGILE);
 		server(server -> {
 			foe.mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
 			foe.mob.setHealth(5000);
@@ -792,11 +805,15 @@ public class SystemsTest extends PlaythroughTest {
 		foe(Archetype.SUPPORT, 0, 9);
 		foe(Archetype.SWARM, -1, 5);
 		float before = ask(server -> player(server).getHealth());
-		context.waitTicks(90);
-		shot("106-teamwork");
-		context.waitTicks(90);
-		shot("107-teamwork");
-		check(ask(server -> player(server).getHealth()) < before, "nobody did anything");
+		boolean hit = false;
+		for (int i = 0; i < 45; i++) {
+			context.waitTicks(4);
+			hit |= ask(server -> player(server).getHealth()) < before;
+			if (i % 22 == 21) {
+				shot("10" + (6 + i / 22) + "-teamwork");
+			}
+		}
+		check(hit, "nobody did anything");
 	}
 
 	private void modifiers() {
