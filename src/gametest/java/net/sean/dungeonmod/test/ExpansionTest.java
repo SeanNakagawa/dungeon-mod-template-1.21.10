@@ -99,7 +99,7 @@ public class ExpansionTest extends SystemsTest {
 	}
 
 	private Entity npc(Npc which) {
-		return ask(server -> player(server).level().getEntitiesOfClass(Villager.class, player(server).getBoundingBox().inflate(60), one -> Npc.of(one) == which).stream().findFirst().orElse(null));
+		return ask(server -> player(server).level().getEntitiesOfClass(Villager.class, player(server).getBoundingBox().inflate(60), one -> Npc.of(one) == which).stream().min(java.util.Comparator.comparingDouble(one -> one.distanceToSqr(player(server)))).orElse(null));
 	}
 
 	// ---- Without a run ----
