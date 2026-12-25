@@ -229,7 +229,8 @@ public final class Layout {
 			boolean fight = room.kind.hasMobs() && room.kind != Kind.LAIR;
 			// Optional ones only fit their own kind of room, so they don't use up the chances of the rest.
 			float chance = fight ? config.events.chance + floor * config.events.perFloor : 0.55F;
-			if ((!fight || many < config.events.most) && random.nextFloat() < chance) {
+			boolean first = joined(room.id, start.id); // the first fight is a plain one, and already waiting behind the door
+			if ((!fight || many < config.events.most && !first) && random.nextFloat() < chance) {
 				List<RoomEvent.Kind> fits = bag.stream().filter(kind -> kind.where() == room.kind || kind.where() == null && fight).toList();
 				RoomEvent.Kind kind = pick(fits, RoomEvent.Kind::weight, random);
 				if (kind != null) {
@@ -238,7 +239,7 @@ public final class Layout {
 					many += fight ? 1 : 0;
 				}
 			}
-			if (room.kind.hasMobs() && !joined(room.id, start.id)) {
+			if (room.kind.hasMobs() && !first) {
 				room.modifiers = RoomModifier.pick(floor, random);
 			}
 		}
