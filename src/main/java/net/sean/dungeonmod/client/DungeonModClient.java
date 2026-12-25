@@ -76,8 +76,8 @@ public class DungeonModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		KeyMapping.Category category = KeyMapping.Category.register(DungeonMod.id("dungeon"));
-		key(Slot.PRIMARY, "primary", InputConstants.Type.MOUSE, 0, category, FIGHTING);
-		key(Slot.SECONDARY, "secondary", InputConstants.Type.MOUSE, 1, category, FIGHTING);
+		key(Slot.PRIMARY, "primary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_LEFT, category, FIGHTING);
+		key(Slot.SECONDARY, "secondary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_RIGHT, category, FIGHTING);
 		key(Slot.ABILITY_1, "ability_1", InputConstants.Type.KEYBOARD, InputConstants.KEY_G, category, FIGHTING);
 		key(Slot.ABILITY_2, "ability_2", InputConstants.Type.KEYBOARD, InputConstants.KEY_Z, category, FIGHTING);
 		key(Slot.ULTIMATE, "ultimate", InputConstants.Type.KEYBOARD, InputConstants.KEY_Q, category, FIGHTING);

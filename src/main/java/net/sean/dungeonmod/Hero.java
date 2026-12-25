@@ -300,7 +300,7 @@ public class Hero {
 		rageEnds = now + RAGE_TICKS;
 		player.setHealth(Math.max(1, player.getHealth() - player.getMaxHealth() * RAGE_COST));
 		Net.play(player, Move.RAGE);
-		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, RAGE_TICKS, 0, false, false));
+		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, RAGE_TICKS, 0, false, false, false));
 		later.add(new Later(now + 7, () -> {
 			sound(player, SoundEvents.RAVAGER_ROAR, 0.8F, 1.2F);
 			player.level().sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 1, player.getZ(), 20, 0.4, 0.6, 0.4, 0);

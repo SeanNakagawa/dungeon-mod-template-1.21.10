@@ -12,6 +12,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -56,9 +57,14 @@ public final class Dungeon {
 	private static final Set<UUID> party = new HashSet<>();
 	private static final Set<UUID> down = new HashSet<>();
 	private static final List<Mob> mobs = new ArrayList<>();
+	private static final List<Drop> drops = new ArrayList<>();
 	private static Mob boss;
 	private static Vec3 slamSpot = Vec3.ZERO;
 	private static ServerBossEvent bossBar;
+
+	/** Loot on the floor and whose it is. */
+	private record Drop(ItemEntity item, UUID owner) {
+	}
 
 	private Dungeon() {
 	}
@@ -70,6 +76,7 @@ public final class Dungeon {
 		party.clear();
 		down.clear();
 		mobs.clear();
+		drops.clear();
 		boss = null;
 		bossBar = null;
 	}
@@ -282,10 +289,10 @@ public final class Dungeon {
 		RandomSource random = level.getRandom();
 		// Stand-in monsters for now. Ours come later.
 		switch (room) {
-			case 1 -> ring(level, EntityTypes.HUSK, 5 + extra * 2, 26 * tougher, 3);
+			case 1 -> ring(level, EntityTypes.ZOMBIE, 5 + extra * 2, 26 * tougher, 3);
 			case 2 -> {
-				ring(level, EntityTypes.HUSK, 6 + extra * 2, 32 * tougher, 3);
-				ring(level, EntityTypes.STRAY, 2 + extra, 22 * tougher, 3);
+				ring(level, EntityTypes.ZOMBIE, 6 + extra * 2, 32 * tougher, 3);
+				ring(level, EntityTypes.SKELETON, 2 + extra, 22 * tougher, 3);
 			}
 			default -> {
 				boss = spawn(level, EntityTypes.HUSK, Places.ARENA.add(0, 0, 8), 420 * tougher, 6);
@@ -354,6 +361,7 @@ public final class Dungeon {
 		set(mob, Attributes.FOLLOW_RANGE, 48);
 		mob.setHealth(health);
 		mob.setPersistenceRequired();
+		mob.skipDropExperience();
 		level.addFreshEntity(mob);
 		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.5, at.z, 20, 0.3, 0.6, 0.3, 0.03);
 		mobs.add(mob);
@@ -391,10 +399,20 @@ public final class Dungeon {
 		RandomSource random = level.getRandom();
 		item.setDeltaMovement(random.nextGaussian() * 0.12, 0.35, random.nextGaussian() * 0.12);
 		level.addFreshEntity(item);
+		drops.add(new Drop(item, owner.getUUID()));
 	}
 
 	/** Clears rotten flesh and arrows' worth of vanilla drops, so only our loot is on the floor. */
 	private static void tidy(ServerLevel level) {
+		// Your own loot flies to you when you get close.
+		drops.removeIf(drop -> drop.item.isRemoved());
+		for (Drop drop : drops) {
+			ServerPlayer owner = level.getServer().getPlayerList().getPlayer(drop.owner);
+			if (owner != null && !owner.isSpectator() && drop.item.tickCount > 15 && drop.item.distanceTo(owner) < 7) {
+				drop.item.setDeltaMovement(owner.position().add(0, 0.6, 0).subtract(drop.item.position()).normalize().scale(0.45));
+				drop.item.needsSync = true;
+			}
+		}
 		for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, arena())) {
 			if (item.getItem().is(net.minecraft.world.item.Items.ROTTEN_FLESH) || item.getItem().is(net.minecraft.world.item.Items.BONE)
 					|| item.getItem().is(net.minecraft.world.item.Items.ARROW) || item.getItem().is(net.minecraft.world.item.Items.TIPPED_ARROW)
@@ -434,6 +452,13 @@ public final class Dungeon {
 	}
 
 	private static void finish(MinecraftServer server) {
+		for (Drop drop : drops) { // anything you didn't reach still comes home with you
+			ServerPlayer owner = server.getPlayerList().getPlayer(drop.owner);
+			if (owner != null && !drop.item.isRemoved()) {
+				owner.getInventory().placeItemBackInInventory(drop.item.getItem().copy());
+				drop.item.discard();
+			}
+		}
 		List<ServerPlayer> fighters = here(server, true);
 		mobs.forEach(Entity::discard);
 		if (bossBar != null) {
@@ -447,6 +472,7 @@ public final class Dungeon {
 	}
 
 	private static void title(ServerPlayer player, String text) {
+		player.connection.send(new ClientboundSetTitlesAnimationPacket(4, 22, 10));
 		player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(text)));
 	}
 }

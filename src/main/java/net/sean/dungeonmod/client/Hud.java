@@ -29,6 +29,12 @@ public final class Hud {
 		for (Identifier hidden : new Identifier[] {VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR}) {
 			HudElementRegistry.replaceElement(hidden, vanilla -> NOTHING);
 		}
+		// The level number sits right where our bars are.
+		HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (graphics, delta) -> {
+			if (!DungeonModClient.fighting()) {
+				vanilla.extractRenderState(graphics, delta);
+			}
+		});
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, DungeonMod.id("bars"), Hud::draw);
 	}
 
@@ -92,6 +98,7 @@ public final class Hud {
 		graphics.fill(x + 2, y + 24 - Math.round(22 * charge / 100F), x + 24, y + 24, ready ? 0xFFB8321F : 0xFF5A2A50);
 		icon(graphics, "worldbreaker", x + 5, y + 5);
 		if (!ready) {
+			graphics.fill(x + 2, y + 2, x + 24, y + 24, 0x90120B19);
 			String text = charge + "%";
 			graphics.text(font, text, x + 13 - font.width(text) / 2, y + 9, INK, true);
 		}

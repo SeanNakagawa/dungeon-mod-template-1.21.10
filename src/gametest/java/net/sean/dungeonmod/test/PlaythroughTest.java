@@ -1,5 +1,6 @@
 package net.sean.dungeonmod.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -32,7 +33,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("03-ready");
 			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 200);
 			world.getServer().waitFor(server -> Dungeon.room() == 1, 200);
-			context.waitTicks(25);
+			context.waitTicks(40);
 			context.takeScreenshot("04-room-1");
 
 			shoot(context, Slot.PRIMARY, "05-slash-right", 2, 2);
@@ -67,6 +68,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 			context.takeScreenshot("14-loot");
 			world.getServer().runOnServer(server -> {
 				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				int coins = player.getInventory().countItem(ModItems.COIN), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
+				System.out.println("LOOT coins=" + coins + " axes=" + axes);
 				if (player.getFoodData().getFoodLevel() != 17) {
 					throw new AssertionError("hunger is still moving");
 				}
@@ -74,6 +77,14 @@ public class PlaythroughTest implements FabricClientGameTest {
 			world.getServer().waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 400);
 			context.waitTicks(30);
 			context.takeScreenshot("15-back-in-town");
+			world.getServer().runOnServer(server -> {
+				ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+				int coins = player.getInventory().countItem(ModItems.COIN), axes = player.getInventory().countItem(ModItems.BERSERKER_AXE);
+				System.out.println("HOME coins=" + coins + " axes=" + axes);
+				if (coins < 26 || axes != 3) {
+					throw new AssertionError("the boss loot didn't come home");
+				}
+			});
 
 			// Q with the axe out must not throw it.
 			press(context, Slot.ULTIMATE);
@@ -93,6 +104,11 @@ public class PlaythroughTest implements FabricClientGameTest {
 	}
 
 	private static void press(ClientGameTestContext context, Slot slot) {
+		// Real mouse buttons, so a wrong default can't slip through.
+		if (slot == Slot.PRIMARY || slot == Slot.SECONDARY) {
+			context.getInput().pressMouse(slot == Slot.PRIMARY ? InputConstants.MOUSE_BUTTON_LEFT : InputConstants.MOUSE_BUTTON_RIGHT);
+			return;
+		}
 		context.getInput().pressKey(DungeonModClient.KEYS.get(slot));
 	}
 

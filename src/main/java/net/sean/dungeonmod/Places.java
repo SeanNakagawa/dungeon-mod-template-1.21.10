@@ -17,7 +17,7 @@ public final class Places {
 	public static final int ARENA_HALF = 17;
 	public static final Vec3 ARENA_SPAWN = ARENA.add(0, 0, -12);
 
-	private static final int TOWN_VERSION = 1, ARENA_VERSION = 1;
+	private static final int TOWN_VERSION = 1, ARENA_VERSION = 2;
 	private static final int TOWN_RADIUS = 27;
 
 	private Places() {
@@ -184,6 +184,14 @@ public final class Places {
 							}
 						}
 					}
+				}
+			}
+		}
+		for (int x = -15; x <= 15; x += 5) { // unseen lights, so you can read the fight
+			for (int z = -15; z <= 15; z += 5) {
+				BlockPos at = new BlockPos(cx + x, y + 4, cz + z);
+				if (level.getBlockState(at).isAir()) {
+					level.setBlock(at, Blocks.LIGHT.defaultBlockState(), 2);
 				}
 			}
 		}
