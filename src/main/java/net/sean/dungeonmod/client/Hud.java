@@ -206,6 +206,8 @@ public final class Hud {
 		return switch (key) {
 			case "Left Button" -> "LMB";
 			case "Right Button" -> "RMB";
+			case "Left Control", "Right Control" -> "Ctrl";
+			case "Left Shift", "Right Shift" -> "Shft";
 			default -> key.length() > 4 ? key.substring(0, 4) : key;
 		};
 	}

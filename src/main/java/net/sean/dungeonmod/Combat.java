@@ -44,7 +44,7 @@ public final class Combat {
 			damage = Formulas.crit(damage, stats);
 		}
 		damage = Foe.soften(mob, damage);
-		mob.setInvulnerableTime(0); // fast moves have to land every hit
+		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
 		if (!mob.hurtServer(level, level.damageSources().playerAttack(player), damage / Formulas.SHOWN)) {
 			return false;
 		}
@@ -89,7 +89,7 @@ public final class Combat {
 		if (!(target.level() instanceof ServerLevel level) || target instanceof Mob mob && Brain.isUntouchable(mob)) {
 			return;
 		}
-		target.setInvulnerableTime(0);
+		target.damageCooldownTime = 0;
 		if (target.hurtServer(level, level.damageSources().magic(), damage / Formulas.SHOWN)) {
 			Net.number(level, target, Math.max(1, Math.round(damage)), OVER_TIME, color, icon);
 			if (from != null && target instanceof Mob) {

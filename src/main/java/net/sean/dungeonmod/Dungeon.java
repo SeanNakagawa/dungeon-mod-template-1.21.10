@@ -799,7 +799,6 @@ public final class Dungeon {
 		boolean isBoss = mob == boss, mini = minis.containsKey(mob);
 		Foe foe = Foe.of(mob);
 		boolean elite = foe != null && !foe.modifiers.isEmpty();
-		Foe.died(mob);
 		// Tougher mobs carry more. A plain one on floor 1 has 28 health.
 		int worth = Math.round(mob.getMaxHealth() / 28 * (2 + floor));
 		List<ServerPlayer> fighters = here(level.getServer(), true);

@@ -67,7 +67,12 @@ public class DungeonMod implements ModInitializer {
 				!(entity instanceof ServerPlayer player) || Hero.of(player).allowDamage(source));
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player) || !Hero.of(player).refuseDeath() && !Dungeon.knockedOut(player));
-		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> Dungeon.mobDied(entity));
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			Dungeon.mobDied(entity);
+			if (entity instanceof net.minecraft.world.entity.Mob mob) {
+				Foe.died(mob);
+			}
+		});
 
 		// Right click: the blacksmith, his table, and treasure chests.
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {

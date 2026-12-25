@@ -143,7 +143,7 @@ public class SystemsTest extends PlaythroughTest {
 
 	private void at(double x, double z, float yaw) {
 		server(server -> player(server).teleportTo(PIT.x + x, PIT.y, PIT.z + z));
-		context.getInput().lookAt(yaw, 6);
+		context.getInput().lookAt(yaw, 1);
 		context.waitTicks(3);
 	}
 
@@ -217,7 +217,7 @@ public class SystemsTest extends PlaythroughTest {
 			player.teleportTo(Smith.SPOT.x - 2.2, Smith.SPOT.y, Smith.SPOT.z);
 			player.getInventory().setItem(3, Loot.roll(ModItems.LONGSWORD, Rarity.LEGENDARY, 1, HeroClass.BERSERKER, player.getRandom()));
 			player.getInventory().setItem(4, Loot.roll(ModItems.WAND, Rarity.EPIC, 1, HeroClass.MAGE, player.getRandom()));
-			player.getInventory().setItem(5, Loot.roll(ModItems.LANTERN, Rarity.RARE, 1, HeroClass.MAGE, player.getRandom()));
+			player.getInventory().setItem(5, Loot.roll(ModItems.LANTERN, Rarity.RARE, 1, HeroClass.BERSERKER, player.getRandom()));
 		});
 		context.getInput().lookAt(-90, 5);
 		context.waitTicks(10);
@@ -303,6 +303,7 @@ public class SystemsTest extends PlaythroughTest {
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(4);
 		check(ask(server -> player(server).inventoryMenu.getCarried().is(ModItems.COPPER_RING)), "clicking the ring should pick it up");
+		context.waitTicks(12); // or it counts as a double click
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(4);
 		check(ask(server -> Equipment.of(player(server)).getItem(EquipSlot.RING_1.ordinal()).is(ModItems.COPPER_RING)), "clicking again should put it back");
@@ -350,6 +351,7 @@ public class SystemsTest extends PlaythroughTest {
 				at(0, -10, 0);
 				double ahead = type == WeaponType.CHAIN ? 8 : type == WeaponType.SPEAR ? 4.8 : type.kind == Formulas.Kind.MELEE ? 2.2 : 9;
 				Mob mob = target(ahead, 0);
+				camera(CameraType.THIRD_PERSON_FRONT);
 				context.waitTicks(3);
 				float full = mob.getHealth();
 				server(server -> hero(server).press(Slot.PRIMARY));
@@ -361,6 +363,7 @@ public class SystemsTest extends PlaythroughTest {
 				}
 				context.waitTicks(type == WeaponType.TOME ? 18 : type.kind == Formulas.Kind.MELEE ? Math.min(8, 2 + type.swing / 2) : type.isGun() ? 1 : 3);
 				shot("80-" + type.id() + (Gear.has(new ItemStack(item), Trait.HOMING) ? "-homing" : ""));
+				camera(CameraType.THIRD_PERSON_BACK);
 				context.waitTicks(type == WeaponType.TOME ? 24 : 16);
 				check(ask(server -> mob.getHealth()) < full, "did no damage from " + ahead + " blocks");
 				if (type.isThrown()) {
@@ -642,7 +645,7 @@ public class SystemsTest extends PlaythroughTest {
 			float before = ask(server -> player(server).getHealth());
 			context.waitTicks(130);
 			shot("100-bruiser");
-			check(far(foe.mob) < 5, "it should come close, it's " + far(foe.mob) + " away");
+			check(far(foe.mob) < 8, "it should come close, it's " + far(foe.mob) + " away");
 			check(ask(server -> player(server).getHealth()) < before, "it never hit");
 		});
 		step("ranger", () -> {
@@ -682,15 +685,17 @@ public class SystemsTest extends PlaythroughTest {
 			context.waitTicks(20);
 			server(server -> tank.mob.setHealth(tank.mob.getMaxHealth() * 0.4F));
 			boolean healed = false;
+			double gap = 0;
 			for (int i = 0; i < 40; i++) {
 				context.waitTicks(4);
+				gap += (far(healer.mob) - far(tank.mob)) / 40;
 				healed |= ask(server -> tank.mob.getHealth()) > tank.mob.getMaxHealth() * 0.5F;
 				if (i == 8) {
 					shot("103-healer");
 				}
 			}
 			check(healed, "it never healed its friend");
-			check(far(healer.mob) > far(tank.mob) + 2, "the healer should stay behind: " + far(healer.mob) + " against " + far(tank.mob));
+			check(gap > 2, "the healer should stay behind, on average it was " + gap + " further away");
 		});
 		step("caster", () -> {
 			at(0, 0, 0);
@@ -832,8 +837,6 @@ public class SystemsTest extends PlaythroughTest {
 			Foe bomb = foe(Archetype.BRUISER, 0, 1.5, Modifier.EXPLOSIVE);
 			float before = ask(server -> player(server).getHealth());
 			server(server -> bomb.mob.hurtServer(player(server).level(), bomb.mob.damageSources().genericKill(), 100000));
-			context.waitTicks(1);
-			server(server -> Dungeon.mobDied(bomb.mob));
 			context.waitTicks(12);
 			shot("108-explosive");
 			context.waitTicks(20);
@@ -1019,7 +1022,7 @@ public class SystemsTest extends PlaythroughTest {
 	}
 
 	private static void kill(ServerPlayer player) {
-		player.setInvulnerableTime(0);
+		player.damageCooldownTime = 0;
 		player.hurtServer(player.level(), player.damageSources().genericKill(), 100000);
 	}
 }

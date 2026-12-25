@@ -345,14 +345,14 @@ public class PlaythroughTest implements FabricClientGameTest {
 			Hero hero = hero(server);
 			// Defense
 			player.setHealth(player.getMaxHealth());
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			Mob dummy = dummy(server);
 			float before = player.getHealth(), defense = hero.stats().get(Stat.DEFENSE);
 			Combat.strike(dummy, player, 50);
 			float lost = (before - player.getHealth()) * Formulas.SHOWN, expected = Formulas.afterDefense(50, defense);
 			check(defense > 50 && Math.abs(lost - expected) < 1, "Defense: lost " + lost + ", expected " + expected);
 			// Shields go first
-			player.setInvulnerableTime(0);
+			player.damageCooldownTime = 0;
 			player.setHealth(player.getMaxHealth());
 			hero.shield(100, 100);
 			Combat.strike(dummy, player, 50);
