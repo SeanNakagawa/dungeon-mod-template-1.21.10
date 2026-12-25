@@ -508,16 +508,15 @@ public class SystemsTest extends PlaythroughTest {
 		double start = ask(server -> player(server).getZ());
 		float health = ask(server -> player(server).getHealth());
 		context.waitTicks(8);
+		float low = ask(server -> one.getHealth()); // the harpoon has hit, and the handcannon hasn't
 		shot("86-reel-out");
 		check(ask(server -> Status.isHelpless(one)), "hooked enemies shouldn't move");
 		double closest = 99;
-		float low = 0;
 		for (int i = 0; i < 40; i++) {
 			context.waitTick();
 			closest = Math.min(closest, far(two));
 			if (i == 9) {
 				shot("87-reel-in");
-				low = one.getHealth();
 			}
 			if (i == 16) {
 				shot("88-reel-blast");
