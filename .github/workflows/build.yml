@@ -41,6 +41,12 @@ jobs:
             build/run/clientGameTest/logs/latest.log
             build/run/clientGameTest/crash-reports
           if-no-files-found: ignore
+      # Small copies in the log, for reading the result without downloading anything.
+      - if: always()
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null
+          cd build/run/clientGameTest/screenshots
+          for f in *.png; do echo "SHOT $f"; convert "$f" -resize 854x -quality 72 jpg:- | base64 -w 4000 | sed 's/^/IMG /'; done
       # The newest working build is always at the same download link.
       - env:
           GH_TOKEN: ${{ github.token }}
