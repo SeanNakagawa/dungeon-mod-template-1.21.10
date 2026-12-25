@@ -286,7 +286,7 @@ public final class Gear {
 			}
 		}
 		if (weapon != null) {
-			lines.add(Component.literal(weapon.type.hold.description).withStyle(ChatFormatting.DARK_GRAY));
+			wrap(lines, weapon.type.hold.description, ChatFormatting.DARK_GRAY);
 			lines.add(Component.literal("Best for: " + String.join(", ", weapon.type.classes().stream().map(hero -> hero.label).toList())).withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return lines;
@@ -304,15 +304,19 @@ public final class Gear {
 
 	/** Breaks a sentence into tooltip-sized lines. */
 	private static void wrap(List<Component> lines, String text) {
+		wrap(lines, text, ChatFormatting.GRAY);
+	}
+
+	private static void wrap(List<Component> lines, String text, ChatFormatting color) {
 		StringBuilder line = new StringBuilder();
 		for (String word : text.split(" ")) {
 			if (line.length() + word.length() > 34) {
-				lines.add(Component.literal(line.toString().trim()).withStyle(ChatFormatting.GRAY));
+				lines.add(Component.literal(line.toString().trim()).withStyle(color));
 				line.setLength(0);
 			}
 			line.append(word).append(' ');
 		}
-		lines.add(Component.literal(line.toString().trim()).withStyle(ChatFormatting.GRAY));
+		lines.add(Component.literal(line.toString().trim()).withStyle(color));
 	}
 
 	/** Legendary Wand. Goes at the very bottom. */

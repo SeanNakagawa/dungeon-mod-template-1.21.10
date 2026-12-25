@@ -120,6 +120,7 @@ public class Hero {
 
 	public static void forget(ServerPlayer player) {
 		Equipment.save(player);
+		Downed.stand(player);
 		HEROES.remove(player.getUUID());
 	}
 
