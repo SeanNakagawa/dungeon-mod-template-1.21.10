@@ -898,7 +898,7 @@ public class ExpansionTest extends SystemsTest {
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 100, "it didn't count");
 		check(ask(server -> hero(server).progress.bosses.get(boss.id())) == beaten + 1, "the collection didn't count it");
 		context.waitTicks(76);
-		screen(one -> one instanceof ResultsScreen, "no results, but " + context.computeOnClient(client -> client.gui.screen() + " and " + ClientState.results) + " at " + ask(server -> Dungeon.phase() + " with " + player(server).getHealth() + (player(server).isSpectator() ? " as a spectator" : "")));
+		screen(one -> one instanceof ResultsScreen, "no results, but " + context.computeOnClient(client -> String.valueOf(client.gui.screen())) + " at " + ask(server -> Dungeon.phase() + " with " + player(server).getHealth() + (player(server).isSpectator() ? " as a spectator" : "")));
 		if (boss.floor() == Layout.FLOORS) {
 			shot("e53-results");
 		}
