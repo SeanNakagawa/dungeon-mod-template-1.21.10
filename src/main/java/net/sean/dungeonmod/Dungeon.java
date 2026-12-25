@@ -244,7 +244,7 @@ public final class Dungeon {
 	}
 
 	/** Right clicked a block in the dungeon. */
-	static void clicked(ServerPlayer player, BlockPos pos) {
+	public static void clicked(ServerPlayer player, BlockPos pos) {
 		if (!isHere(player) || layout == null || !inParty(player) || !isUp(player)) {
 			return;
 		}
@@ -735,6 +735,50 @@ public final class Dungeon {
 		if (++portal >= PORTAL_TICKS) {
 			startBoss(level);
 		}
+	}
+
+	/** For testing: puts an event, a modifier, an altar, a peddler or a trap where this player is. Returns false if there's no such thing. */
+	public static boolean force(ServerPlayer player, String what) {
+		int id = roomOf(player);
+		if (phase != Phase.FIGHT || id < 0) {
+			return false;
+		}
+		ServerLevel level = player.level();
+		Layout.Room room = layout.rooms.get(id);
+		BlockPos front = BlockPos.containing(player.position().add(Hero.of(player).ahead().scale(3)));
+		switch (what) {
+			case "altar" -> Altar.place(level, front);
+			case "peddler" -> Npc.PEDDLER.appear(level, Vec3.atBottomCenterOf(front), player.getYRot() + 180);
+			case "trap" -> level.setBlock(front.below(), ModItems.SPIKE_TRAP.defaultBlockState(), 2);
+			case "secret" -> {
+				Secret next = layout.secrets.stream().filter(secret -> !Secrets.isFound(secret)).findFirst().orElse(null);
+				if (next == null) {
+					return false;
+				}
+				Secrets.open(level, next);
+				Vec3 at = Secrets.center(next);
+				player.teleportTo(at.x, at.y, at.z);
+			}
+			default -> {
+				RoomEvent.Kind kind = RoomEvent.byId(what);
+				RoomModifier modifier = java.util.Arrays.stream(RoomModifier.values()).filter(one -> one.name().equalsIgnoreCase(what)).findFirst().orElse(null);
+				if (kind == null && modifier == null) {
+					return false;
+				}
+				room.event = kind == null ? null : what;
+				room.modifiers = modifier == null ? List.of() : List.of(modifier);
+				states[id] = kind != null && kind.optional() ? DONE : FIGHTING;
+				Encounter encounter = new Encounter(level, room, room.modifiers);
+				encounters.put(id, encounter);
+				if (modifier != null) {
+					for (int i = 0; i < 5; i++) {
+						send(level, room, null, false, false);
+					}
+				}
+				encounter.enter();
+			}
+		}
+		return true;
 	}
 
 	/** For testing: straight to the arena. */

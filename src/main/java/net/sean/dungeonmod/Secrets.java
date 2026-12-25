@@ -162,7 +162,7 @@ public final class Secrets {
 	}
 
 	/** A right click on something. Returns whether it was part of a secret. */
-	static boolean click(ServerPlayer player, BlockPos pos) {
+	public static boolean click(ServerPlayer player, BlockPos pos) {
 		ServerLevel level = player.level();
 		Runnable take = TAKES.remove(pos);
 		if (take != null) {
@@ -214,7 +214,7 @@ public final class Secrets {
 		return false;
 	}
 
-	static void open(ServerLevel level, Secret secret) {
+	public static void open(ServerLevel level, Secret secret) {
 		if (!FOUND.add(secret.id())) {
 			return;
 		}

@@ -211,7 +211,7 @@ public class SystemsTest extends PlaythroughTest {
 	// ---- Town ----
 
 	private void smith() {
-		check(ask(server -> player(server).level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, player(server).getBoundingBox().inflate(40), Smith::is).size()) == 1, "there should be one blacksmith");
+		check(ask(server -> player(server).level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, player(server).getBoundingBox().inflate(40), villager -> net.sean.dungeonmod.Npc.of(villager) == net.sean.dungeonmod.Npc.SMITH).size()) == 1, "there should be one blacksmith");
 		server(server -> {
 			ServerPlayer player = player(server);
 			player.teleportTo(Smith.SPOT.x - 2.2, Smith.SPOT.y, Smith.SPOT.z);

@@ -157,6 +157,16 @@ public class DungeonMod implements ModInitializer {
 					Hero.of(context.getSource().getPlayerOrException()).recharge();
 					return 1;
 				}))
+				// Something particular in the room you're in: an event, a modifier, altar, peddler, trap or secret.
+				.then(Commands.literal("try").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+						.then(Commands.argument("what", StringArgumentType.word()).suggests((context, builder) -> {
+							RoomEvent.KINDS.forEach(kind -> builder.suggest(kind.id()));
+							for (RoomModifier modifier : RoomModifier.values()) {
+								builder.suggest(modifier.name().toLowerCase(java.util.Locale.ROOT));
+							}
+							java.util.List.of("altar", "peddler", "trap", "secret").forEach(builder::suggest);
+							return builder.buildFuture();
+						}).executes(context -> Dungeon.force(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "what")) ? 1 : 0)))
 				// Skips to the boss of the floor you're on.
 				.then(Commands.literal("boss").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context ->
 						Dungeon.skipToBoss(context.getSource().getServer()) ? 1 : 0))
