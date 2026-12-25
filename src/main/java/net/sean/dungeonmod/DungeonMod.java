@@ -7,10 +7,13 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -31,12 +34,18 @@ public class DungeonMod implements ModInitializer {
 		ModItems.register();
 		Net.register();
 		Hero.register();
+		Equipment.register();
+		Downed.register();
+		// Bosses on deep floors have more health than the game normally allows.
+		((net.sean.dungeonmod.mixin.RangedAttributeAccessor) net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH.value()).dungeon$setMax(1_000_000);
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Cutscenes.tick(server.getPlayerList().getPlayers());
 			Dungeon.tick(server);
+			Foe.tickAll();
 			Brain.tickAll();
 			Bolt.tickAll();
+			Thrown.tickAll();
 			Status.tickAll();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				Hero.of(player).tick();
@@ -47,8 +56,10 @@ public class DungeonMod implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Dungeon.reset();
 			Hero.forgetAll();
+			Foe.clearAll();
 			Brain.clearAll();
 			Bolt.clearAll();
+			Thrown.clearAll();
 			Status.clearAll();
 			Cutscenes.stop();
 		});
@@ -57,6 +68,30 @@ public class DungeonMod implements ModInitializer {
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer player) || !Hero.of(player).refuseDeath() && !Dungeon.knockedOut(player));
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> Dungeon.mobDied(entity));
+
+		// Right click: the blacksmith, his table, and treasure chests.
+		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (!Smith.is(entity) && !(level.isClientSide() && level.dimension() == Dungeon.LEVEL && entity instanceof net.minecraft.world.entity.npc.villager.Villager)) {
+				return InteractionResult.PASS;
+			}
+			if (player instanceof ServerPlayer clicked) {
+				Net.tell(clicked, "smith", "salvage");
+			}
+			return InteractionResult.SUCCESS;
+		});
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (level.dimension() != Dungeon.LEVEL || !Crates.isClickable(level.getBlockState(hit.getBlockPos()).getBlock())) {
+				return InteractionResult.PASS;
+			}
+			if (player instanceof ServerPlayer clicked) {
+				if (level.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.SMITHING_TABLE)) {
+					Net.tell(clicked, "smith", "reforge");
+				} else {
+					Crates.open(clicked, hit.getBlockPos());
+				}
+			}
+			return InteractionResult.SUCCESS;
+		});
 
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> {
 			if (Dungeon.isOurs(context.getOptional(LootContextParams.THIS_ENTITY))) {
@@ -92,6 +127,29 @@ public class DungeonMod implements ModInitializer {
 							Hero.addCoins(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "amount"));
 							return 1;
 						})))
+				.then(Commands.literal("essence").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+						.then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000000)).executes(context -> {
+							Hero hero = Hero.of(context.getSource().getPlayerOrException());
+							hero.progress.essence += IntegerArgumentType.getInteger(context, "amount");
+							hero.progress.aether += IntegerArgumentType.getInteger(context, "amount");
+							hero.save();
+							return 1;
+						})))
+				.then(Commands.literal("loot").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
+					Hero hero = Hero.of(context.getSource().getPlayerOrException());
+					hero.take(Loot.roll(hero.player.getRandom(), Hero.unlocked(hero.player), 3, hero.heroClass(), Rarity.UNCOMMON));
+					return 1;
+				}))
+				.then(Commands.literal("foe").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+						.then(Commands.argument("type", StringArgumentType.word()).suggests((context, builder) -> {
+							Archetype.all().forEach(type -> builder.suggest(type.id));
+							return builder.buildFuture();
+						}).executes(context -> foe(context, "")).then(Commands.argument("modifier", StringArgumentType.word()).suggests((context, builder) -> {
+							for (Modifier modifier : Modifier.values()) {
+								builder.suggest(modifier.name().toLowerCase(java.util.Locale.ROOT));
+							}
+							return builder.buildFuture();
+						}).executes(context -> foe(context, StringArgumentType.getString(context, "modifier"))))))
 				.then(Commands.literal("unlock").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(context -> {
 					Hero.unlock(context.getSource().getPlayerOrException(), Layout.FLOORS);
 					return 1;
@@ -111,5 +169,17 @@ public class DungeonMod implements ModInitializer {
 							});
 							return 1;
 						})))));
+	}
+
+	/** An enemy to try things on, a few blocks ahead. */
+	private static int foe(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String modifier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		ServerPlayer player = context.getSource().getPlayerOrException();
+		Archetype type = Archetype.byId(StringArgumentType.getString(context, "type"));
+		if (type == null) {
+			return 0;
+		}
+		java.util.List<Modifier> modifiers = java.util.Arrays.stream(Modifier.values()).filter(one -> one.name().equalsIgnoreCase(modifier)).toList();
+		Dungeon.spawnFoe(player.level(), type, player.position().add(Hero.of(player).ahead().scale(6)), Formulas.mobLevel(Dungeon.floor(), 0), -1, modifiers).wake();
+		return 1;
 	}
 }

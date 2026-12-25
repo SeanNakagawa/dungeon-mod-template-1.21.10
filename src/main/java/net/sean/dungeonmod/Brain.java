@@ -35,6 +35,9 @@ public final class Brain {
 	/** Where the current attack will land. */
 	public Area aim;
 	public float yaw;
+	/** The friend it's helping, for healers. */
+	Foe friend;
+	private java.util.function.BooleanSupplier myTurn = () -> true;
 
 	private final List<Phase> phases = new ArrayList<>();
 	private final Map<Attack, Integer> ready = new HashMap<>();
@@ -70,10 +73,26 @@ public final class Brain {
 		return this;
 	}
 
+	/** Starts the list of phases over with this one. */
+	Brain only(double from, Attack... attacks) {
+		phases.clear();
+		return phase(from, attacks);
+	}
+
 	/** Can't be frozen or stunned. */
 	public Brain steady() {
 		steady = true;
 		return this;
+	}
+
+	/** Asked right before every attack, for taking turns with others. */
+	Brain waitFor(java.util.function.BooleanSupplier turn) {
+		myTurn = turn;
+		return this;
+	}
+
+	public boolean isAttacking() {
+		return attack != null;
 	}
 
 	/** Ticks between attacks. */
@@ -131,6 +150,11 @@ public final class Brain {
 				next.action.run();
 			}
 		}
+		if (Status.isHelpless(mob)) { // frozen halfway through
+			attack = null;
+			resting = Math.max(resting, 8);
+			return;
+		}
 		if (untouchable > 0) {
 			untouchable--;
 			hold();
@@ -163,6 +187,7 @@ public final class Brain {
 			if (attack.follow) {
 				face();
 			}
+			attack.onWarning.accept(this, tick);
 		} else if (tick == attack.warn) {
 			attack.onStrike.accept(this);
 		}
@@ -172,7 +197,7 @@ public final class Brain {
 		if (attack != null && tick >= attack.warn + attack.active) {
 			last = attack;
 			ready.put(attack, now + attack.cooldown);
-			resting = attack.rest + pause;
+			resting = attack.rest + pause * (80 + mob.getRandom().nextInt(41)) / 100;
 			attack = null;
 		}
 	}
@@ -184,11 +209,11 @@ public final class Brain {
 		}
 		double far = target.distanceTo(mob);
 		List<Attack> options = new ArrayList<>(phases.get(phase).attacks.stream()
-				.filter(option -> far >= option.near && far <= option.far && ready.getOrDefault(option, 0) <= now).toList());
+				.filter(option -> far >= option.near && far <= option.far && ready.getOrDefault(option, 0) <= now && option.when.test(this)).toList());
 		if (options.size() > 1) {
 			options.remove(last); // not the same thing twice in a row
 		}
-		if (options.isEmpty()) {
+		if (options.isEmpty() || !myTurn.getAsBoolean()) {
 			return;
 		}
 		double left = mob.getRandom().nextDouble() * options.stream().mapToDouble(option -> option.weight).sum();
@@ -241,11 +266,11 @@ public final class Brain {
 
 	/** Players in this fight. */
 	public List<ServerPlayer> players() {
-		return level().players().stream().filter(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && p.distanceTo(mob) < 60).toList();
+		return level().players().stream().filter(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && !Downed.is(p) && p.distanceTo(mob) < 60).toList();
 	}
 
 	public ServerPlayer target() {
-		return mob.getTarget() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator() ? player
+		return mob.getTarget() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator() && !Downed.is(player) ? player
 				: players().stream().min(java.util.Comparator.comparingDouble(mob::distanceTo)).orElse(null);
 	}
 
@@ -287,8 +312,12 @@ public final class Brain {
 
 	public void hurt(ServerPlayer player, float damage, Vec3 push) {
 		if (!Hero.of(player).isSafe()) {
-			Combat.strike(mob, player, damage * power);
-			Hero.of(player).push(push);
+			float dealt = damage * power * Foe.dealing(mob);
+			Combat.strike(mob, player, dealt);
+			Foe.landed(mob, player, dealt);
+			if (push.lengthSqr() > 0.08) { // small hits don't stop you in your tracks
+				Hero.of(player).push(push);
+			}
 		}
 	}
 

@@ -44,8 +44,10 @@ public final class Rooms {
 					Blocks.BONE_BLOCK, Blocks.SOUL_LANTERN);
 			case NEST -> new Look(all(Blocks.MOSS_BLOCK, Blocks.ROOTED_DIRT, Blocks.COARSE_DIRT), all(Blocks.MOSSY_COBBLESTONE, Blocks.COBBLESTONE),
 					Blocks.MOSSY_STONE_BRICKS, Blocks.BROWN_MUSHROOM);
+			case LAIR -> new Look(all(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.GILDED_BLACKSTONE), all(Blocks.POLISHED_BLACKSTONE, Blocks.POLISHED_BLACKSTONE_BRICKS),
+					Blocks.CHISELED_POLISHED_BLACKSTONE, Blocks.LANTERN);
 			case BARRACKS -> new Look(all(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.STRIPPED_SPRUCE_LOG), all(Blocks.STONE_BRICKS, Blocks.COBBLESTONE),
-					Blocks.SPRUCE_LOG, Blocks.BARREL);
+					Blocks.SPRUCE_LOG, Blocks.HAY_BLOCK);
 			case EMBER -> new Look(all(Blocks.NETHER_BRICKS, Blocks.NETHER_BRICKS, Blocks.BLACKSTONE), all(Blocks.RED_NETHER_BRICKS, Blocks.NETHER_BRICKS),
 					Blocks.CHISELED_NETHER_BRICKS, Blocks.SHROOMLIGHT);
 		};
@@ -185,7 +187,6 @@ public final class Rooms {
 		switch (room.kind) {
 			case START -> {
 				put(level, x0 + 11, y + 1, z0 + 11, Blocks.CAMPFIRE);
-				put(level, x0 + 7, y + 1, z0 + 4, Blocks.BARREL);
 				put(level, x0 + 15, y + 1, z0 + 4, Blocks.CRAFTING_TABLE);
 			}
 			case TREASURE -> {

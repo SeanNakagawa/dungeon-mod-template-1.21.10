@@ -13,4 +13,12 @@ public class ItemStackMixin {
 	private void dungeon$unbreakable(CallbackInfoReturnable<Boolean> info) {
 		info.setReturnValue(false);
 	}
+
+	// Reforging takes the place of enchanting for our items.
+	@Inject(method = "isEnchantable", at = @At("HEAD"), cancellable = true)
+	private void dungeon$reforgeInstead(CallbackInfoReturnable<Boolean> info) {
+		if (((ItemStack) (Object) this).has(net.sean.dungeonmod.Gear.RARITY)) {
+			info.setReturnValue(false);
+		}
+	}
 }

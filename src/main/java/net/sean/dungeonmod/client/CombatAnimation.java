@@ -122,6 +122,82 @@ public class CombatAnimation implements IAnimation {
 				.at(3, RIGHT_ARM, -92, -8, 0, LEFT_ARM, -70, 55, 0, TORSO, 0, -12, 0)
 				.at(4, RIGHT_ARM, -98, -8, 0, LEFT_ARM, -50, 75, 0, TORSO, 0, -16, 0)
 				.at(9, RIGHT_ARM, -88, -8, 0, LEFT_ARM, -60, 50, 0, TORSO, 0, -8, 0));
+		CLIPS.put(Move.BACKHAND, new Clip()
+				.at(0, TORSO, 5, -30, 0, RIGHT_ARM, -80, -60, 0, LEFT_ARM, 25, 0, -15)
+				.at(2, TORSO, 5, -38, 0, RIGHT_ARM, -85, -70, 0)
+				.at(4.5F, TORSO, 0, 30, 0, RIGHT_ARM, -90, 75, 0, LEFT_ARM, 30, 0, -25)
+				.at(9, TORSO, 0, 18, 0, RIGHT_ARM, -70, 60, 0, LEFT_ARM, 15, 0, -15));
+		// Two hands on one long weapon.
+		CLIPS.put(Move.CLEAVE_RIGHT, new Clip()
+				.at(0, TORSO, 0, 30, 0, RIGHT_ARM, -80, 50, 0, LEFT_ARM, -75, 70, 0)
+				.at(4, TORSO, -5, 55, 0, RIGHT_ARM, -105, 80, 0, LEFT_ARM, -95, 95, 0)
+				.at(7.5F, TORSO, 12, -50, 0, RIGHT_ARM, -75, -45, 0, LEFT_ARM, -70, -20, 0, RIGHT_LEG, -20, 0, 4, LEFT_LEG, 20, 0, -4)
+				.at(14, TORSO, 6, -30, 0, RIGHT_ARM, -60, -35, 0, LEFT_ARM, -60, -10, 0));
+		CLIPS.put(Move.CLEAVE_LEFT, new Clip()
+				.at(0, TORSO, 5, -30, 0, RIGHT_ARM, -75, -50, 0, LEFT_ARM, -80, -30, 0)
+				.at(4, TORSO, 0, -55, 0, RIGHT_ARM, -95, -85, 0, LEFT_ARM, -105, -60, 0)
+				.at(7.5F, TORSO, 12, 50, 0, RIGHT_ARM, -70, 30, 0, LEFT_ARM, -75, 55, 0, LEFT_LEG, -20, 0, -4, RIGHT_LEG, 20, 0, 4)
+				.at(14, TORSO, 6, 30, 0, RIGHT_ARM, -60, 15, 0, LEFT_ARM, -60, 40, 0));
+		CLIPS.put(Move.OVERHEAD, new Clip()
+				.at(0, TORSO, 0, 0, 0, RIGHT_ARM, -90, -15, 0, LEFT_ARM, -90, 15, 0)
+				.at(6, TORSO, -18, 0, 0, RIGHT_ARM, -200, -10, 0, LEFT_ARM, -200, 10, 0, RIGHT_LEG, -15, 0, 4, LEFT_LEG, 20, 0, -4)
+				.at(9, TORSO, 32, 0, 0, RIGHT_ARM, -40, -12, 0, LEFT_ARM, -40, 12, 0, RIGHT_LEG, -30, 0, 5, LEFT_LEG, 35, 0, -5)
+				.at(20, TORSO, 22, 0, 0, RIGHT_ARM, -45, -12, 0, LEFT_ARM, -45, 12, 0, RIGHT_LEG, -20, 0, 5, LEFT_LEG, 25, 0, -5));
+		CLIPS.put(Move.THRUST, new Clip()
+				.at(0, TORSO, 0, 35, 0, RIGHT_ARM, -45, 25, 0, LEFT_ARM, -80, 45, 0)
+				.at(2, TORSO, 0, 48, 0, RIGHT_ARM, -30, 35, 0, LEFT_ARM, -80, 60, 0)
+				.at(4, TORSO, 10, -22, 0, RIGHT_ARM, -92, -20, 0, LEFT_ARM, -75, 5, 0, LEFT_LEG, -30, 0, -3, RIGHT_LEG, 30, 0, 3)
+				.at(10, TORSO, 5, 0, 0, RIGHT_ARM, -70, 0, 0, LEFT_ARM, -70, 20, 0));
+		CLIPS.put(Move.STAB_RIGHT, new Clip()
+				.at(0, TORSO, 5, 20, 0, RIGHT_ARM, -55, 15, 0)
+				.at(1.5F, TORSO, 10, -25, 0, RIGHT_ARM, -95, -15, 0, LEFT_ARM, 15, 0, -15)
+				.at(5, TORSO, 5, -10, 0, RIGHT_ARM, -80, -8, 0));
+		CLIPS.put(Move.STAB_LEFT, new Clip()
+				.at(0, TORSO, 5, -20, 0, LEFT_ARM, -55, -15, 0)
+				.at(1.5F, TORSO, 10, 25, 0, LEFT_ARM, -95, 15, 0, RIGHT_ARM, 15, 0, 15)
+				.at(5, TORSO, 5, 10, 0, LEFT_ARM, -80, 8, 0));
+		CLIPS.put(Move.WHIP, new Clip()
+				.at(0, TORSO, 0, 25, 0, RIGHT_ARM, -140, 40, 20, LEFT_ARM, -30, 0, -20)
+				.at(3, TORSO, -10, 40, 0, RIGHT_ARM, -190, 40, 25, LEFT_ARM, -40, 0, -25)
+				.at(6, TORSO, 15, -25, 0, RIGHT_ARM, -80, -10, 0, LEFT_ARM, 20, 0, -20)
+				.at(14, TORSO, 5, -10, 0, RIGHT_ARM, -70, -5, 0, LEFT_ARM, 10, 0, -15));
+		CLIPS.put(Move.DRAW, new Clip()
+				.at(0, TORSO, 0, 0, 0, RIGHT_ARM, -88, -5, 0, LEFT_ARM, -88, 30, 0)
+				.at(18, TORSO, 0, -28, 0, RIGHT_ARM, -92, -18, 0, LEFT_ARM, -92, 58, 0)
+				.at(400, TORSO, 0, -28, 0, RIGHT_ARM, -92, -18, 0, LEFT_ARM, -92, 58, 0));
+		CLIPS.put(Move.READ, new Clip()
+				.at(0, RIGHT_ARM, -45, -20, 0, LEFT_ARM, -60, 25, 0, HEAD, 10, 0, 0)
+				.at(6, RIGHT_ARM, -65, -25, 0, LEFT_ARM, -110, 10, 0, HEAD, 20, 0, 0)
+				.at(24, RIGHT_ARM, -65, -25, 0, LEFT_ARM, -165, 0, -10, HEAD, -5, 0, 0)
+				.at(28, RIGHT_ARM, -75, -20, 0, LEFT_ARM, -70, 10, 0, TORSO, 15, 0, 0)
+				.at(32, RIGHT_ARM, -60, -20, 0, LEFT_ARM, -60, 10, 0, TORSO, 5, 0, 0));
+		CLIPS.put(Move.GUN, new Clip()
+				.at(0, RIGHT_ARM, -92, -4, 0, LEFT_ARM, -86, 32, 0)
+				.at(1.5F, RIGHT_ARM, -112, -4, 0, LEFT_ARM, -100, 32, 0, TORSO, -5, 0, 0)
+				.at(6, RIGHT_ARM, -92, -4, 0, LEFT_ARM, -86, 32, 0, TORSO, 0, 0, 0));
+		CLIPS.put(Move.GUN_HEAVY, new Clip()
+				.at(0, RIGHT_ARM, -90, -8, 0, LEFT_ARM, -85, 36, 0, TORSO, 5, 0, 0)
+				.at(2, RIGHT_ARM, -135, -8, 0, LEFT_ARM, -120, 36, 0, TORSO, -18, 0, 0, RIGHT_LEG, 20, 0, 3)
+				.at(16, RIGHT_ARM, -88, -8, 0, LEFT_ARM, -84, 36, 0, TORSO, 0, 0, 0));
+		CLIPS.put(Move.RELOAD, new Clip()
+				.at(0, RIGHT_ARM, -70, -15, 0, LEFT_ARM, -75, 30, 0)
+				.at(5, RIGHT_ARM, -45, -20, 0, LEFT_ARM, -60, 40, 0, HEAD, 20, 0, 0, TORSO, 8, 0, 0)
+				.at(12, RIGHT_ARM, -45, -20, 0, LEFT_ARM, -15, 35, 0, HEAD, 20, 0, 0, TORSO, 8, 0, 0)
+				.at(18, RIGHT_ARM, -85, -8, 0, LEFT_ARM, -80, 30, 0, HEAD, 0, 0, 0, TORSO, 0, 0, 0));
+		CLIPS.put(Move.THROW, new Clip()
+				.at(0, TORSO, -5, 25, 0, RIGHT_ARM, -165, 20, 10, LEFT_ARM, -40, 0, -10)
+				.at(2, TORSO, 12, -28, 0, RIGHT_ARM, -75, -20, 0, LEFT_ARM, 25, 0, -15)
+				.at(8, TORSO, 5, -12, 0, RIGHT_ARM, -45, -10, 0, LEFT_ARM, 10, 0, -10));
+		CLIPS.put(Move.PULL, new Clip()
+				.at(0, TORSO, 12, -20, 0, RIGHT_ARM, -92, -10, 0, LEFT_ARM, -92, 10, 0)
+				.at(5, TORSO, -14, 15, 0, RIGHT_ARM, -40, 25, 20, LEFT_ARM, -60, 10, 0, RIGHT_LEG, 22, 0, 4, LEFT_LEG, -22, 0, -4)
+				.at(14, TORSO, -10, 12, 0, RIGHT_ARM, -30, 25, 25, LEFT_ARM, -50, 10, 0, RIGHT_LEG, 20, 0, 4, LEFT_LEG, -20, 0, -4));
+		CLIPS.put(Move.OFF_HAND_GUN, new Clip()
+				.at(0, TORSO, -8, 10, 0, RIGHT_ARM, -30, 25, 25, LEFT_ARM, 20, 0, -20)
+				.at(4, TORSO, 0, 25, 0, RIGHT_ARM, -30, 25, 25, LEFT_ARM, -94, -4, 0)
+				.at(8, TORSO, 0, 25, 0, RIGHT_ARM, -30, 25, 25, LEFT_ARM, -94, -4, 0)
+				.at(10, TORSO, -20, 15, 0, RIGHT_ARM, -20, 25, 35, LEFT_ARM, -140, -4, 0)
+				.at(14, TORSO, -8, 10, 0, RIGHT_ARM, -20, 15, 25, LEFT_ARM, -80, -4, 0));
 		CLIPS.put(Move.LAND, new Clip()
 				.at(0, RIGHT_ARM, -60, 0, -5, LEFT_ARM, -60, 0, 5, TORSO, 25, 0, 0, RIGHT_LEG, 40, 0, 6, LEFT_LEG, -55, 0, -6)
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));
@@ -135,6 +211,10 @@ public class CombatAnimation implements IAnimation {
 	public void play(Move next) {
 		move = next;
 		tick = 0;
+	}
+
+	public void stop() {
+		move = null;
 	}
 
 	public void tick() {

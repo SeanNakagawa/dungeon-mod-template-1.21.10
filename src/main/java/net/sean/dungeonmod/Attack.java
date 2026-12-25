@@ -2,6 +2,7 @@ package net.sean.dungeonmod;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * One attack a mob or boss can do. It always goes: warn (shows where not to stand), strike, then a rest.
@@ -19,6 +20,9 @@ public final class Attack {
 	};
 	BiConsumer<Brain, Integer> onActive = (brain, tick) -> {
 	};
+	BiConsumer<Brain, Integer> onWarning = (brain, tick) -> {
+	};
+	Predicate<Brain> when = brain -> true;
 	boolean follow; // keeps turning toward its target while warning
 
 	/** warn, active and rest are ticks. */
@@ -56,6 +60,18 @@ public final class Attack {
 	/** Draw the warning here, and remember where you aimed with brain.aim. */
 	public Attack onWarn(Consumer<Brain> action) {
 		onWarn = action;
+		return this;
+	}
+
+	/** Every tick of the warning. */
+	public Attack onWarning(BiConsumer<Brain, Integer> action) {
+		onWarning = action;
+		return this;
+	}
+
+	/** Only comes up while this is true. */
+	public Attack when(Predicate<Brain> condition) {
+		when = condition;
 		return this;
 	}
 

@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -27,7 +28,12 @@ import net.minecraft.world.phys.Vec3;
 public final class Bolt {
 	private static final List<Bolt> FLYING = new ArrayList<>();
 
-	private final LivingEntity owner;
+	private LivingEntity owner, chasing;
+	private Item look;
+	private int spin;
+	private double lookSize = 1;
+	private Prop prop;
+	private boolean quiet;
 	private final ServerLevel level;
 	private final Set<LivingEntity> hit = new HashSet<>();
 	private Vec3 at, speed;
@@ -50,7 +56,7 @@ public final class Bolt {
 			glow = 1.7F; // what you have to dodge should be easy to see
 		}
 		// Players hit mobs, and mobs hit players.
-		targets = owner instanceof Mob ? target -> target instanceof ServerPlayer player && !player.isSpectator() && !player.isCreative() : Spell::isTarget;
+		targets = owner instanceof Mob ? target -> target instanceof ServerPlayer player && !player.isSpectator() && !player.isCreative() && !Downed.is(player) : Spell::isTarget;
 	}
 
 	public static Bolt from(LivingEntity owner) {
@@ -85,7 +91,7 @@ public final class Bolt {
 		return this;
 	}
 
-	/** How hard it turns toward the nearest target, from 0 to 1. */
+	/** How hard it turns toward a target, from 0 to 1. It picks the one it's best lined up with and stays on it. */
 	public Bolt homing(double turn) {
 		homing = turn;
 		return this;
@@ -99,6 +105,20 @@ public final class Bolt {
 
 	public Bolt color(int color) {
 		this.color = color;
+		return this;
+	}
+
+	/** Flies as this item instead of a streak. spin is one of the ones in Net.Prop. */
+	public Bolt look(Item item, int spin, double size) {
+		look = item;
+		this.spin = spin;
+		lookSize = size;
+		return this;
+	}
+
+	/** Leaves only a thin streak behind. */
+	public Bolt quiet() {
+		quiet = true;
 		return this;
 	}
 
@@ -123,6 +143,39 @@ public final class Bolt {
 		FLYING.add(this);
 	}
 
+	// ---- For anything that wants to know about shots in the air ----
+
+	public static List<Bolt> flying() {
+		return FLYING;
+	}
+
+	public Vec3 position() {
+		return at;
+	}
+
+	public Vec3 velocity() {
+		return speed;
+	}
+
+	public LivingEntity owner() {
+		return owner;
+	}
+
+	/** Sends it back the other way, as someone else's shot. */
+	public void turn(LivingEntity by, Vec3 direction, BiConsumer<LivingEntity, Double> onHit) {
+		owner = by;
+		speed = direction.normalize().scale(pace);
+		homing = 0;
+		chasing = null;
+		gravity = 0;
+		flown = 0;
+		hit.clear();
+		this.onHit = onHit;
+		onEnd = spot -> {
+		};
+		targets = by instanceof Mob ? target -> target instanceof ServerPlayer player && !player.isSpectator() && !player.isCreative() && !Downed.is(player) : Spell::isTarget;
+	}
+
 	public static void clearAll() {
 		FLYING.clear();
 	}
@@ -131,16 +184,27 @@ public final class Bolt {
 		for (Bolt bolt : List.copyOf(FLYING)) {
 			if (bolt.owner.isRemoved() || !bolt.step()) {
 				FLYING.remove(bolt);
+				if (bolt.prop != null) {
+					bolt.prop.remove();
+				}
 			}
 		}
 	}
 
 	private boolean step() {
 		if (homing > 0) {
-			LivingEntity near = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 24, 12, 24), target -> target.isAlive() && targets.test(target) && !hit.contains(target))
-					.stream().min(java.util.Comparator.comparingDouble(target -> target.distanceToSqr(at))).orElse(null);
-			if (near != null) {
-				Vec3 want = near.getBoundingBox().getCenter().subtract(at).normalize();
+			if (chasing == null || !chasing.isAlive() || hit.contains(chasing) || !targets.test(chasing)) {
+				Vec3 way = speed.normalize();
+				chasing = level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, 36, 16, 36), target -> target.isAlive() && targets.test(target) && !hit.contains(target)
+						&& level.clip(new ClipContext(at, target.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getType() == HitResult.Type.MISS)
+						.stream().filter(target -> target.getBoundingBox().getCenter().subtract(at).normalize().dot(way) > (flown < 3 ? 0.3 : -1))
+						.min(java.util.Comparator.comparingDouble(target -> {
+							Vec3 to = target.getBoundingBox().getCenter().subtract(at);
+							return to.length() * (2 - to.normalize().dot(way));
+						})).orElse(null);
+			}
+			if (chasing != null) {
+				Vec3 want = chasing.getBoundingBox().getCenter().subtract(at).normalize();
 				speed = speed.normalize().scale(1 - homing).add(want.scale(homing)).normalize().scale(pace);
 			}
 		}
@@ -158,6 +222,10 @@ public final class Bolt {
 		inWay.sort(java.util.Comparator.comparingDouble(target -> target.distanceToSqr(from)));
 		for (LivingEntity target : inWay) {
 			hit.add(target);
+			if (target instanceof Mob mob && owner instanceof ServerPlayer && Foe.reflects(mob, this)) {
+				draw(from, at = target.getBoundingBox().getCenter());
+				return true; // it's theirs now
+			}
 			onHit.accept(target, flown + from.distanceTo(target.position()));
 			if (pierce-- <= 0) {
 				draw(from, target.getBoundingBox().getCenter());
@@ -168,6 +236,9 @@ public final class Bolt {
 		draw(from, to);
 		at = to;
 		flown += from.distanceTo(to);
+		if (blocked && owner instanceof ServerPlayer player && wall instanceof net.minecraft.world.phys.BlockHitResult block) {
+			Crates.hit(player, block.getBlockPos());
+		}
 		if (blocked || flown >= range) {
 			onEnd.accept(to);
 			return false;
@@ -177,7 +248,13 @@ public final class Bolt {
 
 	private void draw(Vec3 from, Vec3 to) {
 		ParticleOptions dust = new DustParticleOptions(color, Math.min(4, dot * glow));
-		int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 0.3));
+		if (look != null) {
+			if (prop == null) {
+				prop = new Prop(level, look, spin).size(lookSize);
+			}
+			prop.move(to, speed);
+		}
+		int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) / (quiet ? 1.2 : 0.3)));
 		for (int i = 0; i < steps; i++) {
 			Vec3 spot = from.lerp(to, (i + 1.0) / steps);
 			level.sendParticles(dust, spot.x, spot.y, spot.z, 1, 0, 0, 0, 0);

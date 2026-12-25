@@ -14,7 +14,7 @@ public final class Places {
 	public static final int FLOOR = 65; // where feet go
 	public static final Vec3 TOWN_SPAWN = new Vec3(0.5, FLOOR, 13.5);
 
-	private static final int TOWN_VERSION = 1;
+	private static final int TOWN_VERSION = 2;
 	private static final int TOWN_RADIUS = 27;
 
 	private Places() {
@@ -77,6 +77,10 @@ public final class Places {
 		house(level, 14, -10, Blocks.SPRUCE_LOG, Blocks.SPRUCE_PLANKS, Blocks.DEEPSLATE_TILES);
 		house(level, -14, 9, Blocks.DARK_OAK_LOG, Blocks.BIRCH_PLANKS, Blocks.SPRUCE_PLANKS);
 		house(level, 14, 9, Blocks.STONE_BRICKS, Blocks.COBBLESTONE, Blocks.DARK_OAK_PLANKS);
+		// The blacksmith's: his table is for reforging.
+		put(level, 15, FLOOR, 9, Blocks.SMITHING_TABLE);
+		put(level, 15, FLOOR, 11, Blocks.BLAST_FURNACE);
+		put(level, 13, FLOOR, 11, Blocks.ANVIL);
 		for (int[] at : new int[][] {{-6, 6}, {6, 6}, {-6, -6}, {6, -6}, {-4, 17}, {4, 17}, {-4, -14}, {4, -14}}) {
 			put(level, at[0], y + 1, at[1], Blocks.COBBLESTONE_WALL);
 			put(level, at[0], y + 2, at[1], Blocks.OAK_FENCE);

@@ -45,6 +45,13 @@ public final class Spell {
 		return level.players().stream().filter(p -> p.isAlive() && !p.isSpectator() && p.position().distanceTo(center) <= radius).toList();
 	}
 
+	/** The end of a straight line where they're looking, stopping at walls. */
+	public static Vec3 straight(Hero hero, double range) {
+		Vec3 eye = hero.player.getEyePosition(), end = eye.add(hero.look().scale(range));
+		return hero.world().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+				net.minecraft.world.level.ClipContext.Fluid.NONE, hero.player)).getLocation();
+	}
+
 	/** Where the player is pointing, up to range blocks away: under the enemy they're aiming at, or else on the ground. */
 	public static Vec3 aimedGround(Hero hero, double range) {
 		ServerPlayer player = hero.player;

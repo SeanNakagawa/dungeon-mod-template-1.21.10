@@ -9,9 +9,9 @@ import net.minecraft.util.RandomSource;
  * An upgrade that lasts one dungeon. Players pick one of three, or walk over a shard that helps the whole party.
  * hero is the class it's for, or null for anyone. These are simple on purpose: change them here.
  */
-public record Boon(String id, String name, String icon, ModItems.Rarity rarity, HeroClass hero, StatBlock stats) {
-	private static final ModItems.Rarity COMMON = ModItems.Rarity.COMMON, UNCOMMON = ModItems.Rarity.UNCOMMON, RARE = ModItems.Rarity.RARE,
-			EPIC = ModItems.Rarity.EPIC, LEGENDARY = ModItems.Rarity.LEGENDARY;
+public record Boon(String id, String name, String icon, Rarity rarity, HeroClass hero, StatBlock stats) {
+	private static final Rarity COMMON = Rarity.COMMON, UNCOMMON = Rarity.UNCOMMON, RARE = Rarity.RARE,
+			EPIC = Rarity.EPIC, LEGENDARY = Rarity.LEGENDARY;
 
 	private static final List<Boon> ALL = List.of(
 			new Boon("vigor", "Vigor", "heart", COMMON, null, StatBlock.of(Stat.MAX_HEALTH, 25)),

@@ -14,20 +14,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
 
 public final class ModItems {
-	/** Damage of a plain weapon from the first floor. Moves multiply it. */
-	private static final float AXE_DAMAGE = 35, STAFF_DAMAGE = 24, BOW_DAMAGE = 26;
-
 	// Protection comes from our own Defense stat, so the game's armor points stay at 0.
 	private static final ArmorMaterial BERSERKER = new ArmorMaterial(20,
 			Map.of(ArmorType.HELMET, 0, ArmorType.CHESTPLATE, 0, ArmorType.LEGGINGS, 0, ArmorType.BOOTS, 0),
@@ -48,105 +43,86 @@ public final class ModItems {
 	public static final Item REWARD_ORB = item("reward_orb", Item::new, new Item.Properties());
 	public static final Item CHISEL = item("chisel", ChiselItem::new, new Item.Properties());
 
-	public static final Item BERSERKER_AXE = item("berserker_axe", Item::new,
-			new Item.Properties().stacksTo(1).component(Gear.WEAPON, new Gear.Weapon(Formulas.Kind.MELEE, AXE_DAMAGE, Formulas.School.ARCANE, List.of("berserker"))));
-	// Plain stand-ins for testing the other kinds of weapon.
-	public static final Item TRAINING_STAFF = item("training_staff", Item::new, new Item.Properties().stacksTo(1)
-			.component(Gear.WEAPON, new Gear.Weapon(Formulas.Kind.MAGIC, STAFF_DAMAGE, Formulas.School.ARCANE, List.of("mage")))
-			.component(Gear.STATS, StatBlock.of(Stat.MANA, 20)));
-	public static final Item TRAINING_BOW = item("training_bow", Item::new, new Item.Properties().stacksTo(1)
-			.component(Gear.WEAPON, new Gear.Weapon(Formulas.Kind.PROJECTILE, BOW_DAMAGE, Formulas.School.ARCANE, List.of("marksman")))
-			.component(Gear.STATS, StatBlock.of(Stat.CRIT_CHANCE, 5)));
+	// ---- Weapons. One plain item of every type, as a starting point for real ones. ----
+
+	public static final Item BERSERKER_AXE = weapon("berserker_axe", WeaponType.AXE, 35, StatBlock.NONE);
+	public static final Item LONGSWORD = weapon("iron_longsword", WeaponType.LONGSWORD, 62, StatBlock.of(Stat.BRUTE, 8));
+	public static final Item SHORTSWORD = weapon("duelist_shortsword", WeaponType.SHORTSWORD, 30, StatBlock.of(Stat.CRIT_CHANCE, 3));
+	public static final Item DAGGER = weapon("shadow_dagger", WeaponType.DAGGER, 17, StatBlock.of(Stat.CRIT_CHANCE, 5, Stat.MULTI_HIT, 5));
+	public static final Item HAMMER = weapon("stone_hammer", WeaponType.HAMMER, 90, StatBlock.of(Stat.DEFENSE, 6));
+	public static final Item SPEAR = weapon("guard_spear", WeaponType.SPEAR, 44, StatBlock.of(Stat.CRIT_DAMAGE, 10));
+	public static final Item CHAIN_WHIP = weapon("chain_whip", WeaponType.CHAIN, 48, StatBlock.of(Stat.ATTACK_POWER, 6));
+
+	public static final Item TRAINING_STAFF = weapon("training_staff", WeaponType.STAFF, 46, StatBlock.of(Stat.MANA, 20));
+	public static final Item WAND = weapon("apprentice_wand", WeaponType.WAND, 20, StatBlock.of(Stat.MANA_REGEN, 0.5));
+	public static final Item TOME = weapon("grave_tome", WeaponType.TOME, 95, StatBlock.of(Stat.ARCANA, 8));
+	public static final Item MENDING_ORB = orb("mending_orb", OrbKind.MENDING, 20, StatBlock.of(Stat.MENDING, 15));
+	public static final Item WARDING_ORB = orb("warding_orb", OrbKind.WARDING, 20, StatBlock.of(Stat.DEFENSE, 10));
+	public static final Item STINGING_ORB = orb("stinging_orb", OrbKind.STINGING, 20, StatBlock.of(Stat.ARCANA, 8));
+	public static final Item RING_ORB = orb("ring_orb", OrbKind.RINGS, 34, StatBlock.of(Stat.ARCANA, 12));
+
+	public static final Item TRAINING_BOW = weapon("training_bow", WeaponType.SHORTBOW, 26, StatBlock.of(Stat.CRIT_CHANCE, 5));
+	public static final Item SEEKER_BOW = weapon("seeker_bow", WeaponType.SHORTBOW, 21, StatBlock.of(Stat.DEADEYE, 6), Trait.HOMING);
+	public static final Item LONGBOW = weapon("hunter_longbow", WeaponType.LONGBOW, 85, StatBlock.of(Stat.LONGSHOT, 12, Stat.PIERCE, 100));
+	public static final Item CROSSBOW = weapon("heavy_crossbow", WeaponType.CROSSBOW, 70, StatBlock.of(Stat.PIERCE, 50));
+	public static final Item REPEATER = weapon("repeating_crossbow", WeaponType.REPEATER, 13, StatBlock.of(Stat.MULTISHOT, 10));
+	public static final Item PISTOL = weapon("flintlock_pistol", WeaponType.PISTOL, 15, StatBlock.of(Stat.MOVE_SPEED, 3));
+	public static final Item RIFLE = weapon("flintlock_rifle", WeaponType.RIFLE, 34, StatBlock.of(Stat.DEADEYE, 15));
+	public static final Item HANDCANNON = weapon("handcannon", WeaponType.HANDCANNON, 70, StatBlock.NONE);
+	public static final Item KNIFE = weapon("throwing_knife", WeaponType.KNIFE, 18, StatBlock.of(Stat.CRIT_CHANCE, 5));
+	public static final Item TOMAHAWK = weapon("tomahawk", WeaponType.TOMAHAWK, 40, StatBlock.of(Stat.CRIT_DAMAGE, 10));
+	public static final Item JAVELIN = weapon("throwing_spear", WeaponType.JAVELIN, 62, StatBlock.of(Stat.PIERCE, 100));
+	public static final Item CHAKRAM = weapon("chakram", WeaponType.CHAKRAM, 34, StatBlock.of(Stat.PIERCE, 300));
+
+	// ---- Equipment, for the slots beside your armor ----
+
+	public static final Item CIRCLET = equipment("oracle_circlet", EquipSlot.HEADWEAR, StatBlock.of(Stat.MANA, 25, Stat.COOLDOWN, 4));
+	public static final Item NECKLACE = equipment("bramble_necklace", EquipSlot.NECKLACE, StatBlock.of(Stat.MAX_HEALTH, 15), Trait.THORNS);
+	public static final Item GAUNTLETS = equipment("titan_gauntlets", EquipSlot.GAUNTLETS, StatBlock.of(Stat.ATTACK_POWER, 8, Stat.DEFENSE, 6), Trait.FINAL_STAND);
+	public static final Item BRACELET = equipment("hunter_bracelet", EquipSlot.BRACELET, StatBlock.of(Stat.ATTACK_SPEED, 6, Stat.MULTISHOT, 5));
+	public static final Item COPPER_RING = equipment("copper_ring", EquipSlot.RING_1, StatBlock.of(Stat.CRIT_CHANCE, 3));
+	public static final Item BLOOD_RING = equipment("blood_ring", EquipSlot.RING_1, StatBlock.of(Stat.BLOOD_ARCANA, 10, Stat.LIFESTEAL, 1), Trait.BLOOD_PACT);
+	public static final Item BELT = equipment("strider_belt", EquipSlot.BELT, StatBlock.of(Stat.MOVE_SPEED, 5), Trait.SECOND_BREATH);
+	public static final Item LANTERN = equipment("wayfarer_lantern", EquipSlot.LANTERN, StatBlock.of(Stat.LUCK, 15), Trait.LODESTONE);
+
+	// ---- Armor ----
+
 	// The helmet has its own 3D model with horns. The rest is drawn like any other armor.
 	public static final Item BERSERKER_HELMET = item("berserker_helmet", Item::new, new Item.Properties().stacksTo(1)
 			.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER).build())
-			.component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 12, Stat.CRIT_CHANCE, 3)));
+			.component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 12, Stat.CRIT_CHANCE, 3)));
 	public static final Item BERSERKER_CHESTPLATE = item("berserker_chestplate", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.CHESTPLATE).component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 22, Stat.MAX_HEALTH, 10)));
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.CHESTPLATE).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 22, Stat.MAX_HEALTH, 10)));
 	public static final Item BERSERKER_LEGGINGS = item("berserker_leggings", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.LEGGINGS).component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 16, Stat.ATTACK_POWER, 5)));
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.LEGGINGS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 16, Stat.ATTACK_POWER, 5)));
 	public static final Item BERSERKER_BOOTS = item("berserker_boots", Item::new,
-			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.BOOTS).component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 10, Stat.MOVE_SPEED, 4)));
-
-	public enum Rarity {
-		COMMON("Common", 0xE8E2EE, 30, 1), UNCOMMON("Uncommon", 0x7BE07A, 30, 1.15), RARE("Rare", 0x5AA9FF, 23, 1.35),
-		EPIC("Epic", 0xC77BFF, 12, 1.6), LEGENDARY("Legendary", 0xFFB02E, 5, 2);
-
-		public final String label;
-		public final int color, weight;
-		public final double power;
-
-		Rarity(String label, int color, int weight, double power) {
-			this.label = label;
-			this.color = color;
-			this.weight = weight;
-			this.power = power;
-		}
-
-		/** luck multiplies the odds of rare and better. */
-		static Rarity roll(RandomSource random, float luck) {
-			float total = 0;
-			for (Rarity rarity : values()) {
-				total += rarity.odds(luck);
-			}
-			float left = random.nextFloat() * total;
-			for (Rarity rarity : values()) {
-				left -= rarity.odds(luck);
-				if (left < 0) {
-					return rarity;
-				}
-			}
-			return COMMON;
-		}
-
-		private float odds(float luck) {
-			return ordinal() >= RARE.ordinal() ? weight * luck : weight;
-		}
-	}
-
-	private static final String[] NAMES = {"Howling", "Gravebound", "Oathless", "Red", "Cracked", "Hollow"};
+			new Item.Properties().humanoidArmor(BERSERKER, ArmorType.BOOTS).component(Gear.RARITY, "common").component(Gear.STATS, StatBlock.of(Stat.DEFENSE, 10, Stat.MOVE_SPEED, 4)));
 
 	private ModItems() {
 	}
 
-	/** A boss drop: a weapon for this class, with better damage and more stats the rarer it is. */
-	public static ItemStack rollLoot(RandomSource random, int floor, float luck, HeroClass hero) {
-		Rarity rarity = Rarity.roll(random, luck);
-		Item item = switch (hero) {
-			case BERSERKER -> BERSERKER_AXE;
-			case MAGE -> TRAINING_STAFF;
-			case MARKSMAN -> TRAINING_BOW;
-		};
-		ItemStack stack = new ItemStack(item);
-		Gear.Weapon plain = stack.get(Gear.WEAPON);
-		stack.set(Gear.WEAPON, plain.withDamage(Math.round(plain.damage() * rarity.power * (1 + (floor - 1) * 0.2) * (0.95 + random.nextDouble() * 0.2))));
-		List<Stat> pool = switch (hero) {
-			case BERSERKER -> List.of(Stat.ATTACK_POWER, Stat.BLOODLUST, Stat.BRUTE, Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.MAX_HEALTH, Stat.LUCK);
-			case MAGE -> List.of(Stat.ARCANA, Stat.MANA, Stat.MANA_REGEN, Stat.COOLDOWN, Stat.MENDING, Stat.MAX_HEALTH, Stat.LUCK);
-			case MARKSMAN -> List.of(Stat.DEADEYE, Stat.LONGSHOT, Stat.CRIT_CHANCE, Stat.CRIT_DAMAGE, Stat.ATTACK_SPEED, Stat.MOVE_SPEED, Stat.LUCK);
-		};
-		StatBlock stats = stack.getOrDefault(Gear.STATS, StatBlock.NONE);
-		for (int i = 0; i < rarity.ordinal(); i++) {
-			Stat stat = pool.get(random.nextInt(pool.size()));
-			stats = stats.plus(StatBlock.of(stat, Math.round(typical(stat) * rarity.power * (0.7 + random.nextDouble() * 0.6) * 2) / 2.0));
-		}
-		stack.set(Gear.STATS, stats);
-		String name = NAMES[random.nextInt(NAMES.length)] + " " + stack.getHoverName().getString().replace("Berserker ", "").replace("Training ", "");
-		stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(rarity.color).withItalic(false)));
-		stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal(rarity.label).withStyle(style -> style.withColor(rarity.color).withItalic(false)))));
-		return stack;
+	/** Every type of weapon, then equipment, then armor. Loot and the creative menu read this. */
+	public static final List<Item> WEAPONS = List.of(BERSERKER_AXE, LONGSWORD, SHORTSWORD, DAGGER, HAMMER, SPEAR, CHAIN_WHIP,
+			TRAINING_STAFF, WAND, TOME, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
+			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
+	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
+	public static final List<Item> ARMOR = List.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS);
+
+	private static Item weapon(String name, WeaponType type, float attack, StatBlock stats, Trait... traits) {
+		return item(name, Item::new, gear(stats, traits).component(Gear.WEAPON, new Gear.Weapon(type, attack, Formulas.School.ARCANE)));
 	}
 
-	/** A fair amount of each stat for one roll on a common item. */
-	private static double typical(Stat stat) {
-		return switch (stat) {
-			case MAX_HEALTH, MANA -> 12;
-			case BLOODLUST, LONGSHOT -> 12;
-			case MANA_REGEN -> 0.7;
-			case CRIT_CHANCE, COOLDOWN, MOVE_SPEED -> 3;
-			case BRUTE, ATTACK_SPEED -> 5;
-			default -> 8;
-		};
+	private static Item orb(String name, OrbKind kind, float power, StatBlock stats) {
+		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(WeaponType.ORB, power, Formulas.School.ARCANE)).component(Gear.ORB, kind.id()));
+	}
+
+	private static Item equipment(String name, EquipSlot slot, StatBlock stats, Trait... traits) {
+		return item(name, Item::new, gear(stats, traits).component(Gear.EQUIP, slot.kind));
+	}
+
+	private static Item.Properties gear(StatBlock stats, Trait... traits) {
+		Item.Properties properties = new Item.Properties().stacksTo(1).component(Gear.RARITY, "common").component(Gear.STATS, stats);
+		return traits.length == 0 ? properties : properties.component(Gear.TRAITS, java.util.Arrays.stream(traits).map(Trait::id).toList());
 	}
 
 	private static Item item(String name, Function<Item.Properties, Item> maker, Item.Properties properties) {
@@ -159,10 +135,10 @@ public final class ModItems {
 				.title(Component.translatable("itemGroup.dungeon-mod.dungeon"))
 				.icon(() -> new ItemStack(BERSERKER_AXE))
 				.displayItems((context, output) -> {
-					for (Item item : List.of(BERSERKER_AXE, BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS,
-							BERSERKER_BOOTS, TRAINING_STAFF, TRAINING_BOW, COIN, COIN_STACK, GEM, GOLD_BAR, CROWN, CHISEL)) {
-						output.accept(item);
-					}
+					WEAPONS.forEach(output::accept);
+					EQUIPMENT.forEach(output::accept);
+					ARMOR.forEach(output::accept);
+					List.of(COIN, COIN_STACK, GEM, GOLD_BAR, CROWN, CHISEL).forEach(output::accept);
 				})
 				.build());
 	}

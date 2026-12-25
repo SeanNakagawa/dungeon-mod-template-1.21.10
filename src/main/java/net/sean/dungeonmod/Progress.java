@@ -31,6 +31,8 @@ public final class Progress {
 	}
 
 	public String hero = HeroClass.BERSERKER.id();
+	/** From salvaging, for reforging. Magic items use Aether. */
+	public int essence, aether;
 	public Map<String, Track> tracks = new HashMap<>();
 	/** Permanent stat upgrades by stat id, for shops and quests later. */
 	public Map<String, Float> upgrades = new HashMap<>();

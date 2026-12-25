@@ -13,7 +13,7 @@ import java.util.Random;
 public final class Layout {
 	/** What a room is about. Its mobs are in Dungeon and its blocks in Rooms. firstFloor is where it starts to appear. */
 	public enum Kind {
-		START(1), BOSS(1), TREASURE(1), SHRINE(1), CRYPT(1), BONES(1), NEST(1), BARRACKS(2), EMBER(3);
+		START(1), BOSS(1), TREASURE(1), SHRINE(1), CRYPT(1), BONES(1), NEST(1), BARRACKS(2), EMBER(3), LAIR(1);
 
 		public final int firstFloor;
 
@@ -56,7 +56,7 @@ public final class Layout {
 	}
 
 	/** Width and depth in cells for each floor. Add a line for a bigger floor. */
-	private static final int[][] SIZES = {{3, 4}, {4, 4}, {4, 5}, {5, 5}, {5, 6}};
+	private static final int[][] SIZES = {{3, 4}, {4, 4}, {4, 5}, {5, 5}, {5, 6}, {5, 6}, {5, 6}, {5, 6}, {5, 6}, {5, 6}};
 	public static final int FLOORS = SIZES.length;
 	public static final int MAX_WIDTH = 5, MAX_DEPTH = 6;
 	private static final double LOOPS = 0.25; // how often two neighbors get an extra door
@@ -212,7 +212,7 @@ public final class Layout {
 	}
 
 	private void decorate(Random random) {
-		List<Kind> choices = java.util.Arrays.stream(Kind.values()).filter(kind -> kind.hasMobs() && kind.firstFloor <= floor).toList();
+		List<Kind> choices = java.util.Arrays.stream(Kind.values()).filter(kind -> kind.hasMobs() && kind != Kind.LAIR && kind.firstFloor <= floor).toList();
 		List<Room> rest = new ArrayList<>(rooms);
 		rest.remove(start);
 		rest.remove(boss);
@@ -232,6 +232,13 @@ public final class Layout {
 				shrine.kind = Kind.SHRINE;
 				rest.remove(shrine);
 			}
+		}
+		// One miniboss has a room to itself, away from the start.
+		List<Room> lairs = rest.stream().filter(room -> !joined(room.id, start.id)).toList();
+		if (!lairs.isEmpty() && rest.size() > 3) {
+			Room lair = lairs.get(random.nextInt(lairs.size()));
+			lair.kind = Kind.LAIR;
+			rest.remove(lair);
 		}
 		List<Kind> bag = new ArrayList<>();
 		for (Room room : rest) { // every kind comes up before any repeats

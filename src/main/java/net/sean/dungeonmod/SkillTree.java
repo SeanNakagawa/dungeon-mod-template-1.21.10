@@ -52,6 +52,8 @@ public final class SkillTree {
 		stat("far_sight", "Far Sight", "eye", -1, 0, 5, 1, StatBlock.of(Stat.LONGSHOT, 6), "steady");
 		stat("weak_points", "Weak Points", "star", 1, 0, 5, 2, StatBlock.of(Stat.CRIT_DAMAGE, 8), "steady");
 		stat("light_feet", "Light Feet", "boot", 0, 1, 3, 3, StatBlock.of(Stat.MOVE_SPEED, 3), "steady");
+		ability("reel", -2, 0, 4, Slot.ABILITY_1, "deadmans_reel", "far_sight");
+		ability("rending", -1, -1, 6, Slot.ABILITY_2, "rend", "quick_draw", "far_sight");
 		ability("retreat", 2, 0, 5, Slot.ABILITY_2, "backstep", "weak_points");
 		stat("scavenger", "Scavenger", "clover", 0, 2, 3, 6, StatBlock.of(Stat.LUCK, 8), "light_feet");
 		stat("quick_draw", "Quick Draw", "eye", 0, -1, 3, 8, StatBlock.of(Stat.ATTACK_SPEED, 5), "steady");

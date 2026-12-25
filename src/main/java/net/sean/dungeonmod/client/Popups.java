@@ -15,15 +15,20 @@ import net.sean.dungeonmod.Net;
 
 /** Things that pop up and fade: damage numbers, the gold coin counter, and level ups. */
 public final class Popups {
-	private static final int GOLD = 0xFFD23F, COIN_TIME = 2200, BANNER_TIME = 3000;
+	private static final int GOLD = 0xFFD23F, MOST_EACH = 4, COIN_TIME = 2200, BANNER_TIME = 3000;
+
+	/** By Combat's icon numbers. */
+	private static final String[] ICONS = {"", "drop", "flame", "frost", "shield"};
 
 	private static final class Pop {
 		final Net.Number number;
-		final long from = Util.getMillis();
+		int amount;
+		long from = Util.getMillis();
 		final double side = Math.random() - 0.5;
 
 		Pop(Net.Number number) {
 			this.number = number;
+			amount = number.amount();
 		}
 	}
 
@@ -41,7 +46,23 @@ public final class Popups {
 	}
 
 	static void number(Net.Number number) {
-		if (NUMBERS.size() > 60) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player != null && number.on() == client.player.getId() && client.options.getCameraType().isFirstPerson()) {
+			return; // you can't see yourself, so there's nothing to put it next to
+		}
+		// Hits that land together count as one, and nobody has more than a few numbers at a time. Fast weapons stay readable.
+		long now = Util.getMillis();
+		List<Pop> same = NUMBERS.stream().filter(pop -> pop.number.on() == number.on()).toList();
+		for (Pop pop : same) {
+			if (pop.number.style() == number.style() && pop.number.icon() == number.icon() && now - pop.from < (number.style() == Combat.OVER_TIME ? 260 : 45)) {
+				pop.amount += number.amount();
+				return;
+			}
+		}
+		if (same.size() >= MOST_EACH) {
+			NUMBERS.remove(same.getFirst());
+		}
+		if (NUMBERS.size() > 40) {
 			NUMBERS.removeFirst();
 		}
 		NUMBERS.add(new Pop(number));
@@ -115,17 +136,26 @@ public final class Popups {
 			}
 			double far = client.gameRenderer.mainCamera().position().distanceTo(new Vec3(number.x(), number.y(), number.z()));
 			boolean crit = number.style() == Combat.CRIT;
-			float size = (float) Math.max(0.7, Math.min(1.8, 9 / Math.max(3, far))) * (crit ? 1.45F : number.style() == Combat.OVER_TIME ? 0.75F : 1);
-			size *= 1 + 0.7F * Math.max(0, 1 - age * 7);
+			float size = (float) Math.max(0.6, Math.min(1.25, 7 / Math.max(3, far))) * (crit ? 1.4F : number.style() == Combat.OVER_TIME ? 0.8F : 1);
+			size *= 1 + 0.35F * Math.max(0, 1 - age * 7);
 			String text = switch (number.style()) {
 				case Combat.IMMUNE -> "Immune";
-				case Combat.HEAL -> "+" + number.amount();
-				case Combat.CRIT -> number.amount() + "!";
-				default -> Integer.toString(number.amount());
+				case Combat.HEAL -> "+" + pop.amount;
+				case Combat.CRIT -> pop.amount + "!";
+				default -> Integer.toString(pop.amount);
 			};
 			float x = (float) ((screen.x + 1) / 2 * graphics.guiWidth() + pop.side * 26 * (0.4 + age));
 			float y = (float) ((1 - screen.y) / 2 * graphics.guiHeight());
-			big(graphics, font, text, x, y, size, number.color(), Math.min(1, (1 - age) * 3));
+			float alpha = Math.min(1, (1 - age) * 3);
+			big(graphics, font, text, x, y, size, number.color(), alpha);
+			String icon = ICONS[Math.max(0, Math.min(ICONS.length - 1, number.icon()))];
+			if (!icon.isEmpty()) {
+				graphics.pose().pushMatrix();
+				graphics.pose().translate(x - font.width(text) * size / 2 - 6 * size, y - 0.5F * size);
+				graphics.pose().scale(size * 0.55F, size * 0.55F);
+				Hud.icon(graphics, icon, -8, -8, (int) (alpha * 255) << 24 | number.color());
+				graphics.pose().popMatrix();
+			}
 		}
 	}
 

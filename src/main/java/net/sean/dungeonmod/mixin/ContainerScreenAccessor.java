@@ -9,6 +9,9 @@ public interface ContainerScreenAccessor {
 	@Accessor("leftPos")
 	int dungeon$left();
 
+	@Accessor("hoveredSlot")
+	net.minecraft.world.inventory.Slot dungeon$hovered();
+
 	@Accessor("topPos")
 	int dungeon$top();
 }

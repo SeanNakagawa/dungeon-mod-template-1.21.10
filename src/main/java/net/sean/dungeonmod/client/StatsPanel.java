@@ -29,7 +29,7 @@ import net.sean.dungeonmod.mixin.SlotAccessor;
 public final class StatsPanel {
 	// Inside the inventory picture: the part that held the crafting grid.
 	private static final int GRID_X = 95, GRID_Y = 6, GRID_WIDE = 76, GRID_HIGH = 73;
-	private static final int INVENTORY = 176, WIDEST = 142, HIGH = 166, ROW = 11, TOP = 42;
+	private static final int INVENTORY = 176, WIDEST = 142, HIGH = 166, ROW = 11, TOP = 58;
 	private static final int INK = 0xFF404040, PAPER = 0xFFC6C6C6;
 
 	private static boolean open;
@@ -141,6 +141,10 @@ public final class StatsPanel {
 		String coins = String.format(java.util.Locale.ROOT, "%,d", ClientState.get(Field.COINS));
 		graphics.text(font, "Coins", x + 28, y + 24, 0xFFFFD35C, true);
 		graphics.text(font, coins, x + wide - 12 - font.width(coins), y + 24, 0xFFFFFFFF, true);
+
+		int half = x + (wide - 8) / 2 + 4;
+		SmithScreen.money(graphics, "essence", ClientState.get(Field.ESSENCE), 0xFFD8FFF0, half, y + 37);
+		SmithScreen.money(graphics, "aether", ClientState.get(Field.AETHER), 0xFFE9DEFF, x + wide - 10, y + 37);
 
 		List<Stat> rows = rows();
 		int listTop = y + TOP, listEnd = y + HIGH - 6;

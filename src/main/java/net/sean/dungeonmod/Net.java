@@ -33,7 +33,7 @@ public final class Net {
 		}
 	}
 
-	/** The player picked something on a screen: floor, class, learn, equip, reset, boon or skip. */
+	/** The player picked something on a screen: floor, class, learn, equip, reset, boon, skip, salvage or reforge, or let go of a drawn bow. */
 	public record Act(String what, String which) implements CustomPacketPayload {
 		public static final Type<Act> TYPE = new Type<>(DungeonMod.id("act"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.composite(
@@ -70,16 +70,71 @@ public final class Net {
 	}
 
 	/** A number that pops off whoever got hit. */
-	public record Number(double x, double y, double z, int amount, int style, int color) implements CustomPacketPayload {
+	public record Number(int on, double x, double y, double z, int amount, int style, int color, int icon) implements CustomPacketPayload {
 		public static final Type<Number> TYPE = new Type<>(DungeonMod.id("number"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Number> CODEC = StreamCodec.of((buf, n) -> {
+			buf.writeVarInt(n.on);
 			buf.writeDouble(n.x);
 			buf.writeDouble(n.y);
 			buf.writeDouble(n.z);
 			buf.writeVarInt(n.amount);
 			buf.writeVarInt(n.style);
 			buf.writeInt(n.color);
-		}, buf -> new Number(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
+			buf.writeVarInt(n.icon);
+		}, buf -> new Number(buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * An item in the air: a thrown axe, an orb, a harpoon. Sent every tick while it moves, and the game fills in between.
+	 * owner and index say which floating orb it is, so that one isn't also drawn beside its owner. gone takes it away.
+	 */
+	public record Prop(int id, int item, int owner, int index, double x, double y, double z, float yaw, float pitch, int spin, float size, boolean gone) implements CustomPacketPayload {
+		/** POINT faces where it's going, TUMBLE flips end over end, FLAT spins like a disc, and FLOAT turns slowly. */
+		public static final int POINT = 0, TUMBLE = 1, FLAT = 2, FLOAT = 3;
+		public static final Type<Prop> TYPE = new Type<>(DungeonMod.id("prop"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Prop> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeVarInt(p.id);
+			buf.writeVarInt(p.item);
+			buf.writeInt(p.owner);
+			buf.writeVarInt(p.index);
+			buf.writeDouble(p.x);
+			buf.writeDouble(p.y);
+			buf.writeDouble(p.z);
+			buf.writeFloat(p.yaw);
+			buf.writeFloat(p.pitch);
+			buf.writeVarInt(p.spin);
+			buf.writeFloat(p.size);
+			buf.writeBoolean(p.gone);
+		}, buf -> new Prop(buf.readVarInt(), buf.readVarInt(), buf.readInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+				buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readFloat(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** A straight line in the air: a chain, a wire, an aiming beam. A new one with the same key takes the old one's place. */
+	public record Line(int key, double x, double y, double z, double x2, double y2, double z2, float width, int color, int ticks) implements CustomPacketPayload {
+		public static final Type<Line> TYPE = new Type<>(DungeonMod.id("line"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.of((buf, l) -> {
+			buf.writeInt(l.key);
+			buf.writeDouble(l.x);
+			buf.writeDouble(l.y);
+			buf.writeDouble(l.z);
+			buf.writeDouble(l.x2);
+			buf.writeDouble(l.y2);
+			buf.writeDouble(l.z2);
+			buf.writeFloat(l.width);
+			buf.writeInt(l.color);
+			buf.writeVarInt(l.ticks);
+		}, buf -> new Line(buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+				buf.readFloat(), buf.readInt(), buf.readVarInt()));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
@@ -141,7 +196,8 @@ public final class Net {
 	public enum Field {
 		MANA, MAX_MANA, ULTIMATE, BUFFED, SHIELD, LEVEL, XP, XP_NEXT, POINTS,
 		COOL_1, FULL_1, COOL_2, FULL_2, COOL_3, FULL_3, SKILL_1, SKILL_2, SKILL_3, SKILL_4,
-		PHASE, READY, PLAYERS, READY_COUNT, SECONDS, COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, IN_PORTAL, ALIVE, OFFERS
+		PHASE, READY, PLAYERS, READY_COUNT, SECONDS, COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, IN_PORTAL, ALIVE, OFFERS,
+		ESSENCE, AETHER, DRAW, EXTRA, EXTRA_COOL, EXTRA_FULL, DOWN, REVIVE
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -160,6 +216,8 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Play.TYPE, Play.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Status.TYPE, Status.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (payload, context) -> {
@@ -181,6 +239,9 @@ public final class Net {
 				case "reset" -> hero.resetSkills();
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
+				case "release" -> hero.release();
+				case "salvage" -> Smith.salvage(hero, payload.which);
+				case "reforge" -> Smith.reforge(hero, payload.which);
 				default -> {
 				}
 			}
@@ -216,6 +277,16 @@ public final class Net {
 				values[Field.FULL_1.ordinal() + i * 2] = hero.cooldownFull(ability);
 			}
 		}
+		put(values, Field.ESSENCE, hero.progress.essence);
+		put(values, Field.AETHER, hero.progress.aether);
+		put(values, Field.DRAW, hero.drawn());
+		Ability extra = hero.equipped(Slot.EXTRA);
+		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));
+		if (extra != null) {
+			put(values, Field.EXTRA_COOL, hero.cooldownLeft(extra));
+			put(values, Field.EXTRA_FULL, hero.cooldownFull(extra));
+		}
+		Downed.fillStatus(player, values);
 		Dungeon.fillStatus(player, values);
 		List<Integer> status = List.of(values);
 		if (!status.equals(hero.sentStatus)) {
@@ -263,8 +334,8 @@ public final class Net {
 		}
 	}
 
-	public static void number(ServerLevel level, LivingEntity on, int amount, int style, int color) {
-		near(level, new Number(on.getX(), on.getY(0.8), on.getZ(), amount, style, color), on.getX(), on.getZ(), 48);
+	public static void number(ServerLevel level, LivingEntity on, int amount, int style, int color, int icon) {
+		near(level, new Number(on.getId(), on.getX(), on.getY(0.8), on.getZ(), amount, style, color, icon), on.getX(), on.getZ(), 48);
 	}
 
 	/** fills is true for warnings and false for ground effects that just last a while. */
@@ -272,7 +343,12 @@ public final class Net {
 		near(level, new Mark(area, y, ticks, color, fills), area.x(), area.z(), 80);
 	}
 
-	private static void near(ServerLevel level, CustomPacketPayload payload, double x, double z, double range) {
+	/** 0 as a key means it's a line of its own. */
+	public static void line(ServerLevel level, int key, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to, double width, int color, int ticks) {
+		near(level, new Line(key, from.x, from.y, from.z, to.x, to.y, to.z, (float) width, color, ticks), from.x, from.z, 80);
+	}
+
+	static void near(ServerLevel level, CustomPacketPayload payload, double x, double z, double range) {
 		for (ServerPlayer player : PlayerLookup.level(level)) {
 			if (Math.hypot(player.getX() - x, player.getZ() - z) < range && ServerPlayNetworking.canSend(player, payload.type())) {
 				ServerPlayNetworking.send(player, payload);
@@ -280,8 +356,9 @@ public final class Net {
 		}
 	}
 
+	/** null ends whatever pose they're in. */
 	public static void play(ServerPlayer player, Move move) {
-		Play payload = new Play(player.getId(), move.ordinal());
+		Play payload = new Play(player.getId(), move == null ? 0 : move.ordinal() + 1);
 		if (ServerPlayNetworking.canSend(player, Play.TYPE)) {
 			ServerPlayNetworking.send(player, payload);
 		}

@@ -17,6 +17,7 @@ import net.sean.dungeonmod.Slot;
 /** Pick a floor and ready up. The floor is shared by everyone in town. */
 public class GateScreen extends Screen {
 	private static final int WIDTH = 200;
+	private static final int HALF = (WIDTH - 4) / 2;
 	private final List<Button> floors = new ArrayList<>();
 	private Button ready, change;
 
@@ -31,10 +32,10 @@ public class GateScreen extends Screen {
 		for (int i = 1; i <= Layout.FLOORS; i++) {
 			int floor = i;
 			floors.add(addRenderableWidget(Button.builder(Component.empty(), button -> ClientPlayNetworking.send(new Net.Act("floor", Integer.toString(floor))))
-					.bounds(left, top + 18 + (i - 1) * 22, WIDTH, 20).build()));
+					.bounds(left + (i - 1) % 2 * (HALF + 4), top + 18 + (i - 1) / 2 * 22, HALF, 20).build()));
 		}
-		ready = addRenderableWidget(Button.builder(Component.empty(), button -> ready()).bounds(left, top + 26 + Layout.FLOORS * 22, WIDTH, 20).build());
-		change = addRenderableWidget(Button.builder(Component.empty(), button -> minecraft.gui.setScreen(new ClassScreen(this))).bounds(left, top + 50 + Layout.FLOORS * 22, WIDTH, 20).build());
+		ready = addRenderableWidget(Button.builder(Component.empty(), button -> ready()).bounds(left, top + 26 + (Layout.FLOORS + 1) / 2 * 22, WIDTH, 20).build());
+		change = addRenderableWidget(Button.builder(Component.empty(), button -> minecraft.gui.setScreen(new ClassScreen(this))).bounds(left, top + 50 + (Layout.FLOORS + 1) / 2 * 22, WIDTH, 20).build());
 		tick();
 	}
 
@@ -56,7 +57,7 @@ public class GateScreen extends Screen {
 			boolean open = floor <= unlocked;
 			floors.get(i).active = open && floor != picked;
 			floors.get(i).setMessage(Component.literal(floor == picked ? "> Floor " + floor + " <"
-					: open ? "Floor " + floor : "Floor " + floor + ": beat floor " + i));
+					: open ? "Floor " + floor : "Floor " + floor + " (beat " + i + ")"));
 		}
 		change.setMessage(Component.literal("Class: " + ClientState.progress.heroClass().label + ", level " + ClientState.get(Field.LEVEL)));
 		ready.setMessage(Component.literal((ClientState.get(Field.READY) == 1 ? "Not ready" : "Ready up")

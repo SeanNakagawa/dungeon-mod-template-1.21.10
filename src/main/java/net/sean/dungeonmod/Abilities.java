@@ -64,6 +64,39 @@ public final class Abilities {
 						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(2.2, far).push(hero.look().scale(0.6)))).fire(hero.look());
 			}));
 
+	private static final Ability SPIRITS = add(Ability.of("grave_spirits", "Grave Spirits", "meteor", 0x9FE8E0, 40, 300,
+			"Placeholder. Two spirits follow you for 15 seconds and shoot at enemies.", hero -> {
+				hero.play(Move.CAST_LONG);
+				hero.sound(SoundEvents.EVOKER_PREPARE_SUMMON, 0.9F, 1.4F);
+				Gear.Weapon weapon = Gear.held(hero.player);
+				Prop[] props = {new Prop(hero.world(), net.minecraft.world.item.Items.SKELETON_SKULL, Net.Prop.POINT).size(0.9), new Prop(hero.world(), net.minecraft.world.item.Items.SKELETON_SKULL, Net.Prop.POINT).size(0.9)};
+				Vec3[] at = {hero.player.position().add(0, 0.5, 0), hero.player.position().add(0, 0.5, 0)};
+				hero.repeat(300, tick -> {
+					for (int i = 0; i < 2; i++) {
+						Vec3 side = hero.ahead().yRot((float) (Math.PI / 2 * (i == 0 ? 1 : -1)));
+						Vec3 spot = hero.player.position().add(side.scale(1.4)).add(0, 2 + Math.sin(tick * 0.15 + i * 2) * 0.25, 0);
+						at[i] = at[i].lerp(spot, 0.18);
+						Vec3 here = at[i];
+						Mob near = Spell.around(hero.world(), here, 16).stream().filter(mob -> mob.hasLineOfSight(hero.player))
+								.min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(here))).orElse(null);
+						Vec3 way = near == null ? hero.ahead() : near.getBoundingBox().getCenter().subtract(here);
+						props[i].move(here, way);
+						if (tick % 2 == 0) {
+							hero.world().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, here.x, here.y - 0.1, here.z, 1, 0.05, 0.05, 0.05, 0.005);
+						}
+						if (near != null && (tick + i * 12) % 24 == 23) {
+							hero.soundAt(here, SoundEvents.ALLAY_THROW, 0.8F, 0.7F);
+							Bolt.from(hero.player).at(here).speed(1).size(0.3).range(20).homing(0.15).color(0x9FE8E0)
+									.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.magic(weapon.school(), 0.8))).fire(way);
+						}
+					}
+					if (tick == 299) {
+						props[0].remove();
+						props[1].remove();
+					}
+				});
+			}));
+
 	// ---- Berserker ----
 
 	static {
@@ -265,7 +298,113 @@ public final class Abilities {
 			Spell.ripple(hero.world(), hero.player.position(), 3, GOLD);
 			hero.buff("dead_calm", StatBlock.of(Stat.CRIT_CHANCE, 75, Stat.CRIT_DAMAGE, 50, Stat.DEADEYE, 100, Stat.ATTACK_SPEED, 40), 160);
 		}));
+
+		add(Ability.of("rend", "Rend", "arrows", RED, 30, 360, "5 seconds of throwing weapons as fast as you can click. They stay in, then all tear out at once.", hero -> {
+			hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.8F);
+			Spell.ripple(hero.world(), hero.player.position(), 2, RED);
+			hero.startRend(REND_TICKS);
+		}));
+		add(Ability.of("deadmans_reel", "Deadman's Reel", "charge", GOLD, 35, 280, "A harpoon that drags everyone it hits to you, straight into a handcannon.", Abilities::reel));
+
+		// ---- Orbs, on the Extra button while one floats around you ----
+
+		add(Ability.of("mending_burst", "Mending Burst", "heart", GREEN, 40, 300, "All three fly out to heal and shield your allies.", hero -> hero.orbs.burst()));
+		add(Ability.of("ward_dome", "Ward Dome", "shield", 0x7FD4FF, 30, 320, "4 seconds where nothing shot at you gets through.", hero -> hero.orbs.ward()));
+		add(Ability.of("sting_swarm", "Sting Swarm", "bolt", 0xFF5AC8, 30, 200, "Each one jumps between three enemies.", hero -> hero.orbs.swarm()));
+		add(Ability.of("ring_storm", "Ring Storm", "zone", 0xFFB43C, 45, 240, "They whirl up in front of you, then shoot out one after another.", hero -> hero.orbs.storm()));
 	}
+
+	/** Out to 30 blocks, through everyone, back with everyone, and then the handcannon. */
+	private static void reel(Hero hero) {
+		final int out = 10, most = 26;
+		ServerPlayer player = hero.player;
+		ServerLevel level = player.level();
+		Vec3 start = hero.hand(), end = Spell.straight(hero, REEL_RANGE), way = hero.look();
+		java.util.List<Mob> caught = new java.util.ArrayList<>();
+		Prop head = new Prop(level, ModItems.JAVELIN, Net.Prop.POINT).size(1.3);
+		int key = -player.getId() * 4 - 2;
+		boolean[] done = {false};
+		Vec3[] tip = {start};
+		hero.play(Move.THROW);
+		hero.busyFor(out + most);
+		hero.sound(SoundEvents.CROSSBOW_SHOOT, 1, 0.6F);
+		hero.repeat(out + most, tick -> {
+			if (done[0]) {
+				return;
+			}
+			if (tick < out) {
+				Vec3 next = start.lerp(end, (tick + 1) / (double) out), from = tip[0];
+				for (Mob mob : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(from, next).inflate(1.5), Spell::isTarget)) {
+					if (!caught.contains(mob) && mob.getBoundingBox().inflate(0.6).clip(from, next).isPresent()) {
+						caught.add(mob);
+						Combat.hit(hero, mob, Hit.projectile(0.8, mob.distanceTo(player)));
+						Status.put(mob, Status.STUN, out + most + 10, 1, 0, hero);
+						hero.soundAt(mob.position(), SoundEvents.TRIDENT_HIT, 1, 0.8F);
+					}
+				}
+				tip[0] = next;
+				if (tick == out - 1) {
+					hero.play(Move.PULL);
+					hero.soundAt(next, SoundEvents.CHAIN_PLACE, 1, 0.7F);
+				}
+			} else {
+				double part = Math.min(1, (tick - out + 1) / 12.0);
+				tip[0] = end.lerp(hero.hand().add(way.scale(1.5)), part * part);
+				boolean here = part >= 1;
+				for (Mob mob : caught) {
+					if (!mob.isAlive() || Brain.isSteady(mob)) {
+						continue;
+					}
+					Vec3 to = player.position().subtract(mob.position());
+					double left = Math.hypot(to.x, to.z) - 2.6;
+					if (left > 0) {
+						Vec3 step = new Vec3(to.x, to.y, to.z).normalize().scale(Math.min(left, 0.6 + (tick - out) * 0.35));
+						if (level.noCollision(mob, mob.getBoundingBox().move(step))) {
+							mob.setPos(mob.position().add(step));
+						} else if (level.noCollision(mob, mob.getBoundingBox().move(step.x, 0.6, step.z))) {
+							mob.setPos(mob.position().add(step.x, 0.6, step.z));
+						}
+						mob.needsSync = true;
+						here &= left < 1.2;
+					}
+				}
+				if (tick % 2 == 0) {
+					hero.sound(SoundEvents.CHAIN_STEP, 0.8F, 1.2F + (tick - out) * 0.05F);
+				}
+				if (tick == out + 6) {
+					hero.play(Move.OFF_HAND_GUN); // drawn before they arrive
+				}
+				if (here || tick == out + most - 1) {
+					done[0] = true;
+					head.remove();
+					reelBlast(hero, caught);
+					return;
+				}
+			}
+			head.move(tip[0], way);
+			Net.line(level, key, hero.hand(), tip[0], 0.05, 0xFF8C8F9A, 2);
+		});
+	}
+
+	private static void reelBlast(Hero hero, java.util.List<Mob> caught) {
+		Vec3 muzzle = hero.player.getEyePosition().add(hero.ahead().scale(1.4)).add(0, -0.4, 0), ahead = hero.ahead();
+		hero.world().sendParticles(ParticleTypes.EXPLOSION_EMITTER, muzzle.x + ahead.x, muzzle.y, muzzle.z + ahead.z, 1, 0, 0, 0, 0);
+		hero.world().sendParticles(ParticleTypes.LARGE_SMOKE, muzzle.x, muzzle.y, muzzle.z, 20, 0.4, 0.3, 0.4, 0.08);
+		hero.sound(SoundEvents.GENERIC_EXPLODE.value(), 1.3F, 0.9F);
+		java.util.Set<Mob> hit = new java.util.LinkedHashSet<>(caught);
+		hit.addAll(Spell.around(hero.world(), hero.player.position().add(ahead.scale(2)), 2.5)); // anyone else standing there too
+		for (Mob mob : hit) {
+			Status.end(mob, Status.STUN);
+			if (mob.isAlive() && mob.distanceTo(hero.player) < 7) {
+				Combat.hit(hero, mob, Hit.projectile(4, 0).push(Spell.away(hero.player.position(), mob).scale(1.1).add(0, 0.4, 0)));
+			}
+		}
+		hero.push(ahead.scale(-0.85).add(0, 0.32, 0)); // the kick, which never hurts
+		hero.noFallFor(60);
+	}
+
+	static final int REND_TICKS = 100;
+	static final double REND_STRENGTH = 0.45, REEL_RANGE = 30;
 
 	private Abilities() {
 	}
@@ -284,63 +423,15 @@ public final class Abilities {
 	}
 
 	/** Right click with this weapon. */
-	public static Ability secondary(Formulas.Kind kind) {
-		return switch (kind) {
-			case MELEE -> CHARGE;
-			case MAGIC -> ORB;
-			case PROJECTILE -> POWER_SHOT;
+	public static Ability secondary(Gear.Weapon weapon) {
+		return switch (weapon.type()) {
+			case TOME -> SPIRITS;
+			default -> switch (weapon.kind()) {
+				case MELEE -> CHARGE;
+				case MAGIC -> ORB;
+				case PROJECTILE -> POWER_SHOT;
+			};
 		};
-	}
-
-	/** Left click. step counts up through a combo. Returns how many ticks until the next one. */
-	static int primary(Hero hero, Formulas.Kind kind, int step) {
-		return switch (kind) {
-			case MELEE -> swing(hero, step % 3);
-			case MAGIC -> {
-				hero.play(Move.CAST);
-				hero.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.4F);
-				Formulas.School school = Gear.held(hero.player).school();
-				Bolt.from(hero.player).speed(1.5).size(0.35).range(30).homing(0.08).color(school.color).trail(ParticleTypes.ENCHANT)
-						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.magic(school, 1).push(hero.look().scale(0.2)))).fire(hero.look());
-				yield Formulas.swing(8, hero.stats());
-			}
-			case PROJECTILE -> {
-				hero.play(Move.SHOOT);
-				hero.sound(SoundEvents.ARROW_SHOOT, 0.8F, 1.3F);
-				Bolt.from(hero.player).speed(2.4).size(0.25).range(50).gravity(0.012).color(0xF4EBD0)
-						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(1, far).push(hero.look().scale(0.25)))).fire(hero.aim());
-				yield Formulas.swing(9, hero.stats());
-			}
-		};
-	}
-
-	/** Right, left, then both into the ground. */
-	private static int swing(Hero hero, int step) {
-		boolean slam = step == 2;
-		hero.play(step == 0 ? Move.SLASH_RIGHT : step == 1 ? Move.SLASH_LEFT : Move.SLAM);
-		hero.after(slam ? 7 : 3, () -> {
-			ServerPlayer player = hero.player;
-			ServerLevel level = player.level();
-			Vec3 ahead = hero.ahead();
-			if (slam) {
-				Vec3 center = player.position().add(ahead.scale(1.8));
-				hero.sound(SoundEvents.MACE_SMASH_GROUND, 0.9F, 1.1F);
-				groundBurst(level, center, hero.reach(1.8), 30);
-				for (Mob mob : Spell.around(level, center, hero.reach(2.8))) {
-					Combat.hit(hero, mob, Hit.melee(2).push(Spell.away(center, mob).scale(0.5).add(0, 0.45, 0)));
-				}
-				return;
-			}
-			Vec3 spot = player.position().add(ahead.scale(1.6));
-			level.sendParticles(ParticleTypes.SWEEP_ATTACK, spot.x, spot.y + 1.1, spot.z, 1, 0, 0, 0, 0);
-			hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.1F);
-			for (Mob mob : Spell.around(level, player.position(), hero.reach(3.4))) {
-				if (Spell.away(player.position(), mob).dot(ahead) > 0.2 || mob.distanceTo(player) < 1.3) {
-					Combat.hit(hero, mob, Hit.melee(1).push(ahead.scale(0.28).add(0, 0.08, 0)));
-				}
-			}
-		});
-		return Formulas.swing(slam ? 13 : 7, hero.stats());
 	}
 
 	static void groundBurst(ServerLevel level, Vec3 center, double radius, int count) {

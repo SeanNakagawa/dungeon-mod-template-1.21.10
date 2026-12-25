@@ -15,8 +15,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class Combat {
 	/** How a damage number looks. */
 	public static final int NORMAL = 0, CRIT = 1, OVER_TIME = 2, IMMUNE = 3, HEAL = 4;
+	/** The little picture beside it, by what did the damage. */
+	public static final int NO_ICON = 0, BLOOD_ICON = 1, FIRE_ICON = 2, FROST_ICON = 3, SHIELD_ICON = 4;
 
-	private static final float MANA_PER_HIT = 3, ULTIMATE_PER_DAMAGE = 0.04F; // percent
+	private static final float ULTIMATE_PER_DAMAGE = 0.04F; // percent
 
 	private Combat() {
 	}
@@ -29,23 +31,29 @@ public final class Combat {
 			return false;
 		}
 		if (Brain.isUntouchable(mob)) {
-			Net.number(level, mob, 0, IMMUNE, 0xB8B8C8);
+			Net.number(level, mob, 0, IMMUNE, 0xB8B8C8, SHIELD_ICON);
 			return false;
 		}
-		Gear.Weapon weapon = Gear.held(player);
+		Gear.Weapon weapon = hit.weapon == null ? Gear.held(player) : hit.weapon;
 		StatBlock stats = hero.stats();
-		float damage = Formulas.damage(hit.kind, hit.school, weapon.damage(), hit.strength, weapon.fits(hero.heroClass()), stats,
+		float damage = Formulas.damage(hit.kind, hit.school, hit.weapon == null ? weapon.power() : weapon.damage(), hit.strength, weapon.fits(hero.heroClass()), stats,
 				player.getHealth() / player.getMaxHealth(), hit.distance) * Status.taken(mob) * Status.dealt(player);
 		damage *= 0.95F + player.getRandom().nextFloat() * 0.1F;
 		boolean crit = Formulas.crits(hit.kind, stats, player.getRandom().nextFloat());
 		if (crit) {
 			damage = Formulas.crit(damage, stats);
 		}
+		damage = Foe.soften(mob, damage);
 		mob.setInvulnerableTime(0); // fast moves have to land every hit
 		if (!mob.hurtServer(level, level.damageSources().playerAttack(player), damage / Formulas.SHOWN)) {
 			return false;
 		}
-		Net.number(level, mob, Math.round(damage), crit ? CRIT : NORMAL, crit ? 0xFFD23F : hit.kind == Formulas.Kind.MAGIC ? brighten(hit.school.color) : 0xFFFFFF);
+		boolean cold = hit.status == Status.CHILL || hit.status == Status.FREEZE, hot = hit.status == Status.BURN;
+		boolean magic = hit.kind == Formulas.Kind.MAGIC, blood = magic && hit.school == Formulas.School.BLOOD;
+		Net.number(level, mob, Math.max(1, Math.round(damage)), crit ? CRIT : NORMAL,
+				crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
+				blood ? BLOOD_ICON : magic && cold ? FROST_ICON : magic && hot ? FIRE_ICON : NO_ICON);
+		Foe.hurtBy(mob, hero, damage);
 		if (hit.push != null) {
 			double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 			if (weight > 0) {
@@ -58,7 +66,11 @@ public final class Combat {
 			boolean ticks = hit.status == Status.BURN || hit.status == Status.BLEED;
 			Status.put(mob, hit.status, hit.statusTicks, hit.stacks, ticks ? damage / Math.max(0.5F, hit.strength) / 5 : 0, hero);
 		}
-		hero.gainMana(MANA_PER_HIT);
+		hero.gainMana(hit.mana);
+		if (hit.kind == Formulas.Kind.MELEE && !hit.echo && player.getRandom().nextFloat() * 100 < stats.get(Stat.MULTI_HIT)) {
+			Hit second = hit.again();
+			hero.after(3, () -> hit(hero, mob, second));
+		}
 		hero.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
 		if (hit.kind != Formulas.Kind.MAGIC && stats.get(Stat.LIFESTEAL) > 0) {
 			player.heal(damage / Formulas.SHOWN * stats.get(Stat.LIFESTEAL) / 100);
@@ -73,13 +85,13 @@ public final class Combat {
 	}
 
 	/** Burn and bleed damage. */
-	static void pulse(LivingEntity target, float damage, int color, Hero from) {
+	static void pulse(LivingEntity target, float damage, int color, int icon, Hero from) {
 		if (!(target.level() instanceof ServerLevel level) || target instanceof Mob mob && Brain.isUntouchable(mob)) {
 			return;
 		}
 		target.setInvulnerableTime(0);
 		if (target.hurtServer(level, level.damageSources().magic(), damage / Formulas.SHOWN)) {
-			Net.number(level, target, Math.round(damage), OVER_TIME, color);
+			Net.number(level, target, Math.max(1, Math.round(damage)), OVER_TIME, color, icon);
 			if (from != null && target instanceof Mob) {
 				from.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
 			}
@@ -100,8 +112,19 @@ public final class Combat {
 		amount *= Status.taken(player);
 		if (source.getEntity() instanceof LivingEntity attacker) {
 			amount *= Status.dealt(attacker);
+			if (attacker instanceof Mob mob && mob.distanceTo(player) < 5 && Gear.has(player, Trait.THORNS)) {
+				float back = Math.max(2, amount * Formulas.SHOWN * 0.3F);
+				hero.after(1, () -> pulse(mob, back, 0x9BD66B, NO_ICON, hero));
+			}
 		}
-		return hero.absorb(Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)));
+		amount = Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)) * (1 - hero.stats().get(Stat.TOUGHNESS) / 100);
+		float left = hero.absorb(amount);
+		// Everyone else sees what you took. You only see it from outside your own head.
+		boolean ticking = source.getEntity() == null;
+		if (!ticking) { // burns and bleeds show their own
+			Net.number(player.level(), player, Math.max(1, Math.round(amount * Formulas.SHOWN)), NORMAL, left > 0 ? 0xFF8A8A : 0xBFD8FF, left > 0 ? NO_ICON : SHIELD_ICON);
+		}
+		return left;
 	}
 
 	private static int brighten(int color) {

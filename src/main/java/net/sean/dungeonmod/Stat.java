@@ -11,18 +11,23 @@ import java.util.Locale;
 public enum Stat {
 	MAX_HEALTH("Max Health", "Health", 100, false, 1000, Group.BODY, Role.ANY, "How much you can take before going down."),
 	DEFENSE("Defense", "Defense", 0, false, 500, Group.BODY, Role.ANY, "Softens every hit. 100 Defense halves damage."),
+	TOUGHNESS("Damage Reduction", "Reduction", 0, true, 75, Group.BODY, Role.ANY, "Takes this much off every hit, after Defense."),
 	MOVE_SPEED("Move Speed", "Speed", 0, true, 60, Group.BODY, Role.ANY, "How much faster you run."),
 	HEAVENBLESSED("Heavenblessed", "Heaven", 0, true, 30, Group.BODY, Role.ANY, "Chance to survive a killing blow at a third of your health. Once a minute at most."),
 
-	ATTACK_POWER("Attack Power", "Attack", 0, true, 500, Group.MELEE, Role.ANY, "More damage with melee weapons."),
+	ATTACK_POWER("Strength", "Strength", 0, true, 500, Group.MELEE, Role.ANY, "Adds to a melee weapon's Attack."),
 	BLOODLUST("Bloodlust", "Bloodlust", 0, true, 300, Group.MELEE, Role.ANY, "More melee damage the lower your health is. This is the bonus at the very bottom."),
-	BRUTE("Brute", "Brute", 0, true, 150, Group.MELEE, Role.ANY, "Melee hits reach further and catch more enemies."),
+	BRUTE("Brute", "Brute", 0, true, 150, Group.MELEE, Role.ANY, "Bigger sweeps. Melee hits reach further and catch more enemies."),
+	MULTI_HIT("Multi-Hit", "Multi-Hit", 0, true, 100, Group.MELEE, Role.ANY, "Chance for a melee hit to land twice."),
 	LIFESTEAL("Lifesteal", "Lifesteal", 0, true, 25, Group.MELEE, Role.ANY, "Heals you for part of your weapon damage."),
 
+	DAMAGE("Damage", "Damage", 0, true, 300, Group.WEAPON, Role.ANY, "More damage with everything."),
 	CRIT_CHANCE("Crit Chance", "Crit", 10, true, 75, Group.WEAPON, Role.ANY, "Chance for a weapon hit to crit. Spells don't crit."),
 	CRIT_DAMAGE("Crit Damage", "Crit Dmg", 50, true, 400, Group.WEAPON, Role.ANY, "How much extra a crit does."),
 	ATTACK_SPEED("Attack Speed", "Atk Speed", 0, true, 100, Group.WEAPON, Role.ANY, "How much faster you attack."),
 
+	MULTISHOT("Multishot", "Multishot", 0, true, 299, Group.RANGED, Role.MARKSMAN, "Chance to shoot one more. Past 100% that one is certain, and the rest is the chance for another."),
+	PIERCE("Pierce", "Pierce", 0, true, 500, Group.RANGED, Role.ANY, "Chance for a shot to go through an enemy. Every full 100% is one more for sure."),
 	DEADEYE("Deadeye", "Deadeye", 0, true, 500, Group.RANGED, Role.MARKSMAN, "Projectiles fly straighter and hit harder."),
 	LONGSHOT("Longshot", "Longshot", 0, true, 300, Group.RANGED, Role.MARKSMAN, "More projectile damage the further away you are. Full bonus at 24 blocks."),
 

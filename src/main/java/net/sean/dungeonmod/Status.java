@@ -78,6 +78,23 @@ public enum Status {
 		return active == null || !active.containsKey(status) ? 0 : active.get(status).stacks;
 	}
 
+	/** Ends just this one early. */
+	public static void end(LivingEntity target, Status status) {
+		if (has(target, status)) {
+			ALL.get(target).remove(status);
+			apply(target);
+		}
+	}
+
+	/** Whether anything bad is on them. */
+	public static boolean any(LivingEntity target) {
+		return ALL.containsKey(target) && !ALL.get(target).isEmpty();
+	}
+
+	public static boolean isHelpless(LivingEntity target) {
+		return has(target, FREEZE) || has(target, STUN);
+	}
+
 	public static void cleanse(LivingEntity target) {
 		if (ALL.containsKey(target)) {
 			ALL.get(target).clear();
@@ -117,7 +134,7 @@ public enum Status {
 					level.sendParticles(status.particle(), target.getX(), target.getY(0.5), target.getZ(), 2, target.getBbWidth() / 3, target.getBbHeight() / 4, target.getBbWidth() / 3, 0.01);
 				}
 				if (on.damage > 0 && now % PULSE == 0) {
-					Combat.pulse(target, on.damage * on.stacks, status.color, on.from);
+					Combat.pulse(target, on.damage * on.stacks, status.color, status == BURN ? Combat.FIRE_ICON : Combat.BLOOD_ICON, on.from);
 					if (!target.isAlive()) {
 						break;
 					}

@@ -11,6 +11,10 @@ public final class Hit {
 	double distance;
 	Status status;
 	int statusTicks, stacks = 1;
+	/** The weapon that did it, at its full Attack. Without one it's an ability, and uses the power of whatever you hold. */
+	Gear.Weapon weapon;
+	float mana = 3;
+	boolean echo; // the second half of a Multi-Hit
 
 	private Hit(Formulas.Kind kind, Formulas.School school, float strength) {
 		this.kind = kind;
@@ -32,6 +36,23 @@ public final class Hit {
 		Hit hit = new Hit(Formulas.Kind.PROJECTILE, Formulas.School.ARCANE, (float) strength);
 		hit.distance = distance;
 		return hit;
+	}
+
+	/** Copies everything, for hitting again. */
+	Hit again() {
+		Hit copy = new Hit(kind, school, strength);
+		copy.distance = distance;
+		copy.weapon = weapon;
+		copy.mana = 0;
+		copy.echo = true;
+		return copy;
+	}
+
+	/** Hits with this weapon's own Attack. */
+	public Hit using(Gear.Weapon weapon) {
+		this.weapon = weapon;
+		mana = Math.min(3, weapon.type().swing * 0.35F); // fast weapons don't fill you up faster
+		return this;
 	}
 
 	public Hit push(Vec3 speed) {

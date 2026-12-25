@@ -65,6 +65,7 @@ public final class Hud {
 		int middle = graphics.guiWidth() / 2, bottom = graphics.guiHeight();
 		status(graphics, client.font, middle);
 		Popups.draw(graphics, client.font);
+		downed(graphics, client.font, middle);
 		if (player.isSpectator() || player.isCreative() && !DungeonModClient.fighting()) {
 			return;
 		}
@@ -94,6 +95,13 @@ public final class Hud {
 		graphics.text(client.font, level, -client.font.width(level) / 2, 0, INK, true);
 		graphics.pose().popMatrix();
 
+		extra(graphics, client.font, middle - 91 - (player.getOffhandItem().isEmpty() ? 26 : 55), bottom - 21, mana);
+		int draw = ClientState.get(Field.DRAW);
+		if (draw > 0) { // under the crosshair
+			int dy = graphics.guiHeight() / 2 + 12;
+			graphics.fill(middle - 21, dy, middle + 21, dy + 5, 0xC0120B19);
+			graphics.fill(middle - 20, dy + 1, middle - 20 + 40 * draw / 100, dy + 4, draw >= 100 ? 0xFFFFD35C : 0xFFE9EDF5);
+		}
 		int x = middle + 98 + (player.getOffhandItem().isEmpty() ? 0 : 2);
 		ability(graphics, client.font, x, bottom - 21, Slot.SECONDARY, 0, mana);
 		ability(graphics, client.font, x + 21, bottom - 21, Slot.ABILITY_1, 1, mana);
@@ -135,6 +143,46 @@ public final class Hud {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
 		}
 		label(graphics, font, slot, x + 10, y - 9);
+	}
+
+	/** The orb's button, on the other side of the hotbar. Only there while you have one out. */
+	private static void extra(GuiGraphicsExtractor graphics, Font font, int x, int y, int mana) {
+		int which = ClientState.get(Field.EXTRA) - 1;
+		java.util.List<Ability> all = Abilities.all();
+		if (which < 0 || which >= all.size()) {
+			return;
+		}
+		Ability ability = all.get(which);
+		int left = ClientState.get(Field.EXTRA_COOL), full = Math.max(1, ClientState.get(Field.EXTRA_FULL));
+		graphics.fill(x, y, x + 20, y + 20, EDGE);
+		icon(graphics, ability.icon(), x + 2, y + 2, 0xFF000000 | ability.color());
+		if (left > 0) {
+			graphics.fill(x + 1, y + 19 - Math.round(18F * left / full), x + 19, y + 19, 0xC0120B19);
+			String seconds = Integer.toString((left + 19) / 20);
+			graphics.text(font, seconds, x + 10 - font.width(seconds) / 2, y + 6, INK, true);
+		} else if (mana < ability.mana()) {
+			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
+		}
+		label(graphics, font, Slot.EXTRA, x + 10, y - 9);
+	}
+
+	/** While you're down, or helping someone who is. */
+	private static void downed(GuiGraphicsExtractor graphics, Font font, int middle) {
+		int left = ClientState.get(Field.DOWN), revive = ClientState.get(Field.REVIVE), y = graphics.guiHeight() / 2 + 26;
+		if (left == 0 && revive == 0) {
+			return;
+		}
+		String text = left == 0 ? "Helping them up" : revive > 0 ? "Hold on, you're being helped" : "Down! " + left;
+		if (left > 0) {
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), 0x38A00010);
+		}
+		Popups.big(graphics, font, text, middle, y, 1.4F, left > 0 && revive == 0 ? 0xFF8A8A : 0x9DFFB0, 1);
+		if (left > 0 && revive == 0) {
+			Popups.big(graphics, font, "Crawl to a teammate. They can hold left click on you to help you up", middle, y + 14, 1, 0xE0D6E8, 1);
+		}
+		int part = revive > 0 ? revive : left * 100 / 30;
+		graphics.fill(middle - 51, y + 22, middle + 51, y + 28, EDGE);
+		graphics.fill(middle - 50, y + 23, middle - 50 + Math.min(100, part), y + 27, revive > 0 ? 0xFF7BE07A : 0xFFE8402C);
 	}
 
 	private static void ultimate(GuiGraphicsExtractor graphics, Font font, int x, int y) {
@@ -210,10 +258,16 @@ public final class Hud {
 		int right = graphics.guiWidth() - 6;
 		graphics.text(font, coins, right - font.width(coins), 8, 0xFFFFD35C, true);
 		graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/item/coin.png"), right - font.width(coins) - 18, 4, 0, 0, 16, 16, 16, 16);
+		int purse = 22;
+		if (ClientState.get(Field.ESSENCE) > 0 || ClientState.get(Field.AETHER) > 0) {
+			SmithScreen.money(graphics, "essence", ClientState.get(Field.ESSENCE), 0xFF8CF0C8, right, 20);
+			SmithScreen.money(graphics, "aether", ClientState.get(Field.AETHER), 0xFFB79CFF, right, 36);
+			purse = 56;
+		}
 		int points = ClientState.get(Field.POINTS);
 		if (points > 0 && phase < 3) {
 			String spend = DungeonModClient.SKILLS.getTranslatedKeyMessage().getString() + ": " + points + (points == 1 ? " skill point" : " skill points");
-			graphics.text(font, spend, right - font.width(spend), 22, INK, true);
+			graphics.text(font, spend, right - font.width(spend), purse, INK, true);
 		}
 		map(graphics, font);
 	}
@@ -276,6 +330,7 @@ public final class Hud {
 			case NEST -> 0xFF6E8F4E;
 			case BARRACKS -> 0xFFA5774A;
 			case EMBER -> 0xFFD0632F;
+			case LAIR -> 0xFFD94FB0;
 		};
 	}
 }

@@ -51,7 +51,7 @@ public final class Formulas {
 	 * health is how full the attacker is from 0 to 1, and distance is how far it flew.
 	 */
 	public static float damage(Kind kind, School school, float weapon, float strength, boolean fits, StatBlock stats, float health, double distance) {
-		float damage = weapon * strength * (fits ? 1 : WRONG_WEAPON);
+		float damage = weapon * strength * (fits ? 1 : WRONG_WEAPON) * (1 + stats.get(Stat.DAMAGE) / 100);
 		return damage * switch (kind) {
 			case MELEE -> (1 + stats.get(Stat.ATTACK_POWER) / 100) * (1 + stats.get(Stat.BLOODLUST) / 100 * (1 - clamp(health)));
 			case PROJECTILE -> (1 + stats.get(Stat.DEADEYE) / 100)
@@ -72,6 +72,30 @@ public final class Formulas {
 	/** What's left of a hit after Defense. Negative Defense makes it worse, up to double. */
 	public static float afterDefense(float damage, float defense) {
 		return defense >= 0 ? damage * 100 / (100 + defense) : damage * Math.min(2, 1 - defense / 100);
+	}
+
+	/** For stats like Multishot and Pierce: every full 100% is one for sure, and what's left is the chance for one more. */
+	public static int extra(float percent, float roll) {
+		int sure = (int) Math.floor(Math.max(0, percent) / 100);
+		return sure + (roll * 100 < Math.max(0, percent) - sure * 100 ? 1 : 0);
+	}
+
+	// ---- Mobs ----
+
+	public static final float HEALTH_PER_LEVEL = 0.07F, DAMAGE_PER_LEVEL = 0.05F, DEFENSE_PER_LEVEL = 1.5F;
+	private static final int LEVELS_PER_FLOOR = 5;
+
+	/** The level of a plain mob on this floor. roll is 0 to 1 and spreads them out a little. */
+	public static int mobLevel(int floor, float roll) {
+		return 1 + (floor - 1) * LEVELS_PER_FLOOR + (int) (roll * 3.99F);
+	}
+
+	public static float mobHealth(int level) {
+		return 1 + (level - 1) * HEALTH_PER_LEVEL;
+	}
+
+	public static float mobDamage(int level) {
+		return 1 + (level - 1) * DAMAGE_PER_LEVEL;
 	}
 
 	/** Melee reach with Brute. */

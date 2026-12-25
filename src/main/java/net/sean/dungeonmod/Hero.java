@@ -87,6 +87,11 @@ public class Hero {
 	private int combo, comboEnds, nextPrimary, busyUntil;
 	private int safeUntil, noFallUntil, lastHurt, blessedReady;
 	private int leapStart = -1, leapMost;
+	private int drawStart = -1, rendUntil;
+	private boolean stood; // Final Stand, once a dungeon
+	private int helpedAt = -999; // the last time they healed or shielded someone else
+	public final Orbs orbs = new Orbs(this);
+	private net.minecraft.world.item.ItemStack holding = ItemStack.EMPTY;
 	private Runnable landed;
 	private final List<Later> later = new ArrayList<>();
 	private final List<Repeat> repeats = new ArrayList<>();
@@ -97,6 +102,7 @@ public class Hero {
 	private Hero(ServerPlayer player) {
 		this.player = player;
 		progress = Progress.load(player.getAttachedOrElse(PROGRESS, "{}"));
+		Equipment.load(player);
 	}
 
 	public static void register() {
@@ -105,11 +111,15 @@ public class Hero {
 
 	public static Hero of(ServerPlayer player) {
 		Hero hero = HEROES.computeIfAbsent(player.getUUID(), id -> new Hero(player));
-		hero.player = player; // the game makes a new one after death
+		if (hero.player != player) { // the game makes a new one after death
+			hero.player = player;
+			Equipment.load(player);
+		}
 		return hero;
 	}
 
 	public static void forget(ServerPlayer player) {
+		Equipment.save(player);
 		HEROES.remove(player.getUUID());
 	}
 
@@ -204,7 +214,7 @@ public class Hero {
 		}
 	}
 
-	private void take(ItemStack stack) {
+	public void take(ItemStack stack) {
 		if (!player.getInventory().add(stack)) {
 			player.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack));
 		}
@@ -285,7 +295,7 @@ public class Hero {
 		}
 		parts.put("Base", base);
 		parts.put(hero.label, hero.base.plus(hero.perLevel.times(level() - 1)));
-		parts.put("Gear", Gear.worn(player));
+		parts.put("Gear", Gear.worn(player, hero));
 		parts.put("Skills", SkillTree.stats(hero, progress.track()));
 		parts.put("Upgrades", progress.upgradeStats());
 		StatBlock run = StatBlock.NONE;
@@ -309,6 +319,9 @@ public class Hero {
 		float before = player.getMaxHealth();
 		modify(Attributes.MAX_HEALTH, "max_health", Math.max(10, stats.get(Stat.MAX_HEALTH)) / Formulas.SHOWN - 20, AttributeModifier.Operation.ADD_VALUE);
 		modify(Attributes.MOVEMENT_SPEED, "move_speed", stats.get(Stat.MOVE_SPEED) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		boolean crawling = Downed.is(player);
+		modify(Attributes.MOVEMENT_SPEED, "crawling", crawling ? -0.75 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+		modify(Attributes.JUMP_STRENGTH, "crawling", crawling ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		if (player.getMaxHealth() > before && player.isAlive() && before > 0) {
 			player.setHealth(player.getHealth() + player.getMaxHealth() - before); // more health comes filled
 		} else if (player.getHealth() > player.getMaxHealth()) {
@@ -365,8 +378,28 @@ public class Hero {
 		busyUntil = 0;
 	}
 
+	/** Goes down: everything they were doing stops. */
+	void fall() {
+		repeats.clear();
+		later.clear();
+		buffs.clear();
+		landed = null;
+		leapStart = drawStart = -1;
+		rendUntil = 0;
+		shield = 0;
+		orbs.callBack();
+		Status.cleanse(player);
+		Net.play(player, null);
+		refresh();
+	}
+
 	/** Before and after every run. */
 	public void startFresh() {
+		stood = false;
+		rendUntil = 0;
+		drawStart = -1;
+		orbs.callBack();
+		Downed.stand(player);
 		boons.clear();
 		offers.clear();
 		buffs.clear();
@@ -411,9 +444,10 @@ public class Hero {
 			refresh();
 		}
 		if (now % 20 == 0) {
+			Equipment.save(player);
 			bankRiches();
 		}
-		if (now - lastHurt > 100 && now % 40 == 0) {
+		if (now - lastHurt > 100 && now % 40 == 0 && !Downed.is(player)) {
 			player.heal(player.getMaxHealth() * 0.03F);
 		}
 		mana = Math.min(stats.get(Stat.MANA), mana + stats.get(Stat.MANA_REGEN) / 20);
@@ -443,7 +477,31 @@ public class Hero {
 			landed = null;
 			action.run();
 		}
+		if (!ItemStack.isSameItem(holding, player.getMainHandItem())) { // put it away halfway through
+			holding = player.getMainHandItem().copy();
+			drawStart = -1;
+			combo = 0;
+		}
+		if (rendUntil > 0 && now >= rendUntil) {
+			rendUntil = 0;
+			play(Move.PULL);
+			sound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.8F, 1.3F);
+			after(2, () -> Thrown.pull(this));
+		}
+		if (!stood && player.isAlive() && !Downed.is(player) && player.getHealth() < player.getMaxHealth() * 0.2F && Dungeon.isFighting(player) && Gear.has(player, Trait.FINAL_STAND)) {
+			finalStand();
+		}
+		orbs.tick();
 		Net.update(this);
+	}
+
+	private void finalStand() {
+		stood = true;
+		buff("final_stand", StatBlock.of(Stat.TOUGHNESS, 50, Stat.DAMAGE, 50), 200);
+		sound(SoundEvents.RAVAGER_ROAR, 1, 0.9F);
+		sound(SoundEvents.TOTEM_USE, 0.5F, 0.8F);
+		Spell.ripple(world(), player.position(), 3, 0xDC143C);
+		Net.tell(player, "title", Trait.FINAL_STAND.label);
 	}
 
 	// ---- Buttons ----
@@ -452,6 +510,9 @@ public class Hero {
 		if (slot == Slot.READY) {
 			Dungeon.toggleReady(player);
 			return;
+		}
+		if (Downed.is(player) || slot == Slot.PRIMARY && !player.isSpectator() && Downed.help(player)) {
+			return; // helping someone up comes before hitting something
 		}
 		if (!player.isAlive() || player.isSpectator() || !Gear.isFighting(player) || leapStart >= 0 || Cutscenes.isWatching(player)
 				|| Status.has(player, Status.STUN) || Status.has(player, Status.FREEZE)) {
@@ -463,19 +524,62 @@ public class Hero {
 					if (now > comboEnds) {
 						combo = 0;
 					}
-					nextPrimary = now + Abilities.primary(this, Gear.held(player).kind(), combo++);
+					Gear.Weapon weapon = Gear.held(player);
+					if (rendUntil > 0) {
+						play(Move.THROW);
+						sound(SoundEvents.TRIDENT_THROW.value(), 0.6F, 1.8F);
+						Thrown.rend(this, weapon, player.getMainHandItem().getItem(), aim(0.8), rendUntil - now + 40);
+						nextPrimary = now + 2;
+						return;
+					}
+					if (weapon.type() == WeaponType.LONGBOW) { // drawn until release()
+						if (drawStart < 0) {
+							drawStart = now;
+							play(Move.DRAW);
+							sound(SoundEvents.CROSSBOW_LOADING_START.value(), 0.6F, 0.8F);
+						}
+						return;
+					}
+					nextPrimary = now + Arsenal.primary(this, weapon, combo++);
 					comboEnds = nextPrimary + 14;
 				}
 			}
-			case SECONDARY -> cast(Abilities.secondary(Gear.held(player).kind()));
-			case ABILITY_1, ABILITY_2, ULTIMATE -> cast(equipped(slot));
+			case SECONDARY, ABILITY_1, ABILITY_2, ULTIMATE -> cast(equipped(slot));
+			case EXTRA -> {
+				if (equipped(slot) != null) {
+					cast(equipped(slot));
+				}
+			}
 			default -> {
 			}
 		}
 	}
 
 	public Ability equipped(Slot slot) {
-		return slot == Slot.SECONDARY ? Abilities.secondary(Gear.held(player).kind()) : Abilities.get(progress.track().picked(heroClass(), slot));
+		if (slot == Slot.EXTRA) { // whatever's floating around you
+			OrbKind orb = Gear.orb(player);
+			return orb == null ? null : Abilities.get(orb.extra);
+		}
+		return slot == Slot.SECONDARY ? Abilities.secondary(Gear.held(player)) : Abilities.get(progress.track().picked(heroClass(), slot));
+	}
+
+	/** Left click came up. Only a drawn longbow cares. */
+	public void release() {
+		if (drawStart >= 0 && Gear.held(player).type() == WeaponType.LONGBOW && !Status.isHelpless(player) && !Downed.is(player)) {
+			nextPrimary = now + Arsenal.loose(this, Gear.held(player), drawn() / 100F);
+		}
+		drawStart = -1;
+	}
+
+	/** How far the bow is drawn, from 0 to 100. */
+	public int drawn() {
+		return drawStart < 0 ? 0 : Math.max(1, Math.min(100, (now - drawStart) * 100 / Formulas.swing(WeaponType.LONGBOW.swing, stats)));
+	}
+
+	/** Every main attack is a throw until it ends. */
+	void startRend(int ticks) {
+		rendUntil = now + ticks;
+		nextPrimary = now;
 	}
 
 	private void cast(Ability ability) {
@@ -488,10 +592,18 @@ public class Hero {
 			}
 			ultimate = 0;
 		} else {
-			if (cooldownLeft(ability) > 0 || mana < ability.mana()) {
+			if (cooldownLeft(ability) > 0) {
 				return;
 			}
-			mana -= ability.mana();
+			if (mana >= ability.mana()) {
+				mana -= ability.mana();
+			} else if (Gear.has(player, Trait.BLOOD_PACT)) {
+				player.setHealth(Math.max(1, player.getHealth() - ability.mana() * 0.1F / Formulas.SHOWN));
+				world().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xB3122A, 1.2F), player.getX(), player.getY() + 1, player.getZ(), 12, 0.3, 0.5, 0.3, 0);
+				sound(SoundEvents.WARDEN_HEARTBEAT, 1, 1.4F);
+			} else {
+				return;
+			}
 			int wait = Formulas.cooldown(ability.cooldown(), stats);
 			cooldowns.put(ability.id(), new Cooldown(now + wait, wait));
 		}
@@ -511,7 +623,7 @@ public class Hero {
 	// ---- Getting hurt ----
 
 	public boolean isSafe() {
-		return now < safeUntil || Cutscenes.isWatching(player);
+		return now < safeUntil || Cutscenes.isWatching(player) || Downed.is(player);
 	}
 
 	public boolean allowDamage(DamageSource source) {
@@ -590,9 +702,19 @@ public class Hero {
 		return new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 	}
 
-	/** Where a shot goes: straight for a good Deadeye, a little off without it. */
+	/** About where their main hand is. */
+	public Vec3 hand() {
+		Vec3 ahead = ahead();
+		return player.position().add(0, player.getBbHeight() * 0.62, 0).add(ahead.scale(0.45)).add(-ahead.z * 0.35, 0, ahead.x * 0.35);
+	}
+
 	public Vec3 aim() {
-		double off = Math.toRadians(Formulas.spread(stats));
+		return aim(1);
+	}
+
+	/** Where a shot goes: straight for a good Deadeye, a little off without it. wobble is how much this weapon strays compared to a bow. */
+	public Vec3 aim(double wobble) {
+		double off = Math.toRadians(Formulas.spread(stats)) * wobble;
 		return look().yRot((float) (player.getRandom().nextGaussian() * off * 0.4)).add(0, player.getRandom().nextGaussian() * off * 0.4, 0);
 	}
 
@@ -647,7 +769,15 @@ public class Hero {
 	public void mend(ServerPlayer target, float amount) {
 		float healed = amount * (1 + stats.get(Stat.MENDING) / 100);
 		target.heal(healed / Formulas.SHOWN);
-		Net.number(world(), target, Math.round(healed), Combat.HEAL, 0x7BE07A);
+		if (target != player) {
+			helpedAt = now;
+		}
+		Net.number(world(), target, Math.round(healed), Combat.HEAL, 0x7BE07A, Combat.NO_ICON);
+	}
+
+	/** Whether they've been keeping others alive lately. Smart enemies notice. */
+	public boolean isHelping() {
+		return now - helpedAt < 120;
 	}
 
 	/** Pays a part of their maximum health, but never the last of it. */

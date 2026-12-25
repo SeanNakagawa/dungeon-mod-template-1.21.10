@@ -22,7 +22,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.sean.dungeonmod.Crates;
+import net.sean.dungeonmod.Dungeon;
 import net.sean.dungeonmod.DungeonMod;
+import net.sean.dungeonmod.Equipment;
 import net.sean.dungeonmod.Gear;
 import net.sean.dungeonmod.HeroClass;
 import net.sean.dungeonmod.Move;
@@ -63,11 +68,23 @@ public class DungeonModClient implements ClientModInitializer {
 	private static int wantedFor;
 	private static int lastPhase;
 	private static int pushTicks;
+	private static boolean holding; // left click, for drawing a bow
 	private static Vec3 push = Vec3.ZERO;
 
 	public static boolean fighting() {
 		LocalPlayer player = Minecraft.getInstance().player;
 		return player != null && !player.isSpectator() && Gear.isFighting(player);
+	}
+
+	/** Looking at something right click opens: a chest, the blacksmith or his table. */
+	public static boolean canClick() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.level.dimension() != Dungeon.LEVEL) {
+			return false;
+		}
+		return client.hitResult instanceof BlockHitResult block && block.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+				&& Crates.isClickable(client.level.getBlockState(block.getBlockPos()).getBlock())
+				|| client.hitResult instanceof EntityHitResult entity && entity.getEntity() instanceof net.minecraft.world.entity.npc.villager.Villager;
 	}
 
 	@Override
@@ -93,18 +110,28 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Number.TYPE, (payload, context) -> Popups.number(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Play.TYPE, (payload, context) -> {
 			Minecraft client = context.client();
 			if (client.level != null && client.level.getEntity(payload.entity()) instanceof AbstractClientPlayer player) {
-				play(client, player, Move.values()[payload.move()]);
+				if (payload.move() == 0) {
+					CombatAnimation animation = animation(player);
+					if (animation != null) {
+						animation.stop();
+					}
+				} else {
+					play(client, player, Move.values()[payload.move() - 1]);
+				}
 			}
 		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientState.clear();
 			CutscenePlayer.stop();
 			Marks.clear();
+			Props.clear();
 			lastPhase = 0;
 		});
 		// Q is the ultimate, so it can't also throw your weapon on the floor. This runs before the game reads it.
@@ -118,8 +145,18 @@ public class DungeonModClient implements ClientModInitializer {
 		Hud.register();
 		StatsPanel.register();
 		Marks.register();
+		Props.register();
+		EquipmentPanel.register();
 		ClientState.loadPins();
-		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> lines.addAll(Math.min(1, lines.size()), Gear.describe(stack)));
+		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+			if (!Gear.isGear(stack) || lines.isEmpty()) {
+				return;
+			}
+			LocalPlayer player = Minecraft.getInstance().player;
+			lines.set(0, Gear.name(stack));
+			lines.addAll(1, Gear.describe(stack, player == null ? net.minecraft.world.item.ItemStack.EMPTY : Equipment.wornInstead(player, stack)));
+			lines.add(Gear.bottom(stack));
+		});
 	}
 
 	private static void hear(Minecraft client, String topic, String text) {
@@ -138,6 +175,7 @@ public class DungeonModClient implements ClientModInitializer {
 				HeroClass hero = ClientState.progress.heroClass();
 				Popups.banner("Level " + text, "Press " + SKILLS.getTranslatedKeyMessage().getString() + " to spend your skill point", SkillScreen.mix(hero.color, 0xFFFFFF, 0.4F));
 			}
+			case "smith" -> client.gui.setScreen(new SmithScreen(text));
 			case "title" -> Popups.banner(text, "", 0xFFFFFF);
 			case "blessed" -> Popups.banner("Heavenblessed", "Not today", 0xFFF1B8);
 			default -> {
@@ -164,6 +202,7 @@ public class DungeonModClient implements ClientModInitializer {
 		if (client.isPaused()) {
 			return;
 		}
+		Props.tick();
 		if (pushTicks > 0) {
 			pushTicks--;
 			player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
@@ -179,6 +218,9 @@ public class DungeonModClient implements ClientModInitializer {
 					client.gui.setScreen(new GateScreen());
 					continue;
 				}
+				if (slot == Slot.SECONDARY && canClick()) {
+					continue; // that click was for the chest
+				}
 				wanted = slot;
 				wantedFor = slot == Slot.READY ? 1 : BUFFER;
 			}
@@ -191,7 +233,14 @@ public class DungeonModClient implements ClientModInitializer {
 			ClientPlayNetworking.send(new Net.Press(wanted.ordinal()));
 		} else if (KEYS.get(Slot.PRIMARY).isDown()) {
 			ClientPlayNetworking.send(new Net.Press(Slot.PRIMARY.ordinal())); // hold to keep swinging
+		} else if (!fighting() && ClientState.get(Net.Field.PHASE) == 3 && client.gui.screen() == null && client.options.keyAttack.isDown()) {
+			ClientPlayNetworking.send(new Net.Press(Slot.PRIMARY.ordinal())); // you can help someone up with empty hands too
 		}
+		boolean down = KEYS.get(Slot.PRIMARY).isDown();
+		if (holding && !down) {
+			ClientPlayNetworking.send(new Net.Act("release", ""));
+		}
+		holding = down;
 
 		// The run is made to be seen from behind. F5 still changes it.
 		int phase = ClientState.get(Net.Field.PHASE);
@@ -220,7 +269,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Vec3 ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 		Vec3 speed = player.getDeltaMovement();
 		switch (move) {
-			case SLASH_RIGHT, SLASH_LEFT -> {
+			case SLASH_RIGHT, SLASH_LEFT, BACKHAND, CLEAVE_RIGHT, CLEAVE_LEFT -> {
 				if (player.onGround()) {
 					player.setDeltaMovement(speed.add(ahead.scale(0.22)));
 				}
@@ -238,8 +287,8 @@ public class DungeonModClient implements ClientModInitializer {
 			default -> {
 			}
 		}
-		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG) {
-			InteractionHand hand = move == Move.SLASH_LEFT ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG && move != Move.DRAW && move != Move.READ && move != Move.RELOAD) {
+			InteractionHand hand = move == Move.SLASH_LEFT || move == Move.STAB_LEFT || move == Move.OFF_HAND_GUN ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 			player.swing(hand, SwingAnimation.DEFAULT, false);
 		}
 	}
