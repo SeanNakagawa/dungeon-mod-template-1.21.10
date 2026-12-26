@@ -25,17 +25,21 @@ public enum WeaponType {
 	ORB("Orb", Hold.OFF_HAND, Formulas.Kind.MAGIC, 20, 0, 14, 0),
 
 	// Marksman. swing is the reload, except for the longbow, where it's a full draw.
-	LONGBOW("Longbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 85, 20, 70, 0),
-	SHORTBOW("Shortbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 26, 7, 45, 0),
-	CROSSBOW("Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 70, 18, 60, 0),
-	REPEATER("Repeating Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 13, 3, 38, 0),
-	PISTOL("Flintlock Pistol", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 15, 3, 34, 0),
-	RIFLE("Flintlock Rifle", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 30, 6, 70, 0),
+	LONGBOW("Longbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 85, 20, 90, 0),
+	SHORTBOW("Shortbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 26, 7, 42, 0),
+	CROSSBOW("Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 95, 24, 60, 0),
+	REPEATER("Repeating Crossbow", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 34, 8, 38, 0),
+	HANDBOWS("Hand Crossbows", Hold.PAIR, Formulas.Kind.PROJECTILE, 23, 6, 30, 0),
+	BALLISTA("Heavy Ballista", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 260, 50, 80, 0),
+	PISTOL("Flintlock Pistol", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 44, 9, 34, 0),
+	RIFLE("Flintlock Rifle", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 92, 16, 100, 0),
 	HANDCANNON("Handcannon", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 70, 16, 30, 0),
-	KNIFE("Throwing Knife", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 18, 4, 24, 0),
+	KNIFE("Throwing Knife", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 26, 6, 26, 0),
 	TOMAHAWK("Tomahawk", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 40, 9, 22, 0),
 	JAVELIN("Throwing Spear", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 62, 13, 34, 0),
-	CHAKRAM("Chakram", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 34, 11, 18, 0),
+	CHAKRAM("Chakram", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 52, 9, 50, 0),
+	BELLOWS("Cinder Bellows", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 15, 4, 7, 0),
+	MORTAR("Rivet Mortar", Hold.TWO_HANDED, Formulas.Kind.PROJECTILE, 125, 28, 40, 0),
 
 	/** Magic you hold down instead of throwing: it streams for as long as you keep the button pressed. */
 	CATALYST("Catalyst", Hold.ONE_HANDED, Formulas.Kind.MAGIC, 15, 4, 15, 0);
@@ -93,6 +97,11 @@ public enum WeaponType {
 			case MAGIC -> List.of(HeroClass.MAGE);
 			case PROJECTILE -> List.of(HeroClass.MARKSMAN);
 		};
+	}
+
+	/** Hold left click to charge it, let go to fire. swing is a full charge. */
+	public boolean charges() {
+		return this == LONGBOW || this == CROSSBOW || this == BALLISTA;
 	}
 
 	public boolean isGun() {

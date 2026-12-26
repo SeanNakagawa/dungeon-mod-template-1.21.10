@@ -97,5 +97,12 @@
   "block.dungeon-mod.flame_vent": "Flame Vent",
   "key.dungeon-mod.character": "Character: upgrades, rewards, bosses",
   "key.dungeon-mod.ping": "Ping",
-  "item.dungeon-mod.hook_swords": "Hook Swords"
+  "item.dungeon-mod.hook_swords": "Hook Swords",
+  "item.dungeon-mod.hand_crossbows": "Hand Crossbows",
+  "item.dungeon-mod.heavy_ballista": "Heavy Ballista",
+  "item.dungeon-mod.cinder_bellows": "Cinder Bellows",
+  "item.dungeon-mod.rivet_mortar": "Rivet Mortar",
+  "item.dungeon-mod.heavy_bolt": "Heavy Bolt",
+  "item.dungeon-mod.ballista_bolt": "Ballista Bolt",
+  "item.dungeon-mod.rivet_grenade": "Rivet Grenade"
 }

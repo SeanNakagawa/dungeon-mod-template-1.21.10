@@ -141,13 +141,14 @@ public final class Popups {
 				continue; // behind the camera or off screen
 			}
 			double far = client.gameRenderer.mainCamera().position().distanceTo(new Vec3(number.x(), number.y(), number.z()));
-			boolean crit = number.style() == Combat.CRIT;
-			float size = (float) Math.max(0.6, Math.min(1.25, 7 / Math.max(3, far))) * (crit ? 1.4F : number.style() == Combat.OVER_TIME ? 0.8F : 1);
+			boolean crit = number.style() == Combat.CRIT || number.style() == Combat.HEAD || number.style() == Combat.ENHANCED;
+			float size = (float) Math.max(0.6, Math.min(1.25, 7 / Math.max(3, far))) * (number.style() == Combat.ENHANCED ? 1.9F : number.style() == Combat.HEAD ? 1.55F : crit ? 1.4F : number.style() == Combat.OVER_TIME ? 0.8F : 1);
 			size *= 1 + 0.35F * Math.max(0, 1 - age * 7);
 			String text = switch (number.style()) {
 				case Combat.IMMUNE -> "Immune";
 				case Combat.HEAL -> "+" + pop.amount;
-				case Combat.CRIT -> pop.amount + "!";
+				case Combat.CRIT, Combat.HEAD -> pop.amount + "!";
+				case Combat.ENHANCED -> pop.amount + "!!";
 				default -> Integer.toString(pop.amount);
 			};
 			float x = (float) ((screen.x + 1) / 2 * graphics.guiWidth() + pop.side * 26 * (0.4 + age));

@@ -165,6 +165,60 @@ public final class Config {
 		public float hookLinkSlow = 25;
 	}
 
+	/** Marksman weapons. Times are ticks, widths degrees, slows percent. */
+	public static final class Marksman {
+		/** How much more an enhanced crit adds than a crit. At 2 and 100% Crit Damage a crit is double and an enhanced one triple. */
+		public float enhancedScale = 2;
+		/** How the charge under the crosshair looks: 0 a thin gray line, 1 notches, 2 silver. */
+		public int chargeBar = 2;
+		/** What a shot that was barely charged is worth. */
+		public double weakest = 0.25;
+
+		public double longbowSpeed = 2.3;
+		public float longbowSlow = 15;
+		public int focusTicks = 100, focusCooldown = 200;
+		public float focusSlow = 45, focusHead = 15, focusZoom = 1.9F;
+
+		public int volleyArrows = 9, volleyCooldown = 100;
+		public double volleyWidth = 26, volleyStrength = 0.6;
+
+		public float crossbowSlow = 35, crossbowArmor = 25, piercingArmor = 70;
+		public double crossbowPierce = 2, crossbowKeeps = 0.75, piercingStrength = 1.35;
+		public int piercingMore = 4, piercingCooldown = 160;
+
+		public int overloadTicks = 80, overloadRest = 26, overloadCooldown = 280;
+		public float overloadExtra = 40;
+
+		public int fanBolts = 7, fanCooldown = 120;
+		public double fanWidth = 60, fanStrength = 0.55;
+
+		public float ballistaSlow = 65;
+		public double ballistaSpeed = 2.8, ballistaPierce = 6, ballistaKeeps = 0.85, ballistaKick = 0.55;
+		public int anchorDelay = 22, anchorCooldown = 240, anchorSlow = 50;
+		public double anchorRadius = 5.5, anchorStrength = 0.35, anchorPush = 1.5;
+
+		/** Zooms are how many times closer. hip is how far a shot can stray without aiming. Sensitivity is percent while aiming. */
+		public float scopeZoom = 3.2F, scopeSlow = 25, scopeSensitivity = 40, sightsZoom = 1.5F, sightsSlow = 8, sightsSensitivity = 75;
+		public double rifleHip = 0.35, pistolHip = 1, rifleKick = 3.2, pistolKick = 2;
+
+		/** Thrown weapons that stay in: how long in a wall and in an enemy, and the most one player can have out. */
+		public int wallTicks = 160, enemyTicks = 600, mostStuck = 48, mostInOne = 24, rendCooldown = 50;
+		public double rendStrength = 0.7, rendEach = 0.03;
+
+		public double discSpeed = 1.55, discRange = 50, discKeeps = 0.97, discReturn = 0.8;
+		public int discBounces = 7;
+
+		public double bellowsReach = 7.5, bellowsWidth = 42;
+		public float bellowsSlow = 15;
+		public int bellowsBurn = 60, backdraftCooldown = 150, backdraftFire = 60;
+		public double backdraftReach = 6.5, backdraftWidth = 95, backdraftStrength = 5, backdraftPush = 1.15;
+
+		public double mortarSpeed = 1.15, mortarGravity = 0.045, mortarBounce = 0.45, mortarRadius = 3;
+		public float mortarSlow = 40;
+		public int mortarFuse = 20, clusterPieces = 6, clusterCooldown = 180;
+		public double clusterRadius = 2.4, clusterStrength = 0.45;
+	}
+
 	public static final class Pings {
 		/** Seconds before the same player can ping again. */
 		public float rest = 2;
@@ -198,6 +252,7 @@ public final class Config {
 	public Rewards rewards = new Rewards();
 	public Scoring scoring = new Scoring();
 	public Weapons weapons = new Weapons();
+	public Marksman marksman = new Marksman();
 	public Pings pings = new Pings();
 	public Combos combos = new Combos();
 	public Collections collections = new Collections();

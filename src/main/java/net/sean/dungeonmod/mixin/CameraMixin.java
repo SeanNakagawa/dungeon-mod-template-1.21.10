@@ -23,6 +23,9 @@ public abstract class CameraMixin {
 	private Entity entity;
 
 	@Shadow
+	private float xRot, yRot;
+
+	@Shadow
 	protected abstract void setPosition(Vec3 position);
 
 	@Shadow
@@ -41,6 +44,10 @@ public abstract class CameraMixin {
 			detached = away > 0.28F;
 		} else if (detached && entity != null && position.distanceTo(entity.getEyePosition(partial)) < 0.9) {
 			detached = false; // back against a wall: without this you'd be looking at the inside of your own head
+		}
+		float recoil = view == null && entity == net.minecraft.client.Minecraft.getInstance().player ? net.sean.dungeonmod.client.Sights.recoil(partial) : 0;
+		if (recoil > 0) { // only the picture
+			setRotation(yRot, Math.max(-90, xRot - recoil));
 		}
 	}
 }

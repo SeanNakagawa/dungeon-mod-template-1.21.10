@@ -32,7 +32,35 @@ final class Meters {
 		}
 		int draw = ClientState.get(Field.DRAW);
 		if (draw > 0) {
-			charge(graphics, middle, y, draw, now);
+			if (DungeonModClient.holdsCharged()) {
+				Config.Marksman c = Config.get().marksman;
+				drawn(graphics, middle, y, draw, now, c.chargeBar);
+			} else {
+				charge(graphics, middle, y, draw, now);
+			}
+			return;
+		}
+		int disc = ClientState.get(Field.DISC), stuck = ClientState.get(Field.STUCK);
+		if (disc > 1) { // three dots running out, or back in
+			boolean back = disc == 3;
+			for (int i = 0; i < 3; i++) {
+				boolean on = now / 110 % 3 == (back ? 2 - i : i);
+				graphics.fill(middle - 8 + i * 7, y + 1, middle - 5 + i * 7, y + 4, on ? 0xFFBFE6FF : 0x60BFE6FF);
+			}
+			Ui.small(graphics, font, back ? "Coming back" : key(net.sean.dungeonmod.Slot.SECONDARY) + " Recall", middle, y + 7, 0.75F, back ? 0xFFC9C4BC : 0xFFFFFFFF);
+			return;
+		}
+		if (stuck > 0) {
+			Ui.small(graphics, font, stuck + " in  " + key(net.sean.dungeonmod.Slot.SECONDARY) + " Rend", middle, y + 2, 0.75F, 0xFFFFB0A0);
+			return;
+		}
+		int loaded = net.minecraft.client.Minecraft.getInstance().player == null ? 0 : net.sean.dungeonmod.Shots.loaded(net.minecraft.client.Minecraft.getInstance().player);
+		if (loaded > 0) {
+			int color = loaded == 1 ? 0xFF7FD4FF : now / 90 % 2 == 0 ? 0xFFFF9A4A : 0xFFFFC98A;
+			graphics.fill(middle - 9, y + 1, middle + 6, y + 3, color);
+			graphics.fill(middle + 5, y, middle + 7, y + 4, color);
+			graphics.fill(middle + 7, y + 1, middle + 9, y + 3, color);
+			Ui.small(graphics, font, loaded == 1 ? "Piercing Bolt loaded" : "Overload", middle, y + 6, 0.75F, color);
 			return;
 		}
 		int hammer = ClientState.get(Field.HAMMER), lance = ClientState.get(Field.LANCE), hooks = ClientState.get(Field.HOOKS);
@@ -154,6 +182,42 @@ final class Meters {
 		for (int i = 0; i < 4; i++) {
 			Ui.small(graphics, font, what[i], middle, y + 9 + i * 8, 0.75F, meter >= costs[i] ? 0xFFFFFFFF : 0xFF8A8580);
 		}
+	}
+
+	/** The marksman's: 0 a thin gray line, 1 eight notches that click in, 2 silver that lights up when it's full. */
+	private static void drawn(GuiGraphicsExtractor graphics, int middle, int y, int part, long now, int style) {
+		boolean full = part >= 100;
+		part = Math.min(100, part);
+		if (style == 0) {
+			graphics.fill(middle - 18, y + 2, middle + 18, y + 4, 0x70101014);
+			graphics.fill(middle - 18, y + 2, middle - 18 + 36 * part / 100, y + 4, full ? 0xFFFFFFFF : 0xFFA9ADB4);
+			return;
+		}
+		if (style == 1) {
+			for (int i = 0; i < 8; i++) {
+				int x = middle - 24 + i * 6;
+				boolean on = part >= (i + 1) * 12.5;
+				graphics.fill(x, y, x + 5, y + 6, EDGE);
+				graphics.fill(x + 1, y + 1, x + 4, y + 5, full ? 0xFFFFFFFF : on ? 0xFF9BA3AE : EMPTY);
+			}
+			return;
+		}
+		if (full) { // it stays lit, and breathes a little
+			int glow = 60 + (int) (26 * Math.sin(now / 110.0));
+			graphics.fill(middle - 25, y - 2, middle + 25, y + 7, glow / 2 << 24 | 0xDDEBFF);
+			graphics.fill(middle - 23, y - 1, middle + 23, y + 6, glow << 24 | 0xFFFFFF);
+		}
+		graphics.fill(middle - 22, y, middle + 22, y + 5, EDGE);
+		graphics.fill(middle - 21, y + 1, middle + 21, y + 4, 0x50C8CDD6);
+		int wide = 42 * part / 100, silver = 0xFF000000 | SkillScreen.mix(0x8E96A3, 0xEEF2F8, part / 100F);
+		graphics.fill(middle - 21, y + 1, middle - 21 + wide, y + 4, full ? 0xFFFFFFFF : silver);
+		graphics.fill(middle - 21, y + 1, middle - 21 + wide, y + 2, 0x70FFFFFF);
+		if (!full && wide > 1) {
+			graphics.fill(middle - 21 + wide - 1, y, middle - 21 + wide, y + 5, 0xFFFFFFFF);
+		}
+		int tip = full ? 0xFFFFFFFF : 0xFF6E7682; // two small ends, like the tips of a bow
+		graphics.fill(middle - 24, y + 1, middle - 22, y + 4, tip);
+		graphics.fill(middle + 22, y + 1, middle + 24, y + 4, tip);
 	}
 
 	/** The same for bows, flails and whatever else gets held down. White once it's full. */

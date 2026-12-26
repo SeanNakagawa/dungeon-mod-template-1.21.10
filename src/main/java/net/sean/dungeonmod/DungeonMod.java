@@ -38,6 +38,7 @@ public class DungeonMod implements ModInitializer {
 		Equipment.register();
 		Downed.register();
 		Arms.register();
+		Shots.register();
 		// Bosses on deep floors have more health than the game normally allows.
 		((net.sean.dungeonmod.mixin.RangedAttributeAccessor) net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH.value()).dungeon$setMax(1_000_000);
 
@@ -48,6 +49,7 @@ public class DungeonMod implements ModInitializer {
 			Brain.tickAll();
 			Bolt.tickAll();
 			Thrown.tickAll();
+			Disc.tickAll();
 			Status.tickAll();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				Hero.of(player).tick();
@@ -62,6 +64,7 @@ public class DungeonMod implements ModInitializer {
 			Brain.clearAll();
 			Bolt.clearAll();
 			Thrown.clearAll();
+			Disc.clearAll();
 			Status.clearAll();
 			Grip.clearAll();
 			Pings.clearAll();

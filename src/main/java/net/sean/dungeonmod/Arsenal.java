@@ -37,14 +37,10 @@ public final class Arsenal {
 			case WAND -> wand(hero, weapon);
 			case TOME -> tome(hero, weapon);
 			case CATALYST -> catalyst(hero, weapon);
-			case SHORTBOW -> shortbow(hero, weapon);
-			case CROSSBOW -> crossbow(hero, weapon);
-			case REPEATER -> repeater(hero, weapon);
-			case PISTOL -> pistol(hero, weapon);
-			case RIFLE -> rifle(hero, weapon);
 			case HANDCANNON -> handcannon(hero, weapon);
-			case KNIFE, TOMAHAWK, JAVELIN, CHAKRAM -> thrown(hero, weapon);
-			case LONGBOW, ORB -> weapon.type().swing; // the longbow goes through loose, and an orb is never in your main hand
+			case KNIFE, TOMAHAWK, JAVELIN -> thrown(hero, weapon);
+			case SHORTBOW, REPEATER, HANDBOWS, PISTOL, RIFLE, CHAKRAM, BELLOWS, MORTAR -> hero.shots.fire(weapon);
+			case LONGBOW, CROSSBOW, BALLISTA, ORB -> weapon.type().swing; // the longbow goes through loose, and an orb is never in your main hand
 		};
 	}
 
@@ -189,63 +185,18 @@ public final class Arsenal {
 	// ---- Bows ----
 
 	/** The directions of every shot of one attack, with Multishot's extras fanned out beside the first. */
-	private static List<Vec3> volley(Hero hero, Vec3 way, double apart) {
+	static List<Vec3> volley(Hero hero, Vec3 way, double apart) {
 		int shots = 1 + Formulas.extra(hero.stats().get(Stat.MULTISHOT), hero.player.getRandom().nextFloat());
 		return shots == 1 ? List.of(way) : Spell.fan(way, shots, apart * (shots - 1));
 	}
 
-	private static int pierce(Hero hero) {
+	static int pierce(Hero hero) {
 		return Formulas.extra(hero.stats().get(Stat.PIERCE), hero.player.getRandom().nextFloat());
 	}
 
 	/** Seeker weapons chase hard. Everything else only nudges as much as it always does. */
-	private static double home(Hero hero, double normal) {
+	static double home(Hero hero, double normal) {
 		return Gear.has(hero.player.getMainHandItem(), Trait.HOMING) ? Math.max(0.28, normal) : normal;
-	}
-
-	private static void arrows(Hero hero, Gear.Weapon weapon, double strength, double speed, double wobble, int extraPierce, SoundEvent sound, float pitch) {
-		hero.sound(sound, 0.8F, pitch);
-		double homing = home(hero, 0);
-		for (Vec3 way : volley(hero, hero.aim(wobble), 5)) {
-			Bolt.from(hero.player).speed(homing > 0 ? speed * 0.6 : speed).size(0.25).range(weapon.type().reach).gravity(homing > 0 ? 0 : 0.012).homing(homing)
-					.pierce(pierce(hero) + extraPierce).color(homing > 0 ? 0x9DFFB0 : WOOD)
-					.look(net.minecraft.world.item.Items.ARROW, Net.Prop.POINT, 0.8).quiet()
-					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(strength, far).using(weapon).push(hero.look().scale(0.18 + strength * 0.12)))).fire(way);
-		}
-	}
-
-	/** Lets go of a longbow. drawn is 0 to 1. Only a full draw is worth the whole Attack. */
-	static int loose(Hero hero, Gear.Weapon weapon, float drawn) {
-		hero.play(Move.SHOOT);
-		double strength = 0.25 + 0.75 * drawn * drawn;
-		arrows(hero, weapon, strength, 1.4 + 1.8 * drawn, drawn >= 1 ? 0.2 : 1, 0, SoundEvents.ARROW_SHOOT, 0.6F + drawn * 0.5F);
-		if (drawn >= 1) {
-			hero.sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.5F, 0.8F);
-		}
-		return 5;
-	}
-
-	private static int shortbow(Hero hero, Gear.Weapon weapon) {
-		hero.play(Move.SHOOT);
-		arrows(hero, weapon, 1, 2.4, 1, 0, SoundEvents.ARROW_SHOOT, 1.3F);
-		return swing(hero, weapon);
-	}
-
-	private static int crossbow(Hero hero, Gear.Weapon weapon) {
-		int reload = swing(hero, weapon);
-		hero.play(Move.GUN_HEAVY);
-		arrows(hero, weapon, 1, 3.4, 0.4, 0, SoundEvents.CROSSBOW_SHOOT, 0.9F);
-		hero.after(Math.min(6, reload / 2), () -> {
-			hero.play(Move.RELOAD);
-			hero.sound(SoundEvents.CROSSBOW_LOADING_MIDDLE.value(), 0.8F, 1.2F);
-		});
-		return reload;
-	}
-
-	private static int repeater(Hero hero, Gear.Weapon weapon) {
-		hero.play(Move.GUN);
-		arrows(hero, weapon, 1, 2.8, 1.5, 0, SoundEvents.CROSSBOW_SHOOT, 1.6F);
-		return swing(hero, weapon);
 	}
 
 	// ---- Guns ----
@@ -262,28 +213,6 @@ public final class Arsenal {
 		hero.world().sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, smoke, 0.06, 0.06, 0.06, 0.02);
 		hero.world().sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 2, 0.03, 0.03, 0.03, 0.02);
 		hero.sound(SoundEvents.FIREWORK_ROCKET_BLAST, volume, pitch);
-	}
-
-	private static void bullets(Hero hero, Gear.Weapon weapon, double wobble, double push) {
-		for (Vec3 way : volley(hero, hero.aim(wobble), 4)) {
-			Bolt.from(hero.player).speed(5).size(0.2).range(weapon.type().reach).pierce(pierce(hero)).homing(home(hero, 0)).color(LEAD).quiet()
-					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(1, far).using(weapon).push(hero.look().scale(push))))
-					.onEnd(at -> hero.world().sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.01)).fire(way);
-		}
-	}
-
-	private static int pistol(Hero hero, Gear.Weapon weapon) {
-		hero.play(Move.GUN);
-		muzzle(hero, 3, 0.7F, 1.7F);
-		bullets(hero, weapon, 1.4, 0.06);
-		return cock(hero, weapon);
-	}
-
-	private static int rifle(Hero hero, Gear.Weapon weapon) {
-		hero.play(Move.GUN);
-		muzzle(hero, 6, 1, 1.1F);
-		bullets(hero, weapon, 0.25, 0.22);
-		return cock(hero, weapon);
 	}
 
 	private static int handcannon(Hero hero, Gear.Weapon weapon) {
@@ -316,7 +245,11 @@ public final class Arsenal {
 
 	private static int thrown(Hero hero, Gear.Weapon weapon) {
 		Item item = hero.player.getMainHandItem().getItem();
-		hero.play(Move.THROW);
+		if (weapon.type() == WeaponType.KNIFE) {
+			hero.form(Motion.KNIFE_THROW, 6);
+		} else {
+			hero.play(Move.THROW);
+		}
 		hero.sound(SoundEvents.TRIDENT_THROW.value(), 0.8F, weapon.type() == WeaponType.KNIFE ? 1.7F : weapon.type() == WeaponType.JAVELIN ? 0.9F : 1.3F);
 		for (Vec3 way : volley(hero, hero.aim(0.6), 7)) {
 			Thrown.launch(hero, weapon, item, way, pierce(hero));

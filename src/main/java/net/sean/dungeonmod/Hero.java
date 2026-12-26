@@ -87,11 +87,16 @@ public class Hero {
 	private int combo, comboEnds, nextPrimary, busyUntil;
 	private int safeUntil, noFallUntil, lastHurt, blessedReady;
 	private int leapStart = -1, leapMost;
-	private int drawStart = -1, rendUntil;
+	private int rendUntil;
 	private boolean stood; // Final Stand, once a dungeon
 	private int helpedAt = -999; // the last time they healed or shielded someone else
 	public final Orbs orbs = new Orbs(this);
 	public final Arms arms = new Arms(this);
+	public final Shots shots = new Shots(this);
+	/** When each kind of weapon can attack again. Putting one away and taking it back out doesn't change that. */
+	private final Map<WeaponType, Integer> ready = new java.util.EnumMap<>(WeaponType.class);
+	private WeaponType heldType;
+	private int heldSlot;
 	/** Their loot filter, as their own game last sent it. */
 	private LootRules rules = new LootRules();
 	/** Charged by a command and not by fighting, so town doesn't take it away. */
@@ -512,11 +517,12 @@ public class Hero {
 		buffs.clear();
 		aiming = null;
 		landed = null;
-		leapStart = drawStart = -1;
+		leapStart = -1;
 		rendUntil = 0;
 		shield = 0;
 		orbs.callBack();
 		arms.reset();
+		shots.reset();
 		Status.cleanse(player);
 		Net.play(player, null);
 		refresh();
@@ -529,9 +535,9 @@ public class Hero {
 		resting.clear();
 		counting.clear();
 		rendUntil = 0;
-		drawStart = -1;
 		orbs.callBack();
 		arms.reset();
+		shots.reset();
 		Downed.stand(player);
 		arms.hooks.empty();
 		boons.clear();
@@ -621,12 +627,19 @@ public class Hero {
 			landed = null;
 			action.run();
 		}
-		if (!ItemStack.isSameItem(holding, player.getMainHandItem())) { // put it away halfway through
+		if (!ItemStack.isSameItem(holding, player.getMainHandItem()) || heldSlot != player.getInventory().getSelectedSlot()) { // put it away halfway through
+			if (heldType != null) {
+				ready.put(heldType, nextPrimary);
+			}
+			heldType = Gear.isFighting(player) ? Gear.held(player).type() : null;
+			heldSlot = player.getInventory().getSelectedSlot();
+			nextPrimary = Math.max(now + 3, ready.getOrDefault(heldType, 0));
+			shots.reset();
 			Evolution.settle(this);
 			holding = player.getMainHandItem().copy();
-			drawStart = -1;
-			combo = 0;
+				combo = 0;
 			arms.reset();
+		shots.reset();
 			if (holding.has(Gear.ORB)) {
 				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Put this in your off hand to use it, beside any weapon"));
 			}
@@ -642,6 +655,7 @@ public class Hero {
 		}
 		orbs.tick();
 		arms.tick();
+		shots.tick();
 		Net.update(this);
 	}
 
@@ -692,12 +706,7 @@ public class Hero {
 						nextPrimary = now + 2;
 						return;
 					}
-					if (weapon.type() == WeaponType.LONGBOW) { // drawn until release()
-						if (drawStart < 0) {
-							drawStart = now;
-							play(Move.DRAW);
-							sound(SoundEvents.CROSSBOW_LOADING_START.value(), 0.6F, 0.8F);
-						}
+					if (shots.primary()) { // charging until release()
 						return;
 					}
 					nextPrimary = now + Arsenal.primary(this, weapon, combo++);
@@ -721,6 +730,10 @@ public class Hero {
 					}
 				}
 				if (slot == Slot.SECONDARY) {
+					if (shots.secondary()) {
+						hush(slot); // the same press comes a few times
+						return;
+					}
 					arms.secondary();
 					return;
 				}
@@ -758,15 +771,12 @@ public class Hero {
 	/** Left click came up. */
 	public void release() {
 		arms.hooks.primaryUp();
-		if (drawStart >= 0 && Gear.held(player).type() == WeaponType.LONGBOW && !Status.isHelpless(player) && !Downed.is(player)) {
-			nextPrimary = now + Arsenal.loose(this, Gear.held(player), drawn() / 100F);
-		}
-		drawStart = -1;
+		shots.release();
 	}
 
 	/** How far the bow is drawn, from 0 to 100. */
 	public int drawn() {
-		return drawStart < 0 ? 0 : Math.max(1, Math.min(100, (now - drawStart) * 100 / Formulas.swing(WeaponType.LONGBOW.swing, stats)));
+		return shots.charge();
 	}
 
 	/** Every main attack is a throw until it ends. */
@@ -847,6 +857,14 @@ public class Hero {
 			cooldowns.put(ability.id(), new Cooldown(now + wait, wait));
 		}
 		return true;
+	}
+
+	boolean isFree() {
+		return now >= busyUntil;
+	}
+
+	boolean canAttack() {
+		return now >= busyUntil && now >= nextPrimary;
 	}
 
 	/** Whether a weapon's right click could go off now. */

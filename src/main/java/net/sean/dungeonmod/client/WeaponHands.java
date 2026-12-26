@@ -12,6 +12,7 @@ import net.sean.dungeonmod.WeaponType;
 /** What's drawn in each hand while a 3D weapon is out. These are always held in the right one, whichever hand someone prefers. */
 public final class WeaponHands {
 	private static ItemStack second, sidearm;
+	private static final java.util.Map<String, ItemStack> STAGES = new java.util.HashMap<>();
 
 	private WeaponHands() {
 	}
@@ -21,6 +22,16 @@ public final class WeaponHands {
 		WeaponType type = WeaponMotion.weapon(player);
 		if (type == null) {
 			return null;
+		}
+		if (Aimed.is(type)) {
+			WeaponMotion motion = WeaponMotion.of(player);
+			Motion playing = motion == null ? null : motion.playing();
+			float part = motion == null ? 0 : motion.part(0);
+			if (arm == HumanoidArm.LEFT) {
+				return type == WeaponType.HANDBOWS ? stage(player, Aimed.isFired(playing, part, true) ? "_1" : "_0") : ItemStack.EMPTY;
+			}
+			return !Aimed.isInHand(player, type, playing, part) ? ItemStack.EMPTY
+					: stage(player, type == WeaponType.HANDBOWS && Aimed.isFired(playing, part, false) ? "_1" : Aimed.stage(player, type, motion, motion == null ? 0 : motion.aim(0)));
 		}
 		if (arm == HumanoidArm.RIGHT) {
 			return player.getMainHandItem();
@@ -39,6 +50,11 @@ public final class WeaponHands {
 			return sidearm;
 		}
 		return ItemStack.EMPTY;
+	}
+
+	/** The model of what they hold with its parts in that position. The pictures in the inventory stay flat. */
+	private static ItemStack stage(Player player, String stage) {
+		return STAGES.computeIfAbsent(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).getPath() + "_3d" + stage, name -> look(name));
 	}
 
 	private static ItemStack look(String model) {

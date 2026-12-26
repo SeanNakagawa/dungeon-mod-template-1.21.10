@@ -349,14 +349,14 @@ public class SystemsTest extends PlaythroughTest {
 			step(new ItemStack(item).getHoverName().getString(), () -> {
 				hold(item);
 				at(0, -10, 0);
-				double ahead = type == WeaponType.CHAIN ? 7 : type == WeaponType.SPEAR ? 4.8 : type.kind == Formulas.Kind.MELEE ? 2.2 : 9;
+				double ahead = type == WeaponType.CHAIN ? 7 : type == WeaponType.SPEAR ? 4.8 : type == WeaponType.BELLOWS ? 4 : type.kind == Formulas.Kind.MELEE ? 2.2 : 9;
 				Mob mob = target(ahead, 0);
 				camera(CameraType.THIRD_PERSON_FRONT);
 				context.waitTicks(3);
 				float full = mob.getHealth();
 				server(server -> hero(server).press(Slot.PRIMARY));
-				if (type == WeaponType.LONGBOW) {
-					context.waitTicks(24);
+				if (type.charges()) {
+					context.waitTicks(type.swing + 4);
 					check(ask(server -> hero(server).drawn()) == 100, "it should be fully drawn");
 					shot("80-" + type.id() + "-drawn");
 					server(server -> hero(server).release());
@@ -371,11 +371,18 @@ public class SystemsTest extends PlaythroughTest {
 				}
 				check(ask(server -> mob.getHealth()) < full, "did no damage from " + ahead + " blocks");
 				if (type.isThrown()) {
-					context.waitTicks(25);
-					check(ask(server -> Thrown.count()) == 0, "it never came back");
+					if (type == WeaponType.CHAKRAM) {
+						context.waitTicks(60);
+						check(ask(server -> net.sean.dungeonmod.Disc.count()) == 0, "it never came back");
+					} else {
+						check(ask(server -> Thrown.stuck(hero(server))) == 1, "it should still be in there");
+						server(server -> hero(server).press(Slot.SECONDARY));
+						context.waitTicks(25);
+						check(ask(server -> Thrown.count()) == 0, "it never came back");
+					}
 				}
 				// And how fast it really goes when you hold the button.
-				if (type != WeaponType.LONGBOW) {
+				if (!type.charges()) {
 					float before = mob.getHealth();
 					for (int i = 0; i < 60; i++) {
 						server(server -> {

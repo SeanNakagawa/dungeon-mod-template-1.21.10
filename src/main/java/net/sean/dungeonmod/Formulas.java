@@ -56,6 +56,11 @@ public final class Formulas {
 		return damage * (1 + stats.get(Stat.CRIT_DAMAGE) / 100);
 	}
 
+	/** The tier above a crit: a headshot is always a crit, so Crit Chance is the chance for this instead. */
+	public static float enhanced(float damage, StatBlock stats) {
+		return damage * (1 + stats.get(Stat.CRIT_DAMAGE) / 100 * Config.get().marksman.enhancedScale);
+	}
+
 	/** What's left of a hit after Defense. Negative Defense makes it worse, up to double. */
 	public static float afterDefense(float damage, float defense) {
 		return defense >= 0 ? damage * 100 / (100 + defense) : damage * Math.min(2, 1 - defense / 100);

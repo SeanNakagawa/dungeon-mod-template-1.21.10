@@ -38,7 +38,9 @@ public final class Bolt {
 	private final Set<LivingEntity> hit = new HashSet<>();
 	private Vec3 at, speed;
 	private double pace = 1.5, size = 0.3, gravity, homing, flown, range = 40;
-	private int pierce;
+	private int pierce, bounces, fuse = -1, age;
+	private double keeps = 1;
+	private boolean touched;
 	private float dot = 1, glow = 1;
 	private int color = 0xFFFFFF;
 	private ParticleOptions trail;
@@ -100,6 +102,26 @@ public final class Bolt {
 	/** How many targets it goes through before it stops. */
 	public Bolt pierce(int count) {
 		pierce = count;
+		return this;
+	}
+
+	/** Comes off walls and floors at the angle it went in, this many times, keeping this much of its speed. */
+	public Bolt bounce(int count, double keeps) {
+		bounces = count;
+		this.keeps = keeps;
+		return this;
+	}
+
+	/** Goes off by itself this many ticks after it first touches something. */
+	public Bolt fuse(int ticks) {
+		fuse = ticks;
+		return this;
+	}
+
+	/** Goes right past anyone this says no to. */
+	public Bolt only(Predicate<LivingEntity> who) {
+		Predicate<LivingEntity> before = targets;
+		targets = target -> before.test(target) && who.test(target);
 		return this;
 	}
 
@@ -200,6 +222,10 @@ public final class Bolt {
 		if (swallowed) {
 			return false;
 		}
+		if (++age > 400 || touched && fuse >= 0 && fuse-- == 0) { // nothing stays in the air forever
+			onEnd.accept(at);
+			return false;
+		}
 		if (homing > 0) {
 			if (chasing == null || !chasing.isAlive() || hit.contains(chasing) || !targets.test(chasing)) {
 				Vec3 way = speed.normalize();
@@ -238,7 +264,9 @@ public final class Bolt {
 				at = from;
 				return !swallowed;
 			}
+			Heads.now = new Heads.Path(from, speed, size);
 			onHit.accept(target, flown + from.distanceTo(target.position()));
+			Heads.now = null;
 			if (pierce-- <= 0) {
 				draw(from, target.getBoundingBox().getCenter());
 				onEnd.accept(target.getBoundingBox().getCenter());
@@ -250,6 +278,18 @@ public final class Bolt {
 		flown += from.distanceTo(to);
 		if (blocked && owner instanceof ServerPlayer player && wall instanceof net.minecraft.world.phys.BlockHitResult block) {
 			Crates.hit(player, block.getBlockPos());
+		}
+		if (blocked && bounces > 0 && wall instanceof net.minecraft.world.phys.BlockHitResult block) {
+			bounces--;
+			touched = true;
+			Vec3 normal = new Vec3(block.getDirection().getStepX(), block.getDirection().getStepY(), block.getDirection().getStepZ());
+			double into = speed.dot(normal);
+			speed = speed.subtract(normal.scale(into * (1 + keeps))).multiply(normal.y != 0 ? 0.82 : 1, 1, normal.y != 0 ? 0.82 : 1);
+			at = at.add(normal.scale(0.06));
+			if (Math.abs(into) > 0.12) {
+				level.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.TRIDENT_HIT_GROUND, net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 0.8F);
+			}
+			return true;
 		}
 		if (blocked || flown >= range) {
 			onEnd.accept(to);

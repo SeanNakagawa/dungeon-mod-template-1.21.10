@@ -45,6 +45,8 @@ public final class WeaponMotion implements IAnimation {
 	private WeaponType last;
 	private boolean busy; // the other animations have the body right now
 
+	private float aimBefore, aimNow; // from 0 to 1
+
 	private float[][] now = Poses.blank();
 	private float partial;
 	private boolean eyes;
@@ -64,7 +66,7 @@ public final class WeaponMotion implements IAnimation {
 	/** The weapon in their hand, if it's one of these. */
 	static WeaponType weapon(Player player) {
 		WeaponType type = Gear.isFighting(player) ? Gear.held(player).type() : null;
-		return type == WeaponType.HAMMER || type == WeaponType.SPEAR || type == WeaponType.HOOKS ? type : null;
+		return type != null && (type == WeaponType.HAMMER || type == WeaponType.SPEAR || type == WeaponType.HOOKS || Aimed.is(type)) ? type : null;
 	}
 
 	private Motion stance(WeaponType type) {
@@ -74,7 +76,7 @@ public final class WeaponMotion implements IAnimation {
 	// ---- What to play ----
 
 	void play(Motion motion, float ticks, float start) {
-		begin(motion == Motion.HOOK_ORBIT || motion.lasts() ? 2.5F : 2);
+		begin(motion.ordinal() >= Motion.LONGBOW_DRAW.ordinal() ? motion.lasts() ? 3 : 1 : motion == Motion.HOOK_ORBIT || motion.lasts() ? 2.5F : 2);
 		playing = motion;
 		length = Math.max(1, ticks);
 		time = start;
@@ -100,6 +102,16 @@ public final class WeaponMotion implements IAnimation {
 		this.fade = fade;
 	}
 
+	/** How far up the sights are. */
+	float aim(float partial) {
+		float t = aimBefore + (aimNow - aimBefore) * partial;
+		return t * t * (3 - 2 * t);
+	}
+
+	float ticks() {
+		return time;
+	}
+
 	Motion playing() {
 		return playing;
 	}
@@ -123,6 +135,8 @@ public final class WeaponMotion implements IAnimation {
 			up = false;
 			fade = 0;
 		}
+		aimBefore = aimNow;
+		aimNow = Math.max(0, Math.min(1, aimNow + (type != null && net.sean.dungeonmod.Shots.aiming(player) != 0 ? 0.25F : -0.25F)));
 		if (type == null) {
 			return;
 		}
@@ -155,6 +169,11 @@ public final class WeaponMotion implements IAnimation {
 		if (type == null) {
 			return;
 		}
+		if (Aimed.is(type)) {
+			Aimed.pose(player, type, playing, playing == null ? 0 : part(partial), idle + partial, aim(partial), -player.getViewXRot(partial), eyes, out);
+			blend(partial, eyes, out);
+			return;
+		}
 		Motion motion = playing == null ? stance(type) : playing;
 		Poses.Clip clip = Poses.get(motion);
 		if (clip == null) {
@@ -165,6 +184,15 @@ public final class WeaponMotion implements IAnimation {
 		if (motion == Motion.SPEAR_JAB && !eyes) { // up or down, wherever they're aiming
 			tilt(out, (float) Math.toRadians(-player.getViewXRot(partial)) * (float) Math.sin(Math.min(1, part * 1.6F) * Math.PI));
 		}
+		blend(partial, eyes, out);
+		Swings.Sash sash = Swings.sash(player);
+		if (sash != null) {
+			fling(player, sash, partial, eyes, out);
+		}
+	}
+
+	/** From whatever they did last. */
+	private void blend(float partial, boolean eyes, float[][] out) {
 		float k = fade <= 0 ? 1 : Math.min(1, (age + partial) / fade);
 		if (k < 1) {
 			k = k * k * (3 - 2 * k);
@@ -172,10 +200,6 @@ public final class WeaponMotion implements IAnimation {
 			for (int slot = 0; slot < Poses.HELD; slot++) {
 				Poses.mix(before[slot], out[slot], k, out[slot]);
 			}
-		}
-		Swings.Sash sash = Swings.sash(player);
-		if (sash != null) {
-			fling(player, sash, partial, eyes, out);
 		}
 	}
 
@@ -299,7 +323,7 @@ public final class WeaponMotion implements IAnimation {
 		bone.position.y -= 24 - pose[1] * 16 - initial[1];
 		bone.position.z += pose[2] * 16 - initial[2];
 		Quaternionf turned = new Quaternionf(-pose[3], -pose[4], pose[5], pose[6]);
-		Poses.Clip clip = Poses.get(playing == null ? stance(last == null ? WeaponType.HOOKS : last) : playing);
+		Poses.Clip clip = last != null && Aimed.is(last) ? null : Poses.get(playing == null ? stance(last == null ? WeaponType.HOOKS : last) : playing);
 		float own = 1;
 		if (slot == Poses.HEAD) {
 			own = clip != null && clip.head ? 1 : 0;
@@ -329,7 +353,7 @@ public final class WeaponMotion implements IAnimation {
 
 	@Override
 	public @NotNull FirstPersonMode getFirstPersonMode() {
-		return isActive() && !busy ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
+		return isActive() && !busy && !Sights.isThrough(player()) ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
 	}
 
 	@Override

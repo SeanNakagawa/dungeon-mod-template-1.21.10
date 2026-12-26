@@ -50,6 +50,10 @@ public final class Prop {
 		send(true);
 	}
 
+	ServerLevel level() {
+		return level;
+	}
+
 	private void send(boolean gone) {
 		Net.near(level, new Net.Prop(id, BuiltInRegistries.ITEM.getId(item), owner, index, at.x, at.y, at.z, yaw, pitch, spin, size, gone), at.x, at.z, 96);
 	}

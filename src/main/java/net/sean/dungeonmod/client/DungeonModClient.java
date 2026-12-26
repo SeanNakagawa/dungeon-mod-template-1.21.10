@@ -86,6 +86,11 @@ public class DungeonModClient implements ClientModInitializer {
 		return player != null && Gear.isFighting(player) && Gear.held(player).type() == net.sean.dungeonmod.WeaponType.SHORTSWORD;
 	}
 
+	static boolean holdsCharged() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && Gear.isFighting(player) && Gear.held(player).type().charges();
+	}
+
 	/** Looking at something right click opens: a chest, the blacksmith or his table. */
 	public static boolean canClick() {
 		Minecraft client = Minecraft.getInstance();
@@ -172,6 +177,7 @@ public class DungeonModClient implements ClientModInitializer {
 			Swings.clear();
 			Ride.stop();
 			GuardView.stop();
+			Sights.stop();
 			Overlay.clear();
 			lastPhase = 0;
 		});
@@ -192,6 +198,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Props.register();
 		Chains.register();
 		Swings.register();
+		Sights.register();
 		EquipmentPanel.register();
 		LootFilter.register();
 		ClientState.loadPins();
@@ -259,6 +266,8 @@ public class DungeonModClient implements ClientModInitializer {
 			case "buffs" -> ClientState.readBuffs(text);
 			case "ping" -> Overlay.ping(text);
 			case "loot" -> Overlay.loot(text);
+			case "hit" -> Sights.hit(text);
+			case "kick" -> Sights.kick(Float.parseFloat(text));
 			case "dash" -> { // speed each tick, and for how many
 				String[] parts = text.split(" ");
 				push = new Vec3(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
@@ -320,6 +329,7 @@ public class DungeonModClient implements ClientModInitializer {
 		lean(player);
 		Carried.tick(client);
 		GuardView.tick(client);
+		Sights.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;
 			player.setDeltaMovement(push.x, flat ? push.y : player.getDeltaMovement().y, push.z);

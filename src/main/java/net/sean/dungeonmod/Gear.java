@@ -305,8 +305,8 @@ public final class Gear {
 			lines.add(Component.literal(weapon.type == WeaponType.ORB ? "Power: " : "Attack: ").withStyle(ChatFormatting.GRAY)
 					.append(Component.literal(Integer.toString(Math.round(weapon.damage))).withStyle(ChatFormatting.WHITE)));
 			if (weapon.type.swing > 0) {
-				String rate = weapon.type == WeaponType.LONGBOW ? "Full draw: " : weapon.type == WeaponType.TOME ? "Cast time: " : "Speed: ";
-				String value = weapon.type == WeaponType.LONGBOW || weapon.type == WeaponType.TOME ? Stat.LUCK.show(weapon.type.swing / 2 / 10F) + "s"
+				String rate = weapon.type.charges() ? "Full charge: " : weapon.type == WeaponType.TOME ? "Cast time: " : "Speed: ";
+				String value = weapon.type.charges() || weapon.type == WeaponType.TOME ? Stat.LUCK.show(weapon.type.swing / 2 / 10F) + "s"
 						: Stat.LUCK.show(Math.round(200F / weapon.type.swing) / 10F) + " a second";
 				lines.add(Component.literal(rate).withStyle(ChatFormatting.GRAY).append(Component.literal(value).withStyle(ChatFormatting.WHITE)));
 			}

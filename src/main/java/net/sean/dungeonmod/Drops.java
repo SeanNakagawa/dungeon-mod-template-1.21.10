@@ -15,16 +15,16 @@ public final class Drops {
 
 	/** Bosses by their id, minibosses by name, and "elite" and "secret". */
 	private static final Map<String, List<Entry>> POOLS = Map.of(
-			"gate_warden", List.of(new Entry(ModItems.WARDENS_OATH, 0.08)),
+			"gate_warden", List.of(new Entry(ModItems.WARDENS_OATH, 0.08), new Entry(ModItems.BELLOWS, 0.05), new Entry(ModItems.MORTAR, 0.05)),
 			"unburied", List.of(new Entry(ModItems.UNBURIED_GREATSWORD, 0.12), new Entry(ModItems.HOOK_SWORDS, 0.03), new Entry(ModItems.CRIMSON_CHALICE, 0.05)),
-			"old_root", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 0.12), new Entry(ModItems.STARFALL_CODEX, 0.05)),
-			"widow", List.of(new Entry(ModItems.WIDOWS_CHAIN, 0.12), new Entry(ModItems.RAZOR_WHIP, 0.03), new Entry(ModItems.RIFTBLADE, 0.05)),
+			"old_root", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 0.12), new Entry(ModItems.BELLOWS, 0.06), new Entry(ModItems.STARFALL_CODEX, 0.05)),
+			"widow", List.of(new Entry(ModItems.WIDOWS_CHAIN, 0.12), new Entry(ModItems.MORTAR, 0.06), new Entry(ModItems.RAZOR_WHIP, 0.03), new Entry(ModItems.RIFTBLADE, 0.05)),
 			"twins", List.of(new Entry(ModItems.TWIN_BAND, 0.12), new Entry(ModItems.HOURGLASS, 0.06), new Entry(ModItems.HOOK_SWORDS, 0.1)),
 			"magister", List.of(new Entry(ModItems.MAGISTERS_EYE, 0.12), new Entry(ModItems.SINGULARITY, 0.08), new Entry(ModItems.HOURGLASS, 0.05), new Entry(ModItems.RIFTBLADE, 0.05), new Entry(ModItems.STARFALL_CODEX, 0.05)),
 			"Fallen Knight", List.of(new Entry(ModItems.BROKEN_CREST, 0.06)),
 			"Gate Breaker", List.of(new Entry(ModItems.GATEBREAKER, 0.06)),
 			"elite", List.of(new Entry(ModItems.BROKEN_CREST, 0.002), new Entry(ModItems.WARDENS_OATH, 0.001)),
-			"secret", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 1), new Entry(ModItems.BROKEN_CREST, 1), new Entry(ModItems.WARDENS_OATH, 1), new Entry(ModItems.CRIMSON_CHALICE, 0.5)));
+			"secret", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 1), new Entry(ModItems.BROKEN_CREST, 1), new Entry(ModItems.WARDENS_OATH, 1), new Entry(ModItems.CRIMSON_CHALICE, 0.5), new Entry(ModItems.BELLOWS, 0.4), new Entry(ModItems.MORTAR, 0.4)));
 
 	private Drops() {
 	}

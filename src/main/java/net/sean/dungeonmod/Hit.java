@@ -16,6 +16,8 @@ public final class Hit {
 	float mana = 3;
 	/** Extra Crit Chance for just this one. */
 	float crit;
+	/** Percent of the target's Defense it ignores. */
+	float armor;
 	boolean echo; // the second half of a Multi-Hit
 
 	/** Set off by a perk, a set or an item. Can't set off any more of them. */
@@ -50,6 +52,7 @@ public final class Hit {
 		copy.weapon = weapon;
 		copy.mana = 0;
 		copy.crit = crit;
+		copy.armor = armor;
 		copy.echo = true;
 		copy.proc = proc;
 		return copy;
@@ -71,6 +74,11 @@ public final class Hit {
 	public Hit using(Gear.Weapon weapon) {
 		this.weapon = weapon;
 		mana = Math.min(3, weapon.type().swing * 0.35F); // fast weapons don't fill you up faster
+		return this;
+	}
+
+	public Hit armor(float percent) {
+		armor = percent;
 		return this;
 	}
 

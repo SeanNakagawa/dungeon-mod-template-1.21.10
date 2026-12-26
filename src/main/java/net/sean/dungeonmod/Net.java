@@ -297,7 +297,9 @@ public final class Net {
 		/** Momentum out of 10, Guard Integrity plus 1 while a longsword is out, and percent of the time left to dash back. */
 		MOMENTUM, GUARD, RETURN,
 		/** The hammer's stage plus 1, how many are on the spear plus 1 while charging and percent of the charge left, the hooks' meter plus 1, and whether they're listening for a button. */
-		HAMMER, LANCE, LANCE_LEFT, HOOKS, HOOKED
+		HAMMER, LANCE, LANCE_LEFT, HOOKS, HOOKED,
+		/** Where the chakram is, plus 1: 1 in the hand, 2 out, 3 coming back. And how many thrown weapons are still in something. */
+		DISC, STUCK
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -408,6 +410,8 @@ public final class Net {
 		put(values, Field.LANCE, hero.arms.spear.isCharging() ? 1 + hero.arms.spear.caught() : 0);
 		put(values, Field.LANCE_LEFT, hero.arms.spear.left());
 		put(values, Field.HOOKS, type == WeaponType.HOOKS ? 1 + Math.round(hero.arms.hooks.meter() * 10) : 0);
+		put(values, Field.DISC, type == WeaponType.CHAKRAM ? 1 + hero.shots.disc() : 0);
+		put(values, Field.STUCK, type.isThrown() && type != WeaponType.CHAKRAM ? Thrown.stuck(hero) : 0);
 		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));

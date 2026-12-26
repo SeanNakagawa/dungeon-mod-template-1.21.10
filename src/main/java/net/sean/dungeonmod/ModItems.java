@@ -64,15 +64,23 @@ public final class ModItems {
 	public static final Item TRAINING_BOW = weapon("training_bow", WeaponType.SHORTBOW, 26, StatBlock.of(Stat.CRIT_CHANCE, 5));
 	public static final Item SEEKER_BOW = weapon("seeker_bow", WeaponType.SHORTBOW, 21, StatBlock.of(Stat.DEADEYE, 6), Trait.HOMING);
 	public static final Item LONGBOW = weapon("hunter_longbow", WeaponType.LONGBOW, 85, StatBlock.of(Stat.LONGSHOT, 12, Stat.PIERCE, 100));
-	public static final Item CROSSBOW = weapon("heavy_crossbow", WeaponType.CROSSBOW, 70, StatBlock.of(Stat.PIERCE, 50));
-	public static final Item REPEATER = weapon("repeating_crossbow", WeaponType.REPEATER, 13, StatBlock.of(Stat.MULTISHOT, 10));
-	public static final Item PISTOL = weapon("flintlock_pistol", WeaponType.PISTOL, 15, StatBlock.of(Stat.MOVE_SPEED, 3));
-	public static final Item RIFLE = weapon("flintlock_rifle", WeaponType.RIFLE, 30, StatBlock.of(Stat.DEADEYE, 15));
+	public static final Item CROSSBOW = weapon("heavy_crossbow", WeaponType.CROSSBOW, 95, StatBlock.of(Stat.PIERCE, 50));
+	public static final Item REPEATER = weapon("repeating_crossbow", WeaponType.REPEATER, 34, StatBlock.of(Stat.MULTISHOT, 10));
+	public static final Item PISTOL = weapon("flintlock_pistol", WeaponType.PISTOL, 44, StatBlock.of(Stat.MOVE_SPEED, 3));
+	public static final Item RIFLE = weapon("flintlock_rifle", WeaponType.RIFLE, 92, StatBlock.of(Stat.DEADEYE, 15));
 	public static final Item HANDCANNON = weapon("handcannon", WeaponType.HANDCANNON, 70, StatBlock.NONE);
-	public static final Item KNIFE = weapon("throwing_knife", WeaponType.KNIFE, 18, StatBlock.of(Stat.CRIT_CHANCE, 5));
+	public static final Item KNIFE = weapon("throwing_knife", WeaponType.KNIFE, 26, StatBlock.of(Stat.CRIT_CHANCE, 5));
 	public static final Item TOMAHAWK = weapon("tomahawk", WeaponType.TOMAHAWK, 40, StatBlock.of(Stat.CRIT_DAMAGE, 10));
 	public static final Item JAVELIN = weapon("throwing_spear", WeaponType.JAVELIN, 62, StatBlock.of(Stat.PIERCE, 100));
-	public static final Item CHAKRAM = weapon("chakram", WeaponType.CHAKRAM, 34, StatBlock.of(Stat.PIERCE, 300));
+	public static final Item CHAKRAM = weapon("chakram", WeaponType.CHAKRAM, 52, StatBlock.of(Stat.CRIT_DAMAGE, 12));
+	public static final Item HANDBOWS = weapon("hand_crossbows", WeaponType.HANDBOWS, 23, StatBlock.of(Stat.ATTACK_SPEED, 5));
+	public static final Item BALLISTA = weapon("heavy_ballista", WeaponType.BALLISTA, 260, StatBlock.of(Stat.PIERCE, 100));
+	public static final Item BELLOWS = item("cinder_bellows", Item::new, unique("epic", StatBlock.of(Stat.ATTACK_POWER, 10, Stat.DEFENSE, 8), "Mind the wind.")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.BELLOWS, 17, School.ARCANE)));
+	public static final Item MORTAR = item("rivet_mortar", Item::new, unique("epic", StatBlock.of(Stat.CRIT_DAMAGE, 20, Stat.MAX_HEALTH, 12), "Some assembly required. Briefly.")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.MORTAR, 140, School.ARCANE)));
+	/** Only ever seen in the air. */
+	public static final Item HEAVY_BOLT = item("heavy_bolt", Item::new, new Item.Properties()), BALLISTA_BOLT = item("ballista_bolt", Item::new, new Item.Properties()), GRENADE = item("rivet_grenade", Item::new, new Item.Properties());
 
 	// ---- Magic, one for each school. How each one casts is in Casts. The five strange ones only come from bosses and secrets. ----
 
@@ -181,10 +189,10 @@ public final class ModItems {
 	/** Every type of weapon, then equipment, then armor. Loot and the creative menu read this. */
 	public static final List<Item> WEAPONS = List.of(BERSERKER_AXE, LONGSWORD, SHORTSWORD, DAGGER, HAMMER, SPEAR, CHAIN_WHIP,
 			TRAINING_STAFF, WAND, TOME, EMBERWAKE, TIDECALLER, THORNROOT, SOUL_LANTERN, RUNEWEAVER, STORMCALLER, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
-			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
+			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, HANDBOWS, BALLISTA, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
 	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
 	public static final List<Item> ARMOR = java.util.stream.Stream.concat(java.util.stream.Stream.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS), SETS.stream()).toList();
-	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, RAZOR_WHIP, HOOK_SWORDS, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
+	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, RAZOR_WHIP, HOOK_SWORDS, GATEBREAKER, BELLOWS, MORTAR, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
 			WARDENS_OATH, HEARTWOOD_LOCKET, TWIN_BAND, MAGISTERS_EYE, BROKEN_CREST);
 
 	private static Item weapon(String name, WeaponType type, float attack, StatBlock stats, Trait... traits) {

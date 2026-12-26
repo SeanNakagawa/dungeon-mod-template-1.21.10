@@ -476,11 +476,16 @@ public final class Foe {
 
 	/** What's left of a player's hit after this one's Defense and anyone protecting it. */
 	public static float soften(Mob mob, float damage) {
+		return soften(mob, damage, 0);
+	}
+
+	/** through is the percent of its Defense that doesn't count. */
+	public static float soften(Mob mob, float damage, float through) {
 		Foe foe = ALL.get(mob);
 		if (foe == null) {
 			return damage;
 		}
-		return Formulas.afterDefense(damage, foe.defense()) * (now < foe.guarded ? Modifier.GUARD : 1);
+		return Formulas.afterDefense(damage, foe.defense() * (foe.defense() > 0 ? 1 - Math.min(100, through) / 100 : 1)) * (now < foe.guarded ? Modifier.GUARD : 1);
 	}
 
 	public float defense() {

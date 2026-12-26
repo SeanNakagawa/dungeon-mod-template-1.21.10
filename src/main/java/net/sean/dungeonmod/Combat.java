@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 /** Every hit in the mod goes through here. The math itself is in Formulas. */
 public final class Combat {
 	/** How a damage number looks. */
-	public static final int NORMAL = 0, CRIT = 1, OVER_TIME = 2, IMMUNE = 3, HEAL = 4;
+	public static final int NORMAL = 0, CRIT = 1, OVER_TIME = 2, IMMUNE = 3, HEAL = 4, HEAD = 5, ENHANCED = 6;
 	/** The little picture beside it, by what did the damage. */
 	public static final int NO_ICON = 0, BLOOD_ICON = 1, FIRE_ICON = 2, FROST_ICON = 3, SHIELD_ICON = 4, LEAF_ICON = 5, ZAP_ICON = 6, DARK_ICON = 7;
 
@@ -40,11 +40,18 @@ public final class Combat {
 		float damage = Formulas.damage(hit.kind, hit.school, hit.weapon == null ? weapon.power() : weapon.damage(), hit.strength, weapon.fits(hero.heroClass()), stats,
 				player.getHealth() / player.getMaxHealth(), hit.distance) * Status.taken(mob) * Status.dealt(player);
 		damage *= 0.95F + player.getRandom().nextFloat() * 0.1F;
-		boolean crit = Formulas.crits(hit.kind, stats, player.getRandom().nextFloat());
-		if (crit) {
+		// A headshot is always a crit, and then Crit Chance decides whether it's more than that.
+		boolean head = hit.kind == Formulas.Kind.PROJECTILE && !hit.proc && !hit.echo && Heads.isStruck(mob), lucky = Formulas.crits(hit.kind, stats, player.getRandom().nextFloat());
+		boolean crit = head || lucky, enhanced = head && lucky;
+		if (enhanced) {
+			damage = Formulas.enhanced(damage, stats);
+		} else if (crit) {
 			damage = Formulas.crit(damage, stats);
 		}
-		damage = Foe.soften(mob, damage);
+		if (head) {
+			damage *= 1 + hero.shots.headBonus() / 100;
+		}
+		damage = Foe.soften(mob, damage, hit.armor);
 		float left = mob.getHealth() * Formulas.SHOWN;
 		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
 		net.minecraft.world.phys.Vec3 moving = mob.getDeltaMovement();
@@ -54,9 +61,12 @@ public final class Combat {
 		boolean cold = hit.status == Status.CHILL || hit.status == Status.FREEZE, hot = hit.status == Status.BURN;
 		boolean magic = hit.kind == Formulas.Kind.MAGIC, blood = magic && hit.school == School.BLOOD;
 		int icon = !magic ? NO_ICON : cold ? FROST_ICON : hot ? FIRE_ICON : schoolIcon(hit.school);
-		Net.number(level, mob, Math.max(1, Math.round(damage)), crit ? CRIT : NORMAL,
-				crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
+		Net.number(level, mob, Math.max(1, Math.round(damage)), enhanced ? ENHANCED : head ? HEAD : crit ? CRIT : NORMAL,
+				enhanced ? 0xFF5AD2 : head ? 0xFF8A3A : crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
 				blood ? BLOOD_ICON : icon);
+		if (hit.kind == Formulas.Kind.PROJECTILE && !hit.proc) { // for the marks around the crosshair
+			Net.tell(player, "hit", (enhanced ? 3 : head ? 2 : crit ? 1 : 0) + (mob.isDeadOrDying() ? " kill" : ""));
+		}
 		Foe.hurtBy(mob, hero, damage);
 		// Only our own push counts, not the knockback the game adds to every hit. Fast weapons would throw enemies out of reach.
 		double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);

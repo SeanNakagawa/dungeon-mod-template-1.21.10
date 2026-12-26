@@ -49,7 +49,7 @@ public final class Hud {
 		for (Identifier busy : new Identifier[] {VanillaHudElements.HOTBAR, VanillaHudElements.CROSSHAIR, VanillaHudElements.INFO_BAR, VanillaHudElements.INFO_BAR_FOREGROUND,
 				VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.BOSS_BAR, VanillaHudElements.OVERLAY_MESSAGE, VanillaHudElements.MOB_EFFECTS}) {
 			HudElementRegistry.replaceElement(busy, vanilla -> (graphics, delta) -> {
-				if (!CutscenePlayer.isPlaying()) {
+				if (!CutscenePlayer.isPlaying() && !(busy == VanillaHudElements.CROSSHAIR && Sights.hidesCrosshair())) {
 					vanilla.extractRenderState(graphics, delta);
 				}
 			});
@@ -79,6 +79,7 @@ public final class Hud {
 			AltarScreen.drawReveal(graphics, client.font);
 			return;
 		}
+		Sights.draw(graphics, client.font, delta.getGameTimeDeltaPartialTick(true));
 		status(graphics, client.font, middle);
 		if (ClientState.get(Field.PHASE) > 0) {
 			Overlay.draw(graphics, client.font, delta.getGameTimeDeltaPartialTick(true));
