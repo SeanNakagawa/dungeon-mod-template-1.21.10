@@ -323,7 +323,7 @@ public final class Net {
 		Slot[] slots = {Slot.SECONDARY, Slot.ABILITY_1, Slot.ABILITY_2, Slot.ULTIMATE};
 		for (int i = 0; i < slots.length; i++) {
 			Ability ability = hero.equipped(slots[i]);
-			values[Field.SKILL_1.ordinal() + i] = all.indexOf(ability);
+			values[Field.SKILL_1.ordinal() + i] = ability == null ? -1 : all.indexOf(ability);
 			if (i < 3 && ability != null) {
 				values[Field.COOL_1.ordinal() + i * 2] = hero.cooldownLeft(ability);
 				values[Field.FULL_1.ordinal() + i * 2] = hero.cooldownFull(ability);
