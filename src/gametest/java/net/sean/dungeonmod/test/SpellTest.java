@@ -190,7 +190,7 @@ public class SpellTest extends SystemsTest {
 		check(hurt >= 2, "it only hurt " + hurt + " of 4");
 		server(server -> {
 			for (Mob mob : mobs) {
-				check(!mob.isInvisible() && !mob.isInvulnerable(), "someone is still gone");
+				check(!mob.isInvisible() && !mob.isPermanentlyInvulnerable(), "someone is still gone");
 				check(mob.level().noCollision(mob), "someone is stuck in a wall");
 			}
 		});

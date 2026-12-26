@@ -255,7 +255,7 @@ public final class Foe {
 					mob.getNavigation().moveTo(lure.x, lure.y, lure.z, 1.15);
 				} else {
 					mob.getNavigation().stop();
-					mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+					mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
 				}
 			}
 			return;

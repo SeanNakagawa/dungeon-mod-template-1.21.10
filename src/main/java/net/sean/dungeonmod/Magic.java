@@ -230,7 +230,7 @@ public final class Magic {
 		Copy(ServerPlayer of) {
 			super(EntityTypes.MANNEQUIN, of.level());
 			entityData.set(DATA_PROFILE, ResolvableProfile.createResolved(of.getGameProfile()));
-			setInvulnerable(true);
+			setPermanentlyInvulnerable(true);
 			setNoGravity(true);
 		}
 
@@ -1161,7 +1161,7 @@ public final class Magic {
 					float saved = Math.max(0, health - mob.getHealth()) * 0.5F;
 					cast.hit(mob, 4.2);
 					if (saved > 0 && mob.isAlive()) { // and everything it took meanwhile, half of it again
-						Combat.hit(hero, mob, Hit.magic(cast.school, Math.min(8, saved * Formulas.SHOWN / Math.max(1, Gear.held(hero.player).attack()))));
+						Combat.hit(hero, mob, Hit.magic(cast.school, Math.min(8, saved * Formulas.SHOWN / Math.max(1, Gear.held(hero.player).damage()))));
 					}
 				}
 			});
@@ -1216,12 +1216,12 @@ public final class Magic {
 			}
 			cast.at(0.45, () -> {
 				mob.setInvisible(true);
-				mob.setInvulnerable(true);
+				mob.setPermanentlyInvulnerable(true);
 				Status.put(mob, Status.STUN, 36, 1, 0, hero);
 			});
 			cast.at(2.03, () -> {
 				mob.setInvisible(false);
-				mob.setInvulnerable(false);
+				mob.setPermanentlyInvulnerable(false);
 			});
 		}
 		cast.at(2.07, () -> {

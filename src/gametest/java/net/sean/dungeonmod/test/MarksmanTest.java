@@ -130,7 +130,10 @@ public class MarksmanTest extends SystemsTest {
 		for (int i = 0; i < ALL.size(); i++) {
 			Item item = ALL.get(i);
 			String name = String.format("m%02d-", i);
-			server(server -> friend.getInventory().setItem(0, new ItemStack(item)));
+			server(server -> { // nobody ticks a made up player, so this has to be said out loud
+				friend.getInventory().setItem(0, new ItemStack(item));
+				player(server).connection.send(new net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket(friend.getId(), List.of(com.mojang.datafixers.util.Pair.of(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(item)))));
+			});
 			context.waitTicks(12);
 			shot(name + "0-ready");
 			boolean charges = new ItemStack(item).get(net.sean.dungeonmod.Gear.WEAPON).type().charges();
@@ -284,11 +287,15 @@ public class MarksmanTest extends SystemsTest {
 		float head = lost(mob) - body;
 		check(head > body * 1.2, "a headshot did " + head + " and the body " + body);
 		stat(Stat.CRIT_CHANCE, 200);
-		tap(Slot.PRIMARY);
-		context.waitTicks(2);
-		shot("p2-enhanced");
-		context.waitTicks(18);
-		float enhanced = lost(mob) - body - head;
+		float enhanced = 0;
+		for (int i = 0; i < 8 && enhanced <= head * 1.1; i++) { // Crit Chance has a limit, so not every one is
+			float before = lost(mob);
+			tap(Slot.PRIMARY);
+			context.waitTicks(2);
+			shot("p2-enhanced");
+			context.waitTicks(18);
+			enhanced = lost(mob) - before;
+		}
 		check(enhanced > head * 1.1, "an enhanced crit did " + enhanced + " and a headshot " + head);
 		stat(Stat.CRIT_CHANCE, 0);
 		System.out.println("POWER body " + body + " head " + head + " enhanced " + enhanced);
