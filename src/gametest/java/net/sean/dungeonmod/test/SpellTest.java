@@ -334,6 +334,7 @@ public class SpellTest extends SystemsTest {
 			server(server -> player(server).setHealth(4));
 			context.waitTicks(4);
 			context.getInput().lookAt(0, 20);
+			context.waitTicks(4);
 			server(server -> Abilities.get(id).cast().accept(hero(server)));
 			for (int i = 0; i < 12; i++) { // walk into it
 				context.waitTicks(2);

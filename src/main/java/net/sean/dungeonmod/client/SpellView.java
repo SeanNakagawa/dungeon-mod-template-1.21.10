@@ -214,7 +214,7 @@ public final class SpellView {
 			int k = i * Cuboids.STRIDE;
 			float sx = f[k + 12], sy = f[k + 13], sz = f[k + 14];
 			double reach = Math.max(sx * len(f, k, 0), Math.max(sy * len(f, k, 1), sz * len(f, k, 2)));
-			double wx = bx + rx * f[k + 3] - fx * f[k + 11], wy = by + f[k + 7], wz = bz + rz * f[k + 3] - fz * f[k + 11], clear = Math.min(1.1, 0.45 + reach * 0.8);
+			double wx = bx + rx * f[k + 3] - fx * f[k + 11], wy = by + f[k + 7], wz = bz + rz * f[k + 3] - fz * f[k + 11], clear = Math.min(2.8, 0.45 + reach * 2);
 			if (first && wx * wx + wy * wy + wz * wz < clear * clear) {
 				continue; // right in their face
 			}

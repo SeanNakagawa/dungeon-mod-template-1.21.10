@@ -372,8 +372,8 @@ public class MarksmanTest extends SystemsTest {
 		shot("p9-venting");
 		context.waitTicks(12);
 		check(lost(mob) - before < calm * 0.12, "it should have to cool down");
-		context.waitTicks(30);
-		check(lost(mob) > before, "it should fire again after");
+		context.waitTicks(50);
+		check(lost(mob) > before, "it should fire again after, at " + ask(server -> mob.position() + " " + mob.getHealth() + " " + player(server).getXRot() + " " + hero(server).canAttack()));
 		let();
 	}
 

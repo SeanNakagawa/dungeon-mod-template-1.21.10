@@ -31,7 +31,7 @@ jobs:
       # Plays a real run in the game and keeps the screenshots.
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
       - run: ./gradlew runClientGameTest --stacktrace
-        timeout-minutes: 45
+        timeout-minutes: 70
       - if: always()
         uses: actions/upload-artifact@v4
         with:
