@@ -30,7 +30,7 @@ public final class WeaponMotion implements IAnimation {
 	/** The game draws players at 15/16 of a block for every 16 pixels. */
 	static final float SHRINK = 0.9375F;
 	private static final float EYES = 1.62F / SHRINK;
-	private static final FirstPersonConfiguration SHOW = new FirstPersonConfiguration(true, true, true, true);
+	private static final FirstPersonConfiguration SHOW = new FirstPersonConfiguration(true, true, true, true), HIDE = new FirstPersonConfiguration(false, false, false, false);
 	private static final float[][] INITIAL = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
 	/** What the game does to every item before it's drawn in a hand. */
 	private static final Quaternionf IN_HAND = new Quaternionf().rotationX((float) -Math.PI / 2).rotateY((float) Math.PI);
@@ -353,12 +353,12 @@ public final class WeaponMotion implements IAnimation {
 
 	@Override
 	public @NotNull FirstPersonMode getFirstPersonMode() {
-		return isActive() && !busy && !Sights.isThrough(player()) ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
+		return isActive() && !busy ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
 	}
 
 	@Override
 	public @NotNull FirstPersonConfiguration getFirstPersonConfiguration() {
-		return SHOW;
+		return Sights.isThrough(player()) ? HIDE : SHOW;
 	}
 
 	@Override

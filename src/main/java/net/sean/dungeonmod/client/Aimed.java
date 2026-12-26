@@ -188,11 +188,11 @@ final class Aimed {
 		boolean big = type == WeaponType.LONGBOW;
 		Rig rest = new Rig(), up = new Rig();
 		if (eyes) {
-			rest.at.set(-0.3F, 1.28F, -0.72F);
+			rest.at.set(-0.32F, 1.28F, -0.85F);
 			rest.way.set(0.15F, 0.1F, -1);
 			rest.roll = 32;
 			rest.right.set(0.36F, 1.2F, -0.42F);
-			up.at.set(-0.13F, 1.53F, -0.86F);
+			up.at.set(-0.17F, 1.5F, -1.14F);
 			up.way.set(0.03F, 0.02F, -1);
 			up.roll = 14 - 8 * aim;
 		} else {
@@ -236,7 +236,7 @@ final class Aimed {
 		Rig rig = new Rig();
 		boolean quick = type == WeaponType.REPEATER;
 		if (eyes) {
-			rig.at.set(0.25F, 1.36F, -0.5F);
+			rig.at.set(0.25F, quick ? 1.33F : 1.41F, quick ? -0.74F : -0.58F);
 			rig.way.set(-0.07F, 0.05F, -1);
 		} else {
 			rig.at.set(0.17F, 1.24F, -0.34F);
@@ -330,8 +330,8 @@ final class Aimed {
 	private static Rig ballista(Motion motion, float part, float clock, boolean eyes) {
 		Rig rig = new Rig();
 		if (eyes) {
-			rig.at.set(0.33F, 1.2F, -0.5F);
-			rig.way.set(-0.08F, 0.09F, -1);
+			rig.at.set(0.36F, 1.2F, -0.72F);
+			rig.way.set(-0.1F, 0.12F, -1);
 		} else {
 			rig.at.set(0.27F, 1.0F, -0.22F);
 			rig.way.set(-0.05F, 0.03F, -1);
@@ -344,7 +344,7 @@ final class Aimed {
 			rig.lean = eyes ? 0 : -16 * hit;
 		}
 		rig.right.set(rig.on(-0.04F, 0, 0));
-		rig.left.set(rig.on(0.17F, 0.42F, 0)); // over the top, like carrying a case
+		rig.left.set(eyes ? rig.on(-0.1F, 0.5F, 0.03F) : rig.on(0.17F, 0.42F, 0)); // over the top, like carrying a case. You'd only see your own sleeve
 		if (motion == Motion.BALLISTA_CRANK && part < 0.97F) {
 			float a = clock * 0.75F;
 			rig.right.set(rig.on(0.02F + 0.12F * (float) Math.sin(a), 0.02F + 0.12F * (float) Math.cos(a), -0.17F));
@@ -388,7 +388,7 @@ final class Aimed {
 			rig.at.set(0.27F, 1.44F, -0.72F);
 			rig.way.set(-0.07F, 0.04F, -1);
 			rig.left.set(-0.5F, 1, -0.2F);
-			up.at.set(0, EYE - 0.115F, -0.95F);
+			up.at.set(0.055F, EYE - 0.125F, -1.02F);
 		} else {
 			rig.at.set(0.22F, 1.36F, -0.55F);
 			rig.way.set(-0.05F, 0, -1);
@@ -447,8 +447,8 @@ final class Aimed {
 	private static Rig bellows(Motion motion, float part, float clock, boolean eyes) {
 		Rig rig = new Rig();
 		if (eyes) {
-			rig.at.set(0.3F, 1.27F, -0.5F);
-			rig.way.set(-0.1F, 0.08F, -1);
+			rig.at.set(0.34F, 1.24F, -0.8F);
+			rig.way.set(-0.12F, 0.1F, -1);
 		} else {
 			rig.at.set(0.22F, 1.06F, -0.3F);
 			rig.way.set(-0.05F, 0.04F, -1);
@@ -464,14 +464,14 @@ final class Aimed {
 			rig.lean = eyes ? 0 : 6 * wind - 12 * hit;
 		}
 		rig.right.set(rig.on(-0.04F, 0, 0));
-		rig.left.set(rig.on(0.25F - 0.1F * squeeze, 0.2F, 0.02F)); // on the upper board
+		rig.left.set(eyes ? rig.on(0.1F - 0.05F * squeeze, 0.05F, 0.18F) : rig.on(0.25F - 0.1F * squeeze, 0.2F, 0.02F)); // on the upper board
 		return rig;
 	}
 
 	private static Rig mortar(Motion motion, float part, boolean eyes) {
 		Rig rig = new Rig();
 		if (eyes) {
-			rig.at.set(0.3F, 1.28F, -0.48F);
+			rig.at.set(0.32F, 1.28F, -0.6F);
 			rig.way.set(-0.08F, 0.12F, -1);
 		} else {
 			rig.at.set(0.24F, 1.08F, -0.28F);

@@ -309,7 +309,7 @@ public class AbilityScreen extends Screen {
 			Ui.tiny(graphics, font, words.get(i), x + 6, y + 26 + i * 7, SMALL, card.known ? 0xFFE3DAEC : 0xFF8A7F96);
 		}
 		Ui.tiny(graphics, font, cost(ability), x + 6, y + high - 9, SMALL, card.known ? 0xFF8FC4FF : 0xFF5E7086);
-		String state = !card.known ? "Level " + card.node.level() : on ? "" : other ? "On " + Hud.key(ability == in(Slot.ABILITY_1) ? Slot.ABILITY_1 : Slot.ABILITY_2) + ", click to swap" : "";
+		String state = !card.known ? "Level " + card.node.level() : on ? "" : other ? "On " + Hud.key(ability == in(Slot.ABILITY_1) ? Slot.ABILITY_1 : Slot.ABILITY_2) + "" : "";
 		Ui.tiny(graphics, font, state, x + wide - 5 - font.width(state) * SMALL, y + high - 9, SMALL, card.known ? Ui.GOLD : 0xFFB08A8A);
 	}
 

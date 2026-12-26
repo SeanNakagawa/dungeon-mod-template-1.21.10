@@ -120,9 +120,11 @@ public class MarksmanTest extends SystemsTest {
 		ServerPlayer friend = ask(SystemsTest::join);
 		hold(ModItems.SHORTSWORD);
 		at(0, 0, 0);
+		context.getInput().lookAt(0, 12);
+		camera(CameraType.FIRST_PERSON);
 		context.waitTicks(30);
 		server(server -> {
-			friend.teleportTo(player(server).level(), player(server).getX(), PIT.y, player(server).getZ() + 2.6, java.util.Set.of(), 90, 0, false);
+			friend.teleportTo(player(server).level(), player(server).getX(), PIT.y, player(server).getZ() + 2.7, java.util.Set.of(), 90, 0, false);
 			friend.getInventory().setSelectedSlot(0);
 		});
 		for (int i = 0; i < ALL.size(); i++) {
@@ -156,6 +158,7 @@ public class MarksmanTest extends SystemsTest {
 			}
 		}
 		server(server -> server.getPlayerList().remove(friend));
+		camera(CameraType.THIRD_PERSON_BACK);
 		context.waitTicks(5);
 	}
 
@@ -287,6 +290,7 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(18);
 		float enhanced = lost(mob) - body - head;
 		check(enhanced > head * 1.1, "an enhanced crit did " + enhanced + " and a headshot " + head);
+		stat(Stat.CRIT_CHANCE, 0);
 		System.out.println("POWER body " + body + " head " + head + " enhanced " + enhanced);
 	}
 
@@ -390,6 +394,9 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(20);
 		ready(ModItems.BALLISTA, -12, 3);
 		Mob one = target(5, 0), two = target(8, 0), three = target(11, 0);
+		stat(Stat.CRIT_CHANCE, -100);
+		context.getInput().lookAt(0, 6);
+		context.waitTicks(3);
 		hold(56);
 		let();
 		context.waitTicks(3);

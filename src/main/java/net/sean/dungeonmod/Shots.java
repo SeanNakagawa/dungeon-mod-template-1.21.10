@@ -430,8 +430,12 @@ public final class Shots {
 
 	private void flash(int smoke, float volume, float pitch, double kick) {
 		Vec3 at = muzzle();
-		hero.world().sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, smoke, 0.06, 0.06, 0.06, 0.02);
-		hero.world().sendParticles(ParticleTypes.SMALL_FLAME, at.x, at.y, at.z, 3, 0.03, 0.03, 0.03, 0.03);
+		for (ServerPlayer viewer : hero.world().players()) {
+			if (viewer != hero.player || aim != SCOPE) { // through a scope it would be all they see
+				hero.world().sendParticles(viewer, ParticleTypes.SMOKE, false, false, at.x, at.y, at.z, viewer == hero.player && aim != HIP ? 2 : smoke, 0.06, 0.06, 0.06, 0.02);
+				hero.world().sendParticles(viewer, ParticleTypes.SMALL_FLAME, false, false, at.x, at.y, at.z, 3, 0.03, 0.03, 0.03, 0.03);
+			}
+		}
 		hero.sound(SoundEvents.FIREWORK_ROCKET_BLAST, volume, pitch);
 		Net.tell(hero.player, "kick", Double.toString(kick));
 	}
