@@ -392,10 +392,10 @@ public final class Shots {
 		ServerPlayer player = hero.player;
 		Vec3 eye = player.getEyePosition(), end = eye.add(way.scale(weapon.type().reach));
 		HitResult wall = hero.world().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-		Vec3 stop = wall.getLocation();
+		Vec3 reached = wall.getLocation(), stop = reached;
 		int left = 1 + Arsenal.pierce(hero), hits = 0;
-		List<Mob> line = hero.world().getEntitiesOfClass(Mob.class, new AABB(eye, stop).inflate(1), mob -> Spell.isTarget(mob)
-				&& (mob.getBoundingBox().inflate(0.12).clip(eye, stop).isPresent() || Heads.of(mob).clip(eye, stop).isPresent())).stream()
+		List<Mob> line = hero.world().getEntitiesOfClass(Mob.class, new AABB(eye, reached).inflate(1), mob -> Spell.isTarget(mob)
+				&& (mob.getBoundingBox().inflate(0.12).clip(eye, reached).isPresent() || Heads.of(mob).clip(eye, reached).isPresent())).stream()
 				.sorted(Comparator.comparingDouble(mob -> mob.distanceToSqr(eye))).toList();
 		for (Mob mob : line) {
 			if (left-- <= 0) {
