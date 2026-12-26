@@ -119,7 +119,11 @@ public final class SkillTree {
 	/** Ability ids this player can put in a slot. */
 	public static List<String> options(HeroClass hero, Progress.Track track, Slot slot) {
 		List<String> options = new ArrayList<>(List.of(hero.starting(slot)));
-		of(hero).stream().filter(node -> node.slot == slot && track.rank(node) > 0).forEach(node -> options.add(node.ability));
+		boolean ultimate = slot == Slot.ULTIMATE;
+		if (!ultimate) { // the two ability buttons share everything
+			options.add(hero.starting(slot == Slot.ABILITY_1 ? Slot.ABILITY_2 : Slot.ABILITY_1));
+		}
+		of(hero).stream().filter(node -> node.isAbility() && (node.slot == Slot.ULTIMATE) == ultimate && track.rank(node) > 0).forEach(node -> options.add(node.ability));
 		return options;
 	}
 }

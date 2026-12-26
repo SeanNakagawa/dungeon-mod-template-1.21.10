@@ -104,5 +104,6 @@
   "item.dungeon-mod.rivet_mortar": "Rivet Mortar",
   "item.dungeon-mod.heavy_bolt": "Heavy Bolt",
   "item.dungeon-mod.ballista_bolt": "Ballista Bolt",
-  "item.dungeon-mod.rivet_grenade": "Rivet Grenade"
+  "item.dungeon-mod.rivet_grenade": "Rivet Grenade",
+  "key.dungeon-mod.abilities": "Abilities: change what each button does"
 }

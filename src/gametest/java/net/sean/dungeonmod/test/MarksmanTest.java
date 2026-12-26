@@ -53,6 +53,7 @@ public class MarksmanTest extends SystemsTest {
 				player(server).teleportTo(PIT.x, PIT.y, PIT.z);
 			});
 			context.waitTicks(60);
+			step("ability menu", this::menu);
 			step("someone else's weapons", this::friend);
 			step("through your own eyes", this::eyes);
 			step("charging", this::charge);
@@ -177,6 +178,36 @@ public class MarksmanTest extends SystemsTest {
 			context.waitTicks(30);
 		}
 		camera(CameraType.THIRD_PERSON_BACK);
+	}
+
+	private void menu() {
+		hold(ModItems.LONGBOW);
+		server(server -> {
+			hero(server).progress.track().nodes.put("throwing", 1);
+			hero(server).progress.track().nodes.put("reel", 1);
+			hero(server).save();
+		});
+		context.waitTicks(4);
+		context.setScreen(() -> new net.sean.dungeonmod.client.AbilityScreen(Slot.ABILITY_1));
+		context.waitTicks(4);
+		shot("a0-menu");
+		String wanted = ask(server -> hero(server).progress.heroClass().starting(Slot.ABILITY_2)), was = ask(server -> hero(server).progress.track().picked(hero(server).progress.heroClass(), Slot.ABILITY_1));
+		int[] spot = context.computeOnClient(client -> net.sean.dungeonmod.client.AbilityScreen.whereIs(wanted));
+		double scale = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+		context.getInput().setCursorPos(spot[0] * scale, spot[1] * scale);
+		context.waitTicks(2);
+		shot("a1-menu-tip");
+		context.getInput().pressMouse(LEFT);
+		context.waitTicks(5);
+		server(server -> {
+			var track = hero(server).progress.track();
+			check(track.picked(hero(server).progress.heroClass(), Slot.ABILITY_1).equals(wanted) && track.picked(hero(server).progress.heroClass(), Slot.ABILITY_2).equals(was), "the two should have traded places");
+		});
+		context.setScreen(() -> new net.sean.dungeonmod.client.AbilityScreen(Slot.ULTIMATE));
+		context.waitTicks(3);
+		shot("a2-menu-ultimate");
+		context.setScreen(() -> null);
+		context.waitTicks(3);
 	}
 
 	private void charge() {

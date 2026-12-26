@@ -65,7 +65,7 @@ public class DungeonModClient implements ClientModInitializer {
 	};
 
 	public static final Map<Slot, KeyMapping> KEYS = new EnumMap<>(Slot.class);
-	public static KeyMapping SKILLS, CHARACTER, PING;
+	public static KeyMapping SKILLS, CHARACTER, PING, ABILITIES;
 	private static Slot wanted;
 	private static int wantedFor;
 	private static int lastPhase;
@@ -116,6 +116,7 @@ public class DungeonModClient implements ClientModInitializer {
 		SKILLS = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.skills", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category), IN_DUNGEON);
 
 		CHARACTER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.character", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, category), IN_DUNGEON);
+		ABILITIES = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.abilities", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, category), IN_DUNGEON);
 		PING = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category), IN_DUNGEON);
 
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(WeaponMotion.LAYER, 1400, WeaponMotion::new);
@@ -371,6 +372,9 @@ public class DungeonModClient implements ClientModInitializer {
 			if (client.level.dimension() == Dungeon.LEVEL) {
 				ClientPlayNetworking.send(new Net.Act("ping", ""));
 			}
+		}
+		while (ABILITIES.consumeClick()) {
+			client.gui.setScreen(new AbilityScreen());
 		}
 		while (SKILLS.consumeClick()) {
 			client.gui.setScreen(new SkillScreen());

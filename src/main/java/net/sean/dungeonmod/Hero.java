@@ -286,10 +286,15 @@ public class Hero {
 		save();
 	}
 
-	public void equip(String ability) {
+	/** The ability, or a slot and an ability with a colon between them. Without a slot it goes where the skill tree says. */
+	public void equip(String what) {
+		String[] parts = what.split(":");
+		String ability = parts[parts.length - 1];
+		SkillTree.Node node = SkillTree.of(heroClass()).stream().filter(one -> ability.equals(one.ability())).findFirst().orElse(null);
 		for (Slot slot : HeroClass.CHOICES) {
-			if (SkillTree.options(heroClass(), progress.track(), slot).contains(ability)) {
-				progress.track().picks.put(slot.name(), ability);
+			boolean wanted = parts.length > 1 ? slot.name().equals(parts[0]) : node != null ? node.slot() == slot : heroClass().starting(slot).equals(ability);
+			if (wanted && SkillTree.options(heroClass(), progress.track(), slot).contains(ability)) {
+				progress.track().pick(heroClass(), slot, ability);
 				save();
 				return;
 			}

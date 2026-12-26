@@ -34,7 +34,7 @@ public class SkillScreen extends Screen {
 	private final Map<String, Long> learned = new HashMap<>(); // for the burst when you buy one
 	private double pressX, pressY;
 	private boolean dragged;
-	private Button reset, change;
+	private Button reset, change, abilities;
 
 	public SkillScreen() {
 		super(Component.literal("Skill tree"));
@@ -60,6 +60,7 @@ public class SkillScreen extends Screen {
 		reset = addRenderableWidget(Button.builder(Component.literal("Reset skills"), button -> act("reset", "")).bounds(width - 98, height - 28, 90, 20).build());
 		change = addRenderableWidget(Button.builder(Component.literal("Change class"), button -> minecraft.gui.setScreen(new ClassScreen(this)))
 				.bounds(width - 98, height - 52, 90, 20).build());
+		abilities = addRenderableWidget(Button.builder(Component.literal("Abilities"), button -> minecraft.gui.setScreen(new AbilityScreen())).bounds(width - 98, height - 76, 90, 20).build());
 		tick();
 	}
 
@@ -158,7 +159,7 @@ public class SkillScreen extends Screen {
 		int rank = track().rank(node);
 		String problem = SkillTree.problem(hero(), track(), node);
 		boolean can = problem == null, full = rank >= node.ranks();
-		boolean equipped = node.isAbility() && rank > 0 && track().picked(hero(), node.slot()).equals(node.ability());
+		boolean equipped = node.isAbility() && rank > 0 && inUse(node.ability());
 		int edge = full ? 0xFFFFD35C : rank > 0 ? 0xFF000000 | mix(tint, 0xFFFFFF, 0.4F) : can ? 0xFFFFFFFF : 0xFF55486A;
 		graphics.pose().pushMatrix();
 		graphics.pose().translate((float) x(node), (float) y(node));
@@ -217,7 +218,7 @@ public class SkillScreen extends Screen {
 			Slot slot = HeroClass.CHOICES.get(i);
 			Ability ability = Abilities.get(track().picked(hero(), slot));
 			int x = 10 + i * 52, y = height - 34;
-			boolean over = overSlot(i, mouseX, mouseY), more = SkillTree.options(hero(), track(), slot).size() > 1;
+			boolean over = overSlot(i, mouseX, mouseY), more = true;
 			graphics.fill(x, y, x + 46, y + 28, over && more ? 0xFFFFFFFF : 0xFF4B3760);
 			graphics.fill(x + 1, y + 1, x + 45, y + 27, 0xFF1D1426);
 			Hud.icon(graphics, ability.icon(), x + 5, y + 6, 0xFF000000 | ability.color());
@@ -225,10 +226,14 @@ public class SkillScreen extends Screen {
 			graphics.text(font, key, x + 34 - font.width(key) / 2, y + 10, 0xFFC3B2D1, true);
 			if (over) {
 				List<Component> lines = describe(ability);
-				lines.add(Component.literal(more ? "Click to swap" : "Learn more in the tree to swap").withStyle(ChatFormatting.AQUA));
+				lines.add(Component.literal("Click to change it").withStyle(ChatFormatting.AQUA));
 				graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
 			}
 		}
+	}
+
+	private static boolean inUse(String ability) {
+		return HeroClass.CHOICES.stream().anyMatch(slot -> track().picked(hero(), slot).equals(ability));
 	}
 
 	private boolean overSlot(int i, double mouseX, double mouseY) {
@@ -252,7 +257,7 @@ public class SkillScreen extends Screen {
 		}
 		String problem = SkillTree.problem(hero(), track(), node);
 		if (node.isAbility() && rank > 0) {
-			boolean on = track().picked(hero(), node.slot()).equals(node.ability());
+			boolean on = inUse(node.ability());
 			lines.add(Component.literal(on ? "In use" : "Click to use").withStyle(ChatFormatting.AQUA));
 		} else if (problem == null) {
 			lines.add(Component.literal("Click to learn, 1 point").withStyle(ChatFormatting.AQUA));
@@ -270,7 +275,7 @@ public class SkillScreen extends Screen {
 		if (ability.ultimate()) {
 			lines.add(Component.literal("Ultimate: charges as you fight").withStyle(ChatFormatting.BLUE));
 		} else {
-			lines.add(Component.literal((ability.mana() > 0 ? ability.mana() + " mana, " : "") + ability.cooldown() / 20 + " seconds").withStyle(ChatFormatting.BLUE));
+			lines.add(Component.literal(AbilityScreen.cost(ability)).withStyle(ChatFormatting.BLUE));
 		}
 		return lines;
 	}
@@ -308,12 +313,8 @@ public class SkillScreen extends Screen {
 	private void press(double mouseX, double mouseY) {
 		for (int i = 0; i < HeroClass.CHOICES.size(); i++) {
 			if (overSlot(i, mouseX, mouseY)) {
-				List<String> options = SkillTree.options(hero(), track(), HeroClass.CHOICES.get(i));
-				if (options.size() > 1) {
-					int now = options.indexOf(track().picked(hero(), HeroClass.CHOICES.get(i)));
-					act("equip", options.get((now + 1) % options.size()));
-					StatsPanel.tap(minecraft);
-				}
+				StatsPanel.tap(minecraft);
+				minecraft.gui.setScreen(new AbilityScreen(HeroClass.CHOICES.get(i)));
 				return;
 			}
 		}

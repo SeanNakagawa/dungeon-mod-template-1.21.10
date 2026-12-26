@@ -34,6 +34,16 @@ public final class Progress {
 			// Falls back if the skill was reset or the ability no longer exists.
 			return pick != null && Abilities.get(pick) != null && SkillTree.options(hero, this, slot).contains(pick) ? pick : hero.starting(slot);
 		}
+
+		/** Puts it on that button. If it was on the other one, they trade places. */
+		public void pick(HeroClass hero, Slot slot, String ability) {
+			for (Slot other : HeroClass.CHOICES) {
+				if (other != slot && picked(hero, other).equals(ability)) {
+					picks.put(other.name(), picked(hero, slot));
+				}
+			}
+			picks.put(slot.name(), ability);
+		}
 	}
 
 	public String hero = HeroClass.BERSERKER.id();

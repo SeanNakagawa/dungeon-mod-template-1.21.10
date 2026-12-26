@@ -23,6 +23,26 @@ public final class Abilities {
 	private static final Map<String, Ability> ALL = new LinkedHashMap<>();
 	private static final int RED = 0xF0452F, ARCANE = 0x9B7BFF, FROST = 0x8FE3FF, FIRE = 0xFF7A2A, GREEN = 0x7BE07A, GOLD = 0xFFD35C;
 
+	private static final Map<String, School> SCHOOLS = new java.util.HashMap<>();
+	private static final Map<String, List<String>> DETAILS = new java.util.HashMap<>();
+
+	/** Which kind of magic it is, or null. */
+	public static School school(String id) {
+		return SCHOOLS.get(id);
+	}
+
+	/** Exactly what it does, a line at a time, for whoever wants to know more than the short version. */
+	public static List<String> details(String id) {
+		return DETAILS.getOrDefault(id, List.of());
+	}
+
+	static void explain(String id, School school, String... details) {
+		if (school != null) {
+			SCHOOLS.put(id, school);
+		}
+		DETAILS.put(id, List.of(details));
+	}
+
 	// ---- Right click, by weapon. What they do is in Arms. A weapon that isn't here has none yet. ----
 
 	public static final String FLURRY = "blade_flurry", RUSH = "phantom_rush", CYCLONE = "chain_cyclone", STANCE = "defensive_stance",

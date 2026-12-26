@@ -374,7 +374,7 @@ public final class Shots {
 		hero.sound(SoundEvents.CROSSBOW_SHOOT, 1.2F, 0.5F);
 		hero.sound(SoundEvents.WIND_CHARGE_BURST.value(), 0.7F + part * 0.5F, 0.6F);
 		double strength = 0.12 + 0.88 * part * part;
-		shot(weapon, strength, 2 + c.ballistaSpeed * part, 0.004, Math.round(c.ballistaPierce * part), c.ballistaKeeps, 0.4 + part * 0.6, 40).size(0.45)
+		shot(weapon, strength, 2 + c.ballistaSpeed * part, 0.004, (int) Math.round(c.ballistaPierce * part), c.ballistaKeeps, 0.4 + part * 0.6, 40).size(0.45)
 				.look(ModItems.BALLISTA_BOLT, Net.Prop.POINT, 1.6).trail(part >= 1 ? ParticleTypes.CLOUD : null)
 				.onEnd(at -> {
 					hero.soundAt(at, SoundEvents.TRIDENT_HIT_GROUND, 1.2F, 0.6F);
