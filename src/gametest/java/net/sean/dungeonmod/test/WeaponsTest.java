@@ -608,6 +608,7 @@ public class WeaponsTest extends SystemsTest {
 	}
 
 	private void eyes() {
+		context.waitTicks(45); // whatever G did in the last one has to end first
 		camera(CameraType.FIRST_PERSON);
 		ready(ModItems.HAMMER, -10);
 		server(server -> hero(server).press(Slot.PRIMARY));
