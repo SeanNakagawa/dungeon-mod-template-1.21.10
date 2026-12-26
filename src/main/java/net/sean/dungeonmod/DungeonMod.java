@@ -37,6 +37,7 @@ public class DungeonMod implements ModInitializer {
 		Hero.register();
 		Equipment.register();
 		Downed.register();
+		Arms.register();
 		// Bosses on deep floors have more health than the game normally allows.
 		((net.sean.dungeonmod.mixin.RangedAttributeAccessor) net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH.value()).dungeon$setMax(1_000_000);
 

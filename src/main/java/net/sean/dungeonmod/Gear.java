@@ -193,20 +193,15 @@ public final class Gear {
 		return isWeapon(player.getMainHandItem()) ? player.getMainHandItem().get(WEAPON) : FISTS;
 	}
 
-	/** Whether the off hand is free to do something. */
-	private static boolean offHandCounts(Player player) {
-		return !isWeapon(player.getMainHandItem()) || held(player).type.hold != WeaponType.Hold.TWO_HANDED;
-	}
-
 	/** The second weapon of a pair, or null. */
 	public static Weapon second(Player player) {
 		Weapon off = player.getOffhandItem().get(WEAPON);
 		return off != null && isWeapon(player.getMainHandItem()) && off.type.hold == WeaponType.Hold.DUAL && held(player).type.hold == WeaponType.Hold.DUAL ? off : null;
 	}
 
-	/** The orb floating around this player, or null. */
+	/** The orb floating around this player, or null. Any weapon will do, they float by themselves. */
 	public static OrbKind orb(Player player) {
-		return offHandCounts(player) && isWeapon(player.getMainHandItem()) ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
+		return isWeapon(player.getMainHandItem()) ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
 	}
 
 	/** Everything that's on and counts: armor, equipment, and what's in your hands. */
@@ -219,7 +214,7 @@ public final class Gear {
 			}
 			if (slot == EquipmentSlot.OFFHAND) {
 				// A second weapon hits with its own Attack, but only the main one's stats count.
-				if (offHandCounts(player) && stack.has(ORB)) {
+				if (stack.has(ORB)) {
 					all.add(stack);
 				}
 			} else if (slot.isArmor() ? armorSlot(stack) == slot : !stack.has(ORB) && !stack.has(EQUIP) && armorSlot(stack) == null) {

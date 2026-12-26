@@ -139,6 +139,11 @@ public record Boon(String id, String name, String icon, Rarity rarity, HeroClass
 		if (pool.size() < 3) {
 			mine.stream().filter(boon -> !pool.contains(boon)).forEach(pool::add);
 		}
+		return pick(pool, luck, random);
+	}
+
+	/** Three different ones. */
+	private static List<Boon> pick(List<Boon> pool, float luck, RandomSource random) {
 		List<Boon> offer = new ArrayList<>();
 		while (offer.size() < 3 && !pool.isEmpty()) {
 			float total = 0;
@@ -156,6 +161,18 @@ public record Boon(String id, String name, String icon, Rarity rarity, HeroClass
 			}
 		}
 		return offer;
+	}
+
+	/** Three for the whole party: nothing that's only for one class, and only what everyone could get. The luckiest one's Luck counts. */
+	static List<Boon> shared(List<Hero> heroes, RandomSource random) {
+		java.util.function.Predicate<Boon> open = boon -> boon.hero == null && heroes.stream().allMatch(hero -> boon.locked(hero.progress, Hero.unlocked(hero.player)) == null
+				&& (boon.perk == null || hero.boons().stream().noneMatch(had -> boon.perk.equals(had.perk))));
+		List<Boon> pool = new ArrayList<>(ALL.stream().filter(open).filter(boon -> heroes.stream().allMatch(hero -> pool(hero.progress, Hero.unlocked(hero.player)).contains(boon))).toList());
+		if (pool.size() < 6) { // they picked very different ones, so anything open to all of them
+			ALL.stream().filter(open).filter(boon -> !pool.contains(boon)).forEach(pool::add);
+		}
+		float luck = (float) heroes.stream().mapToDouble(hero -> Formulas.luck(hero.stats())).max().orElse(1);
+		return pick(pool, luck, random);
 	}
 
 	private float weight(float luck) {

@@ -277,7 +277,7 @@ public final class Attacks {
 					for (Foe friend : Foe.of(brain.mob).squad.foes) {
 						if (friend.mob.distanceTo(brain.mob) < 7) {
 							friend.shelter(ticks);
-							Net.mark(brain.level(), Area.circle(friend.mob.getX(), friend.mob.getZ(), 0.9), friend.mob.getY(), 14, color, false);
+							Net.mark(brain.level(), Area.circle(friend.mob.getX(), friend.mob.getZ(), 0.9), friend.mob.getY(), 14, Net.HEAL, false);
 						}
 					}
 				});

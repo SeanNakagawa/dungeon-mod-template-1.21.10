@@ -15,7 +15,7 @@ public enum WeaponType {
 	AXE("Axe", Hold.DUAL, Formulas.Kind.MELEE, 35, 8, 3.4, 156),
 	HAMMER("Hammer", Hold.TWO_HANDED, Formulas.Kind.MELEE, 82, 19, 3.2, 360),
 	SPEAR("Spear", Hold.TWO_HANDED, Formulas.Kind.MELEE, 44, 10, 6, 0),
-	CHAIN("Chain Whip", Hold.TWO_HANDED, Formulas.Kind.MELEE, 48, 14, 10, 0),
+	CHAIN("Flail", Hold.TWO_HANDED, Formulas.Kind.MELEE, 48, 14, 10, 0),
 
 	// Magic. reach is how far it flies.
 	STAFF("Staff", Hold.TWO_HANDED, Formulas.Kind.MAGIC, 58, 17, 32, 0),
@@ -40,10 +40,10 @@ public enum WeaponType {
 	CATALYST("Catalyst", Hold.ONE_HANDED, Formulas.Kind.MAGIC, 15, 4, 15, 0);
 
 	public enum Hold {
-		TWO_HANDED("Two-handed. Your off hand doesn't count."),
+		TWO_HANDED("Two-handed. Only an orb counts in your off hand."),
 		ONE_HANDED("One-handed. Goes with an orb."),
 		DUAL("One-handed. Hold two to strike faster, or pair it with an orb."),
-		OFF_HAND("Goes in your off hand, beside anything one-handed.");
+		OFF_HAND("Goes in your off hand, beside any weapon.");
 
 		public final String description;
 

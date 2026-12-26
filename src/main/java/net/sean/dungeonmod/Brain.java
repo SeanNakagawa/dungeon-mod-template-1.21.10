@@ -320,7 +320,7 @@ public final class Brain {
 	}
 
 	public void mark(Area area, int ticks, int color) {
-		Net.mark(level(), area, y(), ticks, color, true);
+		Net.mark(level(), area, y(), ticks, Net.HARM, true); // whatever color the rest of it is, what hurts is red
 	}
 
 	public List<ServerPlayer> inside(Area area) {

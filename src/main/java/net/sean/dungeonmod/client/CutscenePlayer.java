@@ -17,6 +17,7 @@ public final class CutscenePlayer {
 	private static double yaw;
 	private static int tick;
 	private static String votes = "";
+	private static boolean voted;
 	private static CameraType before;
 
 	/** Where the camera is and which way it points. */
@@ -43,6 +44,7 @@ public final class CutscenePlayer {
 		yaw = Math.toRadians(Double.parseDouble(parts[4]));
 		tick = 0;
 		votes = "";
+		voted = false;
 		before = client.options.getCameraType();
 		client.options.setCameraType(CameraType.THIRD_PERSON_BACK); // so you can see yourself in it
 		client.gui.setScreen(null);
@@ -68,8 +70,8 @@ public final class CutscenePlayer {
 			stop();
 			return;
 		}
-		if (client.options.keyJump.isDown() && votes.isEmpty()) {
-			votes = "...";
+		if (client.options.keyJump.isDown() && !voted) { // your own vote, whoever else already pressed it
+			voted = true;
 			ClientPlayNetworking.send(new Net.Act("skip", ""));
 		}
 		KeyMapping.releaseAll();
@@ -123,7 +125,7 @@ public final class CutscenePlayer {
 				graphics.fill(0, 0, wide, high, (int) ((fade.in() ? 1 - part : part) * 255) << 24);
 			}
 		}
-		String skip = votes.isEmpty() ? "Press " + Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage().getString() + " to skip" : "Skip: " + votes;
+		String skip = (voted ? "Waiting for the others" : "Press " + Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage().getString() + " to skip") + (votes.isEmpty() ? "" : ", " + votes + " ready");
 		graphics.text(font, skip, wide - font.width(skip) - 10, high - Math.max(12, bar / 2 + 4), 0xFFC3B2D1, true);
 	}
 }

@@ -35,12 +35,18 @@ public final class Pings {
 		LAST.clear();
 	}
 
+	/** Where this player's ping is, or null. */
+	public static Vec3 where(ServerPlayer player) {
+		Ping ping = ALL.get(player.getUUID());
+		return ping == null ? null : ping.at;
+	}
+
 	public static int count() {
 		return ALL.size();
 	}
 
 	static void make(ServerPlayer player) {
-		if (!Dungeon.isHere(player) || !player.isAlive() || player.isSpectator() || now - LAST.getOrDefault(player.getUUID(), -99) < 5) {
+		if (!Dungeon.isHere(player) || !player.isAlive() || player.isSpectator() || now - LAST.getOrDefault(player.getUUID(), -9999) < Config.get().pings.rest * 20) {
 			return;
 		}
 		LAST.put(player.getUUID(), now);

@@ -3,6 +3,7 @@ package net.sean.dungeonmod.client;
 import java.util.List;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -101,6 +102,50 @@ public class AltarScreen extends Screen {
 			y = y() - (t < 1 ? (float) Math.sin(t * Math.PI) * 30 : 0) + 10 * t;
 			tilt = (1 - t) * 0.08F;
 		}
+		face(graphics, font, card, x, y, scale, tilt, up, now);
+	}
+
+	private record Reveal(Sacrifice card, String by) {
+	}
+
+	private static final java.util.ArrayDeque<Reveal> REVEALS = new java.util.ArrayDeque<>();
+	private static final int SHOWN = 3400;
+	private static long revealed;
+
+	/** Someone else played this card. It lands in the middle of everyone's screen for a moment, whatever they're doing. */
+	static void reveal(Sacrifice card, String by) {
+		if (REVEALS.isEmpty()) {
+			revealed = Util.getMillis();
+			Ui.game().player.playSound(SoundEvents.MACE_SMASH_GROUND, 0.7F, 0.8F);
+		}
+		REVEALS.add(new Reveal(card, by));
+	}
+
+	public static boolean isRevealing() {
+		return !REVEALS.isEmpty();
+	}
+
+	static void drawReveal(GuiGraphicsExtractor graphics, Font font) {
+		long now = Util.getMillis();
+		if (!REVEALS.isEmpty() && now - revealed > SHOWN) {
+			REVEALS.removeFirst();
+			revealed = now;
+		}
+		if (REVEALS.isEmpty()) {
+			return;
+		}
+		Reveal one = REVEALS.getFirst();
+		float age = now - revealed, in = Math.min(1, age / 220), out = Math.max(0, Math.min(1, (age - SHOWN + 300) / 300));
+		float scale = Math.min(0.95F, (graphics.guiHeight() - 96) / (float) HIGH) * (1 + 0.5F * (1 - in) * (1 - in)), x = graphics.guiWidth() / 2F, y = graphics.guiHeight() / 2F - 8 - out * graphics.guiHeight();
+		if (age < 260) {
+			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (90 * (1 - age / 260)) << 24 | one.card.color());
+		}
+		Popups.big(graphics, font, one.by + " made a sacrifice", x, y - HIGH / 2F * scale - 14, 1.1F, 0xFFFFFF, 1 - out);
+		face(graphics, font, one.card, x, y, scale, (1 - in) * 0.12F, 1, now);
+	}
+
+	/** One card, centered on x and y. up is how lifted it looks, from 0 to 1. */
+	private static void face(GuiGraphicsExtractor graphics, Font font, Sacrifice card, float x, float y, float scale, float tilt, float up, long now) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().rotate(tilt);

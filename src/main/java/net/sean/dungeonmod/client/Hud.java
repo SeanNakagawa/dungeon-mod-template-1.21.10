@@ -110,12 +110,7 @@ public final class Hud {
 		graphics.pose().popMatrix();
 
 		extra(graphics, client.font, middle - 91 - (player.getOffhandItem().isEmpty() ? 26 : 55), bottom - 21, mana);
-		int draw = ClientState.get(Field.DRAW);
-		if (draw > 0) { // under the crosshair
-			int dy = graphics.guiHeight() / 2 + 12;
-			graphics.fill(middle - 21, dy, middle + 21, dy + 5, 0xC0120B19);
-			graphics.fill(middle - 20, dy + 1, middle - 20 + 40 * draw / 100, dy + 4, draw >= 100 ? 0xFFFFD35C : 0xFFE9EDF5);
-		}
+		Meters.draw(graphics, client.font, middle);
 		int x = middle + 98 + (player.getOffhandItem().isEmpty() ? 0 : 2);
 		ability(graphics, client.font, x, bottom - 21, Slot.SECONDARY, 0, mana);
 		ability(graphics, client.font, x + 21, bottom - 21, Slot.ABILITY_1, 1, mana);
@@ -145,6 +140,9 @@ public final class Hud {
 	}
 
 	private static void ability(GuiGraphicsExtractor graphics, Font font, int x, int y, Slot slot, int which, int mana) {
+		if (nth(Field.SKILL_1, which) < 0) { // this weapon has no right click
+			return;
+		}
 		Ability ability = skill(which);
 		int left = nth(Field.COOL_1, which * 2), full = Math.max(1, nth(Field.FULL_1, which * 2));
 		graphics.fill(x, y, x + 20, y + 20, EDGE);

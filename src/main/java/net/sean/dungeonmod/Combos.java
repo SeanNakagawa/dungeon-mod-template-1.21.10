@@ -69,7 +69,7 @@ public final class Combos {
 			}));
 
 	private static void blast(Hero hero, Vec3 at, double radius, double strength, School school, int wait) {
-		Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, Math.max(2, wait), school.color, true);
+		Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, Math.max(2, wait), Net.OWN, true);
 		hero.after(wait, () -> {
 			hero.world().sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, radius > 5 ? 3 : 1, radius / 4, 0, radius / 4, 0);
 			hero.soundAt(at, SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.7F);

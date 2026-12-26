@@ -91,7 +91,12 @@ public final class Spell {
 
 	/** A patch of ground that does something every few ticks. pulse gets 0, 1, 2 and so on. */
 	public static void zone(Hero hero, Vec3 center, double radius, int ticks, int every, int color, IntConsumer pulse) {
-		Net.mark(hero.player.level(), Area.circle(center.x, center.z, radius), center.y, ticks, color, false);
+		zone(hero, center, radius, ticks, every, color, Net.OWN, pulse);
+	}
+
+	/** mark is the color of the shape on the ground: Net.OWN, or Net.HEAL. */
+	public static void zone(Hero hero, Vec3 center, double radius, int ticks, int every, int color, int mark, IntConsumer pulse) {
+		Net.mark(hero.player.level(), Area.circle(center.x, center.z, radius), center.y, ticks, mark, false);
 		hero.repeat(ticks, tick -> {
 			if (tick % every == 0) {
 				pulse.accept(tick / every);

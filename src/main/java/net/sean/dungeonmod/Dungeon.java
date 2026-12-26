@@ -86,7 +86,7 @@ public final class Dungeon {
 	}
 
 	/** A place that gives each player a choice of upgrades once. */
-	private record Reward(ItemEntity orb, boolean ownOnly, Set<UUID> taken) {
+	private record Reward(ItemEntity orb, boolean ownOnly, Set<UUID> taken, Map<String, List<Boon>> offers) {
 	}
 
 	private static final List<Reward> rewards = new ArrayList<>();
@@ -230,7 +230,13 @@ public final class Dungeon {
 	/** Something that stands still and has health, for enemies to come out of. */
 	static Mob portal(ServerLevel level, Layout.Room room, boolean armored) {
 		List<Vec3> avoid = new ArrayList<>(mobsOf(room.id).stream().map(Entity::position).toList());
-		Mob mob = spawn(level, EntityTypes.SHULKER, Rooms.spot(level, room, avoid, level.getRandom()), ItemStack.EMPTY);
+		Mob mob = spawn(level, EntityTypes.MAGMA_CUBE, Rooms.spot(level, room, avoid, level.getRandom()), ItemStack.EMPTY);
+		if (mob instanceof net.minecraft.world.entity.monster.cubemob.AbstractCubeMob cube) {
+			cube.setSize(1, true); // the smallest never splits when it dies
+		}
+		mob.setNoAi(true);
+		mob.setSilent(true);
+		set(mob, Attributes.SCALE, 3);
 		Foe.strip(mob);
 		homes.put(mob, room.id);
 		summoned.add(mob);
@@ -1203,8 +1209,13 @@ public final class Dungeon {
 		return full.endsWith("Fallen Knight") ? "Fallen Knight" : full.endsWith("Gate Breaker") ? "Gate Breaker" : "";
 	}
 
+	/** For testing. */
+	public static void drop(ServerLevel level, Vec3 at, ServerPlayer owner, ItemStack stack) {
+		item(level, at, owner, stack);
+	}
+
 	static void item(ServerLevel level, Vec3 at, ServerPlayer owner, ItemStack stack) {
-		ItemEntity thing = toss(level, at, stack);
+		ItemEntity thing = toss(level, at, stack, owner.getUUID());
 		if (Gear.rarity(stack).ordinal() >= Rarity.RARE.ordinal()) {
 			thing.setGlowingTag(true);
 		}
@@ -1226,7 +1237,7 @@ public final class Dungeon {
 
 	private static void riches(ServerLevel level, Vec3 at, ServerPlayer owner, int amount) {
 		for (Riches.Piece piece : Riches.split(amount, level.getRandom())) {
-			drops.add(new Drop(toss(level, at, new ItemStack(piece.item())), owner.getUUID(), piece.worth(), null));
+			drops.add(new Drop(toss(level, at, new ItemStack(piece.item()), owner.getUUID()), owner.getUUID(), piece.worth(), null));
 		}
 	}
 
@@ -1234,7 +1245,7 @@ public final class Dungeon {
 	public static void shard(ServerLevel level, Vec3 at) {
 		int which = level.getRandom().nextInt(Boon.SHARDS.size());
 		ItemStack look = new ItemStack(List.of(ModItems.HEALTH_SHARD, ModItems.ARMOR_SHARD, ModItems.MANA_SHARD).get(which));
-		ItemEntity item = toss(level, at, look);
+		ItemEntity item = toss(level, at, look, null);
 		item.setGlowingTag(true);
 		drops.add(new Drop(item, null, 0, Boon.SHARDS.get(which)));
 	}
@@ -1247,13 +1258,13 @@ public final class Dungeon {
 		orb.setDeltaMovement(Vec3.ZERO);
 		orb.setGlowingTag(true);
 		level.addFreshEntity(orb);
-		rewards.add(new Reward(orb, ownOnly, new HashSet<>()));
+		rewards.add(new Reward(orb, ownOnly, new HashSet<>(), new HashMap<>()));
 		level.playSound(null, BlockPos.containing(at), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 1.6F);
 	}
 
 	// Our floor items never go in a pocket by themselves. tidy decides what happens when you reach one.
-	private static ItemEntity toss(ServerLevel level, Vec3 at, ItemStack stack) {
-		ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack);
+	private static ItemEntity toss(ServerLevel level, Vec3 at, ItemStack stack, UUID owner) {
+		ItemEntity item = new FloorItem(level, at, stack, owner);
 		item.setNeverPickUp();
 		item.setUnlimitedLifetime();
 		RandomSource random = level.getRandom();
@@ -1271,6 +1282,10 @@ public final class Dungeon {
 			if (taker == null || drop.item.tickCount < 16) {
 				continue;
 			}
+			boolean loot = drop.coins == 0 && drop.shard == null, unwanted = loot && Hero.of(taker).rules().leaves(drop.item.getItem());
+			if (loot && !unwanted && taker.getInventory().getFreeSlot() < 0) {
+				continue; // no room, so it stays where it is instead of circling them
+			}
 			double far = drop.item.position().distanceTo(taker.position().add(0, 0.6, 0));
 			if (far < 1.4) {
 				collect(level, drop, taker);
@@ -1287,7 +1302,10 @@ public final class Dungeon {
 			for (ServerPlayer player : alive) {
 				if (player.position().distanceTo(at) < 1.8 && reward.taken.add(player.getUUID())) {
 					Hero hero = Hero.of(player);
-					hero.offer(Boon.offer(hero, reward.ownOnly, level.getRandom()));
+					// The first one there decides what it is for everyone. A shrine gives each class its own, the same for all of that class.
+					List<Hero> all = here(level.getServer(), true).stream().map(Hero::of).toList();
+					hero.offer(reward.offers.computeIfAbsent(reward.ownOnly ? hero.heroClass().id() : "", key -> reward.ownOnly || all.size() < 2
+							? Boon.offer(hero, reward.ownOnly, level.getRandom()) : Boon.shared(all, level.getRandom())));
 					hero.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 1.2F);
 				}
 			}
@@ -1308,6 +1326,9 @@ public final class Dungeon {
 				everyone.sendOverlayMessage(Component.literal(drop.shard.name() + ": " + gives + " for everyone"));
 				Hero.of(everyone).sound(SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.7F, 1.6F);
 			}
+		} else if (Hero.of(player).rules().leaves(drop.item.getItem())) { // their filter says no
+			level.sendParticles(player, ParticleTypes.POOF, false, false, drop.item.getX(), drop.item.getY() + 0.2, drop.item.getZ(), 6, 0.1, 0.1, 0.1, 0.02);
+			Hero.of(player).sound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.25F, 1.8F);
 		} else if (!pocket(player, drop.item.getItem())) {
 			return; // full pockets, so it waits
 		} else {
@@ -1392,9 +1413,9 @@ public final class Dungeon {
 			drop.item.discard();
 			if (drop.coins > 0) {
 				Hero.addCoins(owner, drop.coins);
-			} else if (!pocket(owner, stack)) {
+			} else if (!Hero.of(owner).rules().leaves(stack) && !pocket(owner, stack)) {
 				// Full pockets: it's waiting where you appear in town.
-				ItemEntity waiting = new ItemEntity(owner.level(), Places.TOWN_SPAWN.x, Places.TOWN_SPAWN.y, Places.TOWN_SPAWN.z, stack);
+				ItemEntity waiting = new FloorItem(owner.level(), Places.TOWN_SPAWN, stack, owner.getUUID());
 				waiting.setTarget(owner.getUUID());
 				owner.level().addFreshEntity(waiting);
 			}

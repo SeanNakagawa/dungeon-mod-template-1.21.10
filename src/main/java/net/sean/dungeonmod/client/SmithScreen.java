@@ -6,6 +6,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -21,13 +22,17 @@ import net.sean.dungeonmod.Evolution;
 import net.sean.dungeonmod.Reforge;
 import net.sean.dungeonmod.Smith;
 
-/** The blacksmith: pick something on the left, then break it down or reforge it on the right. */
+/**
+ * The blacksmith. The left side is your inventory, laid out like the normal one, with everything you're using framed in green.
+ * Pick something there, then break it down, reforge it or evolve it on the right.
+ */
 public class SmithScreen extends Screen {
-	private static final int WIDE = 336, HIGH = 208, CELL = 20, ACROSS = 6, LIST = 14;
+	private static final int WIDE = 372, HIGH = 208, CELL = 18, LIST = 14, GREEN = 0xFF5BE05A;
 	private boolean reforging, evolving;
 	private int picked = -1;
 
-	private record Entry(int slot, ItemStack stack, boolean worn) {
+	/** x and y are inside the panel. used is for what's on, in your hand or in your off hand. */
+	private record Entry(int slot, ItemStack stack, boolean used, int x, int y, String empty) {
 	}
 
 	/** what is salvage or reforge. */
@@ -46,30 +51,42 @@ public class SmithScreen extends Screen {
 	}
 
 	private int details() {
-		return left() + 12 + ACROSS * CELL + 14;
+		return left() + 10 + 9 * CELL + 14;
 	}
 
-	/** Everything you own that he can work on. Things you have on come last. */
-	private List<Entry> entries() {
-		List<Entry> entries = new ArrayList<>(), worn = new ArrayList<>();
+	/** Every slot you have, where the normal inventory has it: armor, off hand and equipment on top, then the backpack, then the hotbar. */
+	private List<Entry> slots() {
+		List<Entry> slots = new ArrayList<>();
 		var inventory = minecraft.player.getInventory();
-		for (int i = 0; i < inventory.getContainerSize(); i++) {
-			if (Gear.isGear(inventory.getItem(i)) && (!evolving || Evolution.of(inventory.getItem(i)) != null)) {
-				(i < 36 ? entries : worn).add(new Entry(i, inventory.getItem(i), i >= 36));
-			}
+		int x = 11, y = 31;
+		for (int i = 0; i < 4; i++) { // helmet first
+			slots.add(new Entry(39 - i, inventory.getItem(39 - i), true, x, y + i * CELL, null));
 		}
+		slots.add(new Entry(40, inventory.getItem(40), true, x + 72, y + 3 * CELL, null));
 		for (EquipSlot slot : EquipSlot.values()) {
-			ItemStack stack = Equipment.of(minecraft.player).getItem(slot.ordinal());
-			if (Gear.isGear(stack) && !evolving) {
-				worn.add(new Entry(Smith.EQUIPMENT_SLOTS + slot.ordinal(), stack, true));
-			}
+			int i = slot.ordinal();
+			slots.add(new Entry(Smith.EQUIPMENT_SLOTS + i, Equipment.of(minecraft.player).getItem(i), true, x + 108 + i / 4 * CELL, y + i % 4 * CELL, slot.kind));
 		}
-		entries.addAll(worn);
-		return entries;
+		for (int i = 0; i < 27; i++) {
+			slots.add(new Entry(9 + i, inventory.getItem(9 + i), false, x + i % 9 * CELL, y + 78 + i / 9 * CELL, null));
+		}
+		for (int i = 0; i < 9; i++) {
+			slots.add(new Entry(i, inventory.getItem(i), i == inventory.getSelectedSlot(), x + i * CELL, y + 137, null));
+		}
+		return slots;
+	}
+
+	/** The middle of a slot, inside this window, for whoever wants to click it. */
+	public int[] spot(int slot) {
+		return slots().stream().filter(entry -> entry.slot == slot).map(entry -> new int[] {left() + entry.x + 8, top() + entry.y + 8}).findFirst().orElse(new int[] {0, 0});
+	}
+
+	private boolean works(ItemStack stack) {
+		return Gear.isGear(stack) && (!evolving || Evolution.of(stack) != null);
 	}
 
 	private Entry chosen() {
-		return entries().stream().filter(entry -> entry.slot == picked).findFirst().orElse(null);
+		return slots().stream().filter(entry -> entry.slot == picked && works(entry.stack)).findFirst().orElse(null);
 	}
 
 	private static boolean over(double mouseX, double mouseY, int x, int y, int wide, int high) {
@@ -90,28 +107,7 @@ public class SmithScreen extends Screen {
 		right = money(graphics, "aether", ClientState.get(Field.AETHER), 0xFFB79CFF, right, y + 4) - 8;
 		money(graphics, "essence", ClientState.get(Field.ESSENCE), 0xFF8CF0C8, right, y + 4);
 
-		List<Entry> entries = entries();
-		ItemStack hovered = ItemStack.EMPTY;
-		for (int i = 0; i < Math.min(entries.size(), ACROSS * 8); i++) {
-			Entry entry = entries.get(i);
-			int ix = x + 12 + i % ACROSS * CELL, iy = y + 34 + i / ACROSS * CELL;
-			boolean here = over(mouseX, mouseY, ix, iy, 18, 18);
-			graphics.fill(ix, iy, ix + 18, iy + 18, entry.slot == picked ? 0xFFFFD35C : 0xFF000000 | SkillScreen.mix(Gear.rarity(entry.stack).color, 0x000000, 0.45F));
-			graphics.fill(ix + 1, iy + 1, ix + 17, iy + 17, here ? 0xFF5A4A66 : 0xFF1C1424);
-			graphics.item(entry.stack, ix + 1, iy + 1);
-			if (Gear.isLocked(entry.stack)) {
-				graphics.fill(ix + 1, iy + 13, ix + 5, iy + 17, 0xFFFFD35C);
-			}
-			if (entry.worn) {
-				graphics.fill(ix + 13, iy + 13, ix + 17, iy + 17, 0xFF7BE07A);
-			}
-			if (here) {
-				hovered = entry.stack;
-			}
-		}
-		if (entries.isEmpty()) {
-			graphics.text(font, evolving ? "Nothing here evolves" : "Nothing to work on yet", x + 12, y + 40, 0xFFC3B2D1, false);
-		}
+		ItemStack hovered = inventory(graphics, x, y, mouseX, mouseY);
 
 		Entry entry = chosen();
 		int dx = details(), wide = x + WIDE - 10 - dx;
@@ -129,8 +125,8 @@ public class SmithScreen extends Screen {
 				String gives = "+" + Reforge.salvage(entry.stack) + (aether ? " Aether" : " Essence");
 				graphics.text(font, "You get", dx, y + 66, 0xFFC3B2D1, false);
 				graphics.text(font, gives, dx + 44, y + 66, aether ? 0xFFB79CFF : 0xFF8CF0C8, true);
-				if (entry.worn) {
-					graphics.text(font, "You're wearing this", dx, y + 80, 0xFFFF8A8A, false);
+				if (entry.used) {
+					graphics.text(font, entry.slot < 9 ? "This is in your hand" : entry.slot == 40 ? "This is in your off hand" : "You're wearing this", dx, y + 80, 0xFFFF8A8A, false);
 				}
 				boolean locked = Gear.isLocked(entry.stack), here = !locked && over(mouseX, mouseY, dx, y + 96, 110, 18);
 				graphics.fill(dx, y + 96, dx + 110, y + 114, 0xFF120B19);
@@ -142,6 +138,62 @@ public class SmithScreen extends Screen {
 		if (!hovered.isEmpty()) {
 			graphics.setComponentTooltipForNextFrame(font, getTooltipFromItem(minecraft, hovered), mouseX, mouseY);
 		}
+	}
+
+	/** Draws it like the game does. Returns what the mouse is on. */
+	private ItemStack inventory(GuiGraphicsExtractor graphics, int left, int top, int mouseX, int mouseY) {
+		ItemStack hovered = ItemStack.EMPTY;
+		int x = left + 6, y = top + 27, wide = 9 * CELL + 8, high = 173;
+		graphics.fill(x, y, x + wide, y + high, 0xFF000000);
+		graphics.fill(x + 1, y + 1, x + wide - 1, y + high - 1, 0xFFFFFFFF);
+		graphics.fill(x + 2, y + 2, x + wide - 1, y + high - 1, 0xFF555555);
+		graphics.fill(x + 2, y + 2, x + wide - 2, y + high - 2, 0xFFC6C6C6);
+		// You, between your armor and your equipment.
+		int px = left + 11 + CELL + 1, py = top + 30;
+		graphics.fill(px, py, px + 49, py + 72, 0xFF000000);
+		InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, px, py, px + 49, py + 72, 30, 0.0625F, mouseX, mouseY, minecraft.player);
+		for (Entry entry : slots()) {
+			int sx = left + entry.x, sy = top + entry.y;
+			boolean here = over(mouseX, mouseY, sx - 1, sy - 1, 18, 18), works = works(entry.stack);
+			graphics.fill(sx - 1, sy - 1, sx + 17, sy + 17, 0xFF373737);
+			graphics.fill(sx, sy, sx + 17, sy + 17, 0xFFFFFFFF);
+			graphics.fill(sx, sy, sx + 16, sy + 16, works ? 0xFF000000 | SkillScreen.mix(Gear.rarity(entry.stack).color, 0x8B8B8B, 0.6F) : 0xFF8B8B8B);
+			if (entry.stack.isEmpty()) {
+				if (entry.empty != null) {
+					graphics.blit(RenderPipelines.GUI_TEXTURED, DungeonMod.id("textures/gui/slot_" + entry.empty + ".png"), sx, sy, 0, 0, 16, 16, 16, 16, 0xFF6A6A6A);
+				}
+			} else {
+				graphics.item(entry.stack, sx, sy);
+				graphics.nextStratum();
+				if (!works) { // nothing he can do with it
+					graphics.fill(sx, sy, sx + 16, sy + 16, 0xB08B8B8B);
+				}
+				if (Gear.isLocked(entry.stack)) {
+					graphics.pose().pushMatrix();
+					graphics.pose().translate(sx - 1, sy + 8);
+					graphics.pose().scale(0.55F, 0.55F);
+					Hud.icon(graphics, "lock", 0, 0, 0xFFFFD35C);
+					graphics.pose().popMatrix();
+				}
+				if (entry.used) {
+					graphics.outline(sx - 1, sy - 1, 18, 18, GREEN);
+				}
+				if (here) {
+					hovered = entry.stack;
+				}
+			}
+			if (entry.slot == picked && works) {
+				graphics.outline(sx - 2, sy - 2, 20, 20, 0xFFFFD35C);
+				graphics.outline(sx - 1, sy - 1, 18, 18, 0xFFFFD35C);
+			} else if (here) {
+				graphics.fill(sx, sy, sx + 16, sy + 16, 0x60FFFFFF);
+			}
+		}
+		graphics.outline(left + 11, top + 190, 7, 7, GREEN);
+		Ui.tiny(graphics, font, "In use", left + 21, top + 190, 0.8F, 0xFF303030);
+		Hud.icon(graphics, "lock", left + 52, top + 186, 0xFFB8801C);
+		Ui.tiny(graphics, font, "Locked", left + 68, top + 190, 0.8F, 0xFF303030);
+		return hovered;
 	}
 
 	private static final int PATH_HIGH = 52;
@@ -237,10 +289,9 @@ public class SmithScreen extends Screen {
 			StatsPanel.tap(minecraft);
 			return true;
 		}
-		List<Entry> entries = entries();
-		for (int i = 0; i < Math.min(entries.size(), ACROSS * 8); i++) {
-			if (over(mx, my, x + 12 + i % ACROSS * CELL, y + 34 + i / ACROSS * CELL, 18, 18)) {
-				picked = entries.get(i).slot;
+		for (Entry slot : slots()) {
+			if (over(mx, my, x + slot.x - 1, y + slot.y - 1, 18, 18) && works(slot.stack)) {
+				picked = slot.slot;
 				StatsPanel.tap(minecraft);
 				return true;
 			}

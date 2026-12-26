@@ -25,6 +25,7 @@ import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.sean.dungeonmod.Arms;
 import net.sean.dungeonmod.Crates;
 import net.sean.dungeonmod.Dungeon;
 import net.sean.dungeonmod.DungeonMod;
@@ -69,12 +70,19 @@ public class DungeonModClient implements ClientModInitializer {
 	private static int wantedFor;
 	private static int lastPhase;
 	private static int pushTicks;
+	private static boolean guarding; // right click, for weapons that hold it down
+	private static boolean flat, stopping; // whether the push also decides up and down, and ends on the spot
 	private static boolean holding; // left click, for drawing a bow
 	private static Vec3 push = Vec3.ZERO;
 
 	public static boolean fighting() {
 		LocalPlayer player = Minecraft.getInstance().player;
 		return player != null && !player.isSpectator() && Gear.isFighting(player);
+	}
+
+	static boolean holdsShortsword() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && Gear.isFighting(player) && Gear.held(player).type() == net.sean.dungeonmod.WeaponType.SHORTSWORD;
 	}
 
 	/** Looking at something right click opens: a chest, the blacksmith or his table. */
@@ -116,6 +124,7 @@ public class DungeonModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.Number.TYPE, (payload, context) -> Popups.number(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Chain.TYPE, (payload, context) -> Chains.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Effects.TYPE, (payload, context) -> Overlay.effects(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
@@ -132,11 +141,14 @@ public class DungeonModClient implements ClientModInitializer {
 				}
 			}
 		});
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> LootFilter.send());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			ClientState.clear();
 			CutscenePlayer.stop();
 			Marks.clear();
 			Props.clear();
+			Chains.clear();
+			GuardView.stop();
 			Overlay.clear();
 			lastPhase = 0;
 		});
@@ -155,6 +167,7 @@ public class DungeonModClient implements ClientModInitializer {
 		StatsPanel.register();
 		Marks.register();
 		Props.register();
+		Chains.register();
 		EquipmentPanel.register();
 		LootFilter.register();
 		ClientState.loadPins();
@@ -206,8 +219,8 @@ public class DungeonModClient implements ClientModInitializer {
 			case "sacrifice" -> {
 				String[] parts = text.split("\\|");
 				net.sean.dungeonmod.Sacrifice card = net.sean.dungeonmod.Sacrifice.byId(parts[0]);
-				if (card != null && !(client.gui.screen() instanceof AltarScreen)) {
-					Popups.banner(card.name(), parts[1] + ": " + card.gain() + ". " + card.cost(), card.color());
+				if (card != null && !(client.gui.screen() instanceof AltarScreen)) { // whoever picked it is watching it land already
+					AltarScreen.reveal(card, parts[1]);
 				}
 			}
 			case "results" -> {
@@ -222,6 +235,17 @@ public class DungeonModClient implements ClientModInitializer {
 			case "buffs" -> ClientState.readBuffs(text);
 			case "ping" -> Overlay.ping(text);
 			case "loot" -> Overlay.loot(text);
+			case "dash" -> { // speed each tick, and for how many
+				String[] parts = text.split(" ");
+				push = new Vec3(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
+				pushTicks = Integer.parseInt(parts[3]);
+				flat = true;
+				if (client.player != null) {
+					client.player.setDeltaMovement(push);
+					pushTicks--;
+					stopping = true;
+				}
+			}
 			case "notice" -> { // words, smaller words, and maybe a color
 				String[] parts = text.split("\\|");
 				Popups.banner(parts[0], parts.length > 1 ? parts[1] : "", parts.length > 2 ? Integer.parseInt(parts[2]) : 0xFFFFFF);
@@ -258,9 +282,14 @@ public class DungeonModClient implements ClientModInitializer {
 			return;
 		}
 		Props.tick();
+		Chains.tick();
+		GuardView.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;
-			player.setDeltaMovement(push.x, player.getDeltaMovement().y, push.z);
+			player.setDeltaMovement(push.x, flat ? push.y : player.getDeltaMovement().y, push.z);
+		} else if (stopping) {
+			stopping = flat = false;
+			player.setDeltaMovement(push.scale(0.12));
 		}
 
 		for (Slot slot : Slot.values()) {
@@ -280,6 +309,10 @@ public class DungeonModClient implements ClientModInitializer {
 				if (slot == Slot.SECONDARY && canClick()) {
 					continue; // that click was for the chest
 				}
+				if (slot == Slot.SECONDARY && Arms.isHeld(Gear.held(player).type())) {
+					guarding = true;
+					continue;
+				}
 				wanted = slot;
 				wantedFor = slot == Slot.READY ? 1 : BUFFER;
 			}
@@ -294,6 +327,14 @@ public class DungeonModClient implements ClientModInitializer {
 		}
 		while (SKILLS.consumeClick()) {
 			client.gui.setScreen(new SkillScreen());
+		}
+		if (guarding) { // every tick, for as long as it's down
+			if (KEYS.get(Slot.SECONDARY).isDown() && fighting()) {
+				ClientPlayNetworking.send(new Net.Press(Slot.SECONDARY.ordinal()));
+			} else {
+				guarding = false;
+				ClientPlayNetworking.send(new Net.Act("let_go", ""));
+			}
 		}
 		if (wantedFor > 0) {
 			wantedFor--;
@@ -341,21 +382,28 @@ public class DungeonModClient implements ClientModInitializer {
 					player.setDeltaMovement(speed.add(ahead.scale(0.22)));
 				}
 			}
+			case CUT_RIGHT, CUT_LEFT, LUNGE, CROSS -> { // a step, not a leap
+				if (player.onGround()) {
+					player.setDeltaMovement(speed.add(ahead.scale(move == Move.CROSS ? 0.16 : 0.08)));
+				}
+			}
 			case SLAM -> player.setDeltaMovement(speed.x * 0.3 + ahead.x * 0.3, 0.36, speed.z * 0.3 + ahead.z * 0.3);
 			case CHARGE -> {
 				push = ahead.scale(1.05);
 				pushTicks = 7;
+				flat = false;
 			}
 			case LEAP -> {
 				player.setDeltaMovement(ahead.x * 0.55, 0.95, ahead.z * 0.55);
 				push = ahead.scale(0.42);
 				pushTicks = 14;
+				flat = false;
 			}
 			default -> {
 			}
 		}
-		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG && move != Move.DRAW && move != Move.READ && move != Move.RELOAD) {
-			InteractionHand hand = move == Move.SLASH_LEFT || move == Move.STAB_LEFT || move == Move.OFF_HAND_GUN ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG && move != Move.DRAW && move != Move.READ && move != Move.RELOAD && move != Move.GUARD && move != Move.SPIN && move != Move.DASH) {
+			InteractionHand hand = move == Move.SLASH_LEFT || move == Move.STAB_LEFT || move == Move.CUT_LEFT || move == Move.OFF_HAND_GUN ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 			player.swing(hand, SwingAnimation.DEFAULT, false);
 		}
 	}

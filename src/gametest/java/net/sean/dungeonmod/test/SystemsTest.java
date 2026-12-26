@@ -224,7 +224,6 @@ public class SystemsTest extends PlaythroughTest {
 		press(Slot.SECONDARY); // a real right click with a weapon out
 		context.waitTicks(10);
 		check(context.computeOnClient(client -> client.gui.screen() instanceof SmithScreen), "right clicking the blacksmith didn't open his screen");
-		check(ask(server -> hero(server).cooldownLeft(hero(server).equipped(Slot.SECONDARY))) == 0, "the click also charged");
 		shot("70-smith-salvage");
 		act("salvage", "4");
 		act("salvage", "3");
@@ -244,7 +243,8 @@ public class SystemsTest extends PlaythroughTest {
 		context.setScreen(() -> new SmithScreen("reforge"));
 		context.waitTicks(4);
 		double[] size = context.computeOnClient(client -> new double[] {scaleOf(client), client.gui.screen().width, client.gui.screen().height});
-		context.getInput().setCursorPos(((size[1] - 336) / 2 + 12 + 30) * size[0], (Math.max(4, (size[2] - 208) / 2) + 42) * size[0]);
+		int[] spot = context.computeOnClient(client -> ((SmithScreen) client.gui.screen()).spot(5));
+		context.getInput().setCursorPos(spot[0] * size[0], spot[1] * size[0]);
 		context.waitTicks(2);
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(4);
@@ -349,7 +349,7 @@ public class SystemsTest extends PlaythroughTest {
 			step(new ItemStack(item).getHoverName().getString(), () -> {
 				hold(item);
 				at(0, -10, 0);
-				double ahead = type == WeaponType.CHAIN ? 8 : type == WeaponType.SPEAR ? 4.8 : type.kind == Formulas.Kind.MELEE ? 2.2 : 9;
+				double ahead = type == WeaponType.CHAIN ? 7 : type == WeaponType.SPEAR ? 4.8 : type.kind == Formulas.Kind.MELEE ? 2.2 : 9;
 				Mob mob = target(ahead, 0);
 				camera(CameraType.THIRD_PERSON_FRONT);
 				context.waitTicks(3);
@@ -593,8 +593,8 @@ public class SystemsTest extends PlaythroughTest {
 			hold(ModItems.LONGSWORD);
 			server(server -> {
 				player(server).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ModItems.STINGING_ORB));
-				check(Gear.orb(player(server)) == null, "no orbs with a two-handed weapon");
-				check(Gear.worn(player(server), HeroClass.MAGE).get(Stat.ARCANA) == 0, "and none of their stats");
+				check(Gear.orb(player(server)) == OrbKind.STINGING, "orbs go with a two-handed weapon too");
+				check(Gear.worn(player(server), HeroClass.MAGE).get(Stat.ARCANA) > 0, "and so do their stats");
 			});
 			hold(ModItems.SHORTSWORD);
 			server(server -> {

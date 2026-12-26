@@ -91,6 +91,12 @@ public class Hero {
 	private boolean stood; // Final Stand, once a dungeon
 	private int helpedAt = -999; // the last time they healed or shielded someone else
 	public final Orbs orbs = new Orbs(this);
+	public final Arms arms = new Arms(this);
+	/** Their loot filter, as their own game last sent it. */
+	private LootRules rules = new LootRules();
+	/** Charged by a command and not by fighting, so town doesn't take it away. */
+	private boolean granted;
+	private int jumped = -99;
 	private net.minecraft.world.item.ItemStack holding = ItemStack.EMPTY;
 	private Runnable landed;
 	private final List<Later> later = new ArrayList<>();
@@ -489,6 +495,7 @@ public class Hero {
 
 	/** Everything ready to use, for testing. */
 	public void recharge() {
+		granted = true;
 		mana = stats.get(Stat.MANA);
 		ultimate = 100;
 		cooldowns.clear();
@@ -506,6 +513,7 @@ public class Hero {
 		rendUntil = 0;
 		shield = 0;
 		orbs.callBack();
+		arms.reset();
 		Status.cleanse(player);
 		Net.play(player, null);
 		refresh();
@@ -520,6 +528,7 @@ public class Hero {
 		rendUntil = 0;
 		drawStart = -1;
 		orbs.callBack();
+		arms.reset();
 		Downed.stand(player);
 		boons.clear();
 		offers.clear();
@@ -580,6 +589,9 @@ public class Hero {
 			aiming = null;
 		}
 		chargeUltimate(ULTIMATE_PER_TICK);
+		if (!granted && Dungeon.isHere(player) && !Dungeon.isFighting(player)) {
+			ultimate = 0; // it's earned in a run, and town isn't one
+		}
 		if (now >= shieldUntil) {
 			shield = 0;
 		}
@@ -610,6 +622,10 @@ public class Hero {
 			holding = player.getMainHandItem().copy();
 			drawStart = -1;
 			combo = 0;
+			arms.reset();
+			if (holding.has(Gear.ORB)) {
+				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Put this in your off hand to use it, beside any weapon"));
+			}
 		}
 		if (rendUntil > 0 && now >= rendUntil) {
 			rendUntil = 0;
@@ -621,6 +637,7 @@ public class Hero {
 			finalStand();
 		}
 		orbs.tick();
+		arms.tick();
 		Net.update(this);
 	}
 
@@ -648,6 +665,9 @@ public class Hero {
 		}
 		if (!player.isAlive() || player.isSpectator() || !Gear.isFighting(player) || leapStart >= 0 || Cutscenes.isWatching(player)
 				|| Status.has(player, Status.STUN) || Status.has(player, Status.FREEZE)) {
+			return;
+		}
+		if (slot == Slot.PRIMARY && aiming == null && arms.primary()) {
 			return;
 		}
 		switch (slot) {
@@ -691,6 +711,10 @@ public class Hero {
 					if (same || slot == Slot.SECONDARY) {
 						return;
 					}
+				}
+				if (slot == Slot.SECONDARY) {
+					arms.secondary();
+					return;
 				}
 				if (slot == Slot.ULTIMATE && Combos.press(this)) {
 					return;
@@ -781,6 +805,7 @@ public class Hero {
 
 	/** Uses up a full ultimate for a combo. */
 	void spendUltimate() {
+		granted = false;
 		ultimate = 0;
 	}
 
@@ -794,6 +819,7 @@ public class Hero {
 			if (ultimate < 100) {
 				return false;
 			}
+			granted = false;
 			ultimate = 0;
 		} else {
 			if (cooldownLeft(ability) > 0) {
@@ -814,7 +840,27 @@ public class Hero {
 		return true;
 	}
 
+	/** Whether a weapon's right click could go off now. */
+	boolean isReady(String id) {
+		return now >= busyUntil && cooldownLeft(Abilities.get(id)) <= 0;
+	}
+
+	/** Starts a weapon's cooldown. It's one for each type, so a second sword doesn't get around it. */
+	void cool(String id, int ticks) {
+		int wait = Formulas.cooldown(ticks, stats);
+		cooldowns.put(id, new Cooldown(now + wait, wait));
+	}
+
+	/** Left click has to wait this long, and the combo doesn't end while it does. */
+	void restPrimary(int ticks) {
+		nextPrimary = now + ticks;
+		comboEnds = nextPrimary + 14;
+	}
+
 	public int cooldownLeft(Ability ability) {
+		if (ability == null) {
+			return 0;
+		}
 		Cooldown cooldown = cooldowns.get(ability.id());
 		return cooldown == null ? 0 : Math.max(0, cooldown.ready - now);
 	}
@@ -892,7 +938,7 @@ public class Hero {
 	}
 
 	public boolean isBuffed() {
-		return !buffs.isEmpty();
+		return buffs.keySet().stream().anyMatch(id -> !id.startsWith(QUIET));
 	}
 
 	// ---- Helpers for abilities ----
@@ -967,6 +1013,57 @@ public class Hero {
 	public void buff(String id, StatBlock stats, int ticks) {
 		buffs.put(id, new Buff(stats, now + ticks));
 		refresh();
+	}
+
+	private static final String QUIET = "_";
+
+	/** The same, but for things that aren't a reward and don't belong on screen, like being slow while you block. */
+	void quietBuff(String id, StatBlock stats, int ticks) {
+		boolean first = !buffs.containsKey(QUIET + id);
+		buffs.put(QUIET + id, new Buff(stats, now + ticks));
+		if (first) {
+			refresh();
+		}
+	}
+
+	void endBuff(String id) {
+		if (buffs.remove(id) != null) {
+			refresh();
+		}
+	}
+
+	/** Their own shot went off close by. It throws them the other way and stings a little. Nobody else feels it. */
+	void rocketJump(Vec3 at, double radius) {
+		Vec3 body = player.position().add(0, player.getBbHeight() / 2, 0);
+		double far = at.distanceTo(player.position().add(0, 0.2, 0));
+		if (far > radius || now - jumped < 4 || Downed.is(player)) {
+			return;
+		}
+		jumped = now;
+		double power = 1.35 * (1 - 0.55 * far / radius);
+		Vec3 away = body.subtract(at).normalize(), speed = player.getDeltaMovement().scale(0.4).add(away.scale(power));
+		push(new Vec3(speed.x, Math.max(speed.y, power * 0.72), speed.z));
+		noFallFor(120);
+		float price = Math.min(player.getHealth() - 1, player.getMaxHealth() * 0.04F);
+		if (price > 0 && !isSafe()) {
+			player.setHealth(player.getHealth() - price);
+			lastHurt = now;
+			Net.number(world(), player, Math.max(1, Math.round(price * Formulas.SHOWN)), Combat.NORMAL, 0xFF8A8A, Combat.NO_ICON);
+		}
+	}
+
+	/** Their game sends its filter when they join and whenever they change it. */
+	void filter(String text) {
+		try {
+			LootRules next = new com.google.gson.Gson().fromJson(text, LootRules.class);
+			rules = next != null && next.isValid() ? next : rules;
+		} catch (com.google.gson.JsonParseException problem) {
+			DungeonMod.LOGGER.warn("Couldn't read {}'s loot filter", player.getName().getString());
+		}
+	}
+
+	public LootRules rules() {
+		return rules;
 	}
 
 	/** amount is in shown health. Mending makes it bigger. Keeps the larger one if there already is one. */
@@ -1158,7 +1255,11 @@ public class Hero {
 	/** What's helping them right now, as id and ticks left. */
 	Map<String, Integer> buffsLeft() {
 		Map<String, Integer> left = new LinkedHashMap<>();
-		buffs.forEach((id, buff) -> left.put(id, buff.until - now));
+		buffs.forEach((id, buff) -> {
+			if (!id.startsWith(QUIET)) {
+				left.put(id, buff.until - now);
+			}
+		});
 		return left;
 	}
 

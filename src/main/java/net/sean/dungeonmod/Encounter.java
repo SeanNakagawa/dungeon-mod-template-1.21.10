@@ -141,7 +141,7 @@ public final class Encounter {
 			}
 			Vec3 near = inside.get(level.getRandom().nextInt(inside.size())).position();
 			cracking = BlockPos.containing(near.x, Places.FLOOR - 1, near.z);
-			Net.mark(level, Area.circle(cracking.getX() + 0.5, cracking.getZ() + 0.5, 2.6), Places.FLOOR, 30, 0x7FD4FF, true);
+			Net.mark(level, Area.circle(cracking.getX() + 0.5, cracking.getZ() + 0.5, 2.6), Places.FLOOR, 30, Net.HARM, true);
 			level.playSound(null, cracking, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 2, 0.6F);
 		} else if (collapse == 0 && cracking != null) {
 			for (BlockPos pos : BlockPos.betweenClosed(cracking.offset(-3, -1, -3), cracking.offset(3, 0, 3))) {

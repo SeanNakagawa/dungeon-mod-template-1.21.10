@@ -114,7 +114,39 @@ public final class Config {
 		public float moreEachFloor = 0.35F;
 	}
 
+	/** The shortsword, dagger, flail and longsword. Times are in ticks, 20 to a second, and strengths are compared to a normal swing. */
+	public static final class Weapons {
+		/** Momentum: how many stacks, how much faster each makes you in percent, how long it holds, and how fast it goes after that. */
+		public int momentumMost = 10, momentumTicks = 50, momentumFade = 5;
+		public float momentumSpeed = 2;
+		public double finisher = 1.8;
+		/** Blade Flurry with two swords. One sword does half as many. */
+		public int flurryStrikes = 8, flurryCooldown = 160;
+		public double flurryStrength = 0.7;
+
+		/** Percent slower with something else in the other hand, and the extra crit chance from behind. */
+		public float oddPair = 10, backCrit = 40;
+		public double rushDistance = 7, rushStrength = 1.5;
+		/** rushSafe and returnSafe are how long nothing can hurt you. rushSpeed is Attack Speed until you go back or can't anymore. */
+		public int rushTicks = 4, rushSafe = 3, rushCooldown = 100, bleedTicks = 60, returnWindow = 14, returnTicks = 2, returnSafe = 1;
+		public float rushSpeed = 15;
+
+		public double flailRange = 10, flailSpeed = 2.1, flailPush = 0.95, razorWidth = 10;
+		public int reelTicks = 6, chargeTicks = 30, cycloneCooldown = 120;
+		public float chargeSlow = 35;
+		/** Chain Cyclone at no charge and at full charge: how far, how wide in degrees, and how hard. */
+		public double cycloneLeast = 4, cycloneMost = 9, arcLeast = 110, arcMost = 220, cycloneWeak = 0.6, cycloneStrong = 1.8;
+
+		/** Percent of a hit from the front that the sword takes, how wide the front is, and how much Integrity goes for each percent of your health it saved. */
+		public float guardBlocks = 85, guardWidth = 150, guardDrain = 1, guardSlow = 60;
+		public float guardStart = 25, counterCost = 45, guardRefill = 14;
+		public int guardWait = 30;
+		public double counterStrength = 1.35, counterReach = 5.6, counterPush = 0.85;
+	}
+
 	public static final class Pings {
+		/** Seconds before the same player can ping again. */
+		public float rest = 2;
 		public int seconds = 10;
 		public double range = 80;
 	}
@@ -144,6 +176,7 @@ public final class Config {
 	public Upgrades upgrades = new Upgrades();
 	public Rewards rewards = new Rewards();
 	public Scoring scoring = new Scoring();
+	public Weapons weapons = new Weapons();
 	public Pings pings = new Pings();
 	public Combos combos = new Combos();
 	public Collections collections = new Collections();

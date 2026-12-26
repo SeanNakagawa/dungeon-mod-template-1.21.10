@@ -26,11 +26,12 @@ public final class Arsenal {
 		}
 		return switch (weapon.type()) {
 			case AXE -> axe(hero, weapon, step % 3);
-			case SHORTSWORD, DAGGER -> blade(hero, weapon, step);
+			case SHORTSWORD -> hero.arms.rhythm(weapon, step);
+			case DAGGER -> hero.arms.stabs(weapon, step);
 			case LONGSWORD -> longsword(hero, weapon, step % 2 == 0);
 			case HAMMER -> hammer(hero, weapon);
 			case SPEAR -> spear(hero, weapon, step % 3 == 2);
-			case CHAIN -> chain(hero, weapon, step);
+			case CHAIN -> hero.arms.launch(weapon, step);
 			case STAFF -> staff(hero, weapon);
 			case WAND -> wand(hero, weapon);
 			case TOME -> tome(hero, weapon);
@@ -95,19 +96,6 @@ public final class Arsenal {
 		Crates.sweep(hero.player, radius + 1.8);
 	}
 
-	/** Shortswords and daggers. A pair takes turns and strikes a third faster. */
-	private static int blade(Hero hero, Gear.Weapon weapon, int step) {
-		Gear.Weapon second = Gear.second(hero.player);
-		boolean left = second != null && step % 2 == 1, dagger = weapon.type() == WeaponType.DAGGER;
-		Gear.Weapon used = left ? second : weapon;
-		hero.play(dagger ? left ? Move.STAB_LEFT : Move.STAB_RIGHT : left ? Move.SLASH_LEFT : step % 2 == 1 ? Move.BACKHAND : Move.SLASH_RIGHT);
-		hero.after(dagger ? 1 : 2, () -> {
-			hero.sound(dagger ? SoundEvents.PLAYER_ATTACK_WEAK : SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, dagger ? 1.6F : 1.3F);
-			sweep(hero, used, 1, dagger ? 0.05 : 0.16, 0.04);
-		});
-		return Math.max(2, Math.round(swing(hero, used) * (second != null ? 0.68F : 1)));
-	}
-
 	private static int longsword(Hero hero, Gear.Weapon weapon, boolean right) {
 		hero.play(right ? Move.CLEAVE_RIGHT : Move.CLEAVE_LEFT);
 		hero.after(5, () -> {
@@ -134,43 +122,6 @@ public final class Arsenal {
 			hero.sound(SoundEvents.SPEAR_ATTACK.value(), 1, lunge ? 0.8F : 1.1F);
 			line(hero, weapon, 1.6, lunge ? 1.5 : 1, 0.35, ParticleTypes.CRIT);
 		});
-		return swing(hero, weapon);
-	}
-
-	/** Swings a chain out in front: a straight crack one time, a wide sweep the next. */
-	private static int chain(Hero hero, Gear.Weapon weapon, int step) {
-		hero.play(Move.WHIP);
-		boolean wide = step % 2 == 1;
-		double reach = hero.reach(weapon.type().reach);
-		int key = -hero.player.getId() * 4 - 1;
-		if (!wide) {
-			hero.repeat(7, tick -> {
-				double out = reach * Math.sin(Math.PI * (tick + 1) / 8);
-				Vec3 hand = hero.hand(), tip = hero.player.getEyePosition().add(hero.look().scale(out)).add(0, -0.3, 0);
-				Net.line(hero.world(), key, hand, tip, 0.09, 0xFFB9BECC, 2);
-				hero.world().sendParticles(ParticleTypes.CRIT, tip.x, tip.y, tip.z, 2, 0.05, 0.05, 0.05, 0.05);
-				if (tick == 3) {
-					hero.sound(SoundEvents.CHAIN_HIT, 1.2F, 1.3F);
-					hero.sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.6F, 1.6F);
-					line(hero, weapon, 1.5, 1.15, -0.25, null);
-				}
-			});
-		} else {
-			hero.repeat(8, tick -> {
-				double turn = Math.toRadians(70 - tick * 20), far = reach * 0.75;
-				Vec3 way = hero.ahead().yRot((float) turn), tip = hero.player.position().add(0, 1, 0).add(way.scale(far));
-				Net.line(hero.world(), key, hero.hand(), tip, 0.09, 0xFFB9BECC, 2);
-				hero.world().sendParticles(ParticleTypes.CRIT, tip.x, tip.y, tip.z, 2, 0.05, 0.05, 0.05, 0.05);
-				if (tick == 4) {
-					hero.sound(SoundEvents.CHAIN_PLACE, 1.2F, 0.9F);
-					Area area = Area.cone(hero.player.getX(), hero.player.getZ(), hero.player.getYRot(), 140, far);
-					for (Mob mob : Spell.inside(hero.world(), area, hero.player.getY())) {
-						Combat.hit(hero, mob, Hit.melee(0.85).using(weapon).push(hero.ahead().scale(0.2).add(0, 0.05, 0)));
-					}
-					Crates.sweep(hero.player, far);
-				}
-			});
-		}
 		return swing(hero, weapon);
 	}
 
@@ -236,7 +187,7 @@ public final class Arsenal {
 		Vec3 at = Spell.aimedGround(hero, weapon.type().reach);
 		hero.play(Move.READ);
 		hero.sound(SoundEvents.BOOK_PAGE_TURN, 1.2F, 0.8F);
-		Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, cast, color, true);
+		Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, cast, Net.OWN, true);
 		hero.repeat(cast, tick -> {
 			if (tick % 3 == 0) {
 				hero.world().sendParticles(ParticleTypes.ENCHANT, hero.player.getX(), hero.player.getY() + 1.4, hero.player.getZ(), 6, 0.5, 0.4, 0.5, 0.4);
@@ -360,7 +311,10 @@ public final class Arsenal {
 		hero.push(hero.player.getDeltaMovement().add(hero.ahead().scale(-0.25)));
 		for (Vec3 way : volley(hero, hero.aim(0.6), 10)) {
 			Bolt.from(hero.player).speed(1.9).size(0.45).range(weapon.type().reach).gravity(0.02).homing(home(hero, 0)).color(0x3A3440).trail(ParticleTypes.SMOKE)
-					.onEnd(at -> blast(hero, weapon, at, 3.6, 1)).fire(way);
+					.onEnd(at -> {
+						blast(hero, weapon, at, 3.6, 1);
+						hero.rocketJump(at, 3.6);
+					}).fire(way);
 		}
 		return cock(hero, weapon);
 	}

@@ -34,6 +34,11 @@ public abstract class CameraMixin {
 		if (view != null) {
 			setRotation(view.yaw(), view.pitch());
 			setPosition(view.position());
+		} else if (detached && entity == net.minecraft.client.Minecraft.getInstance().player && net.sean.dungeonmod.client.GuardView.away(partial) < 1) {
+			// On the way back behind your shoulder, or in again.
+			float away = net.sean.dungeonmod.client.GuardView.away(partial);
+			setPosition(entity.getEyePosition(partial).lerp(position, away));
+			detached = away > 0.28F;
 		} else if (detached && entity != null && position.distanceTo(entity.getEyePosition(partial)) < 0.9) {
 			detached = false; // back against a wall: without this you'd be looking at the inside of your own head
 		}

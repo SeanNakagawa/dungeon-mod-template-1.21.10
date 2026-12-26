@@ -21,12 +21,15 @@ public class PlayerMixin {
 		return (Object) this instanceof ServerPlayer player ? Combat.incoming(player, source, amount) : amount;
 	}
 
-	// Someone who's down lies flat, like crawling.
+	// Someone who's down lies flat, like crawling, and someone behind a longsword crouches.
 	@Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
 	private void dungeon$lie(CallbackInfo info) {
 		Player player = (Player) (Object) this;
 		if (Downed.is(player)) {
 			player.setPose(Pose.SWIMMING);
+			info.cancel();
+		} else if (net.sean.dungeonmod.Arms.isBlocking(player)) {
+			player.setPose(Pose.CROUCHING);
 			info.cancel();
 		}
 	}

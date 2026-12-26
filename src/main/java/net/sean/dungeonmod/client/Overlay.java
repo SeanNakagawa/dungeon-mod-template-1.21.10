@@ -99,6 +99,8 @@ final class Overlay {
 		Minecraft client = Ui.game();
 		LocalPlayer player = client.player;
 		pings(graphics, font, client, partial);
+		fallen(graphics, font, client, player, partial);
+		AltarScreen.drawReveal(graphics, font);
 		toasts(graphics, font);
 		if (player.isSpectator()) {
 			party(graphics, font, player);
@@ -156,6 +158,29 @@ final class Overlay {
 			String far = Math.round(client.player.position().distanceTo(at)) + "m";
 			Popups.big(graphics, font, far, x, y + 11, 0.7F, 0xFFFFFF, fade);
 			Popups.big(graphics, font, ping.name, x, y - 12, 0.65F, color, fade);
+		}
+	}
+
+	/** Over every teammate who's down, through walls and at the edge of the screen: how long they have, or how close they are to getting up. */
+	private static void fallen(GuiGraphicsExtractor graphics, Font font, Minecraft client, LocalPlayer player, float partial) {
+		for (Tally one : ClientState.board) {
+			if (!one.down || one.entity == player.getId() || !(client.level.getEntity(one.entity) instanceof Player on)) {
+				continue;
+			}
+			float[] spot = project(graphics, on.getPosition(partial).add(0, 1.35, 0));
+			if (spot == null) {
+				continue;
+			}
+			int x = Math.round(Math.max(34, Math.min(graphics.guiWidth() - 34, spot[0]))), y = Math.round(Math.max(40, Math.min(graphics.guiHeight() - 70, spot[1])));
+			boolean helped = one.revive > 0, soon = one.left <= 10 && Util.getMillis() / 250 % 2 == 0;
+			int color = helped ? 0x7BE07A : soon ? 0xFFFFFF : 0xFF5A4D;
+			Popups.big(graphics, font, one.name, x, y - 21, 0.7F, 0xFFFFFF, 1);
+			Popups.big(graphics, font, helped ? "Getting up" : one.left + "s", x, y - 12, helped ? 0.9F : 1.3F, color, 1);
+			graphics.fill(x - 21, y, x + 21, y + 5, Ui.EDGE);
+			graphics.fill(x - 20, y + 1, x - 20 + 40 * Math.min(100, helped ? one.revive : one.left * 100 / 30) / 100, y + 4, 0xFF000000 | (helped ? 0x7BE07A : 0xE8402C));
+			if (!helped && on.distanceTo(player) < 5) {
+				Popups.big(graphics, font, "Hold " + Hud.key(Slot.PRIMARY) + " to help", x, y + 8, 0.7F, 0xE0D6E8, 1);
+			}
 		}
 	}
 
@@ -331,7 +356,7 @@ final class Overlay {
 			graphics.fill(x + 6, y + 17, x + 6 + 55 * Math.min(one.mana, one.mostMana) / Math.max(1, one.mostMana), y + 18, 0xFF2F8FE8);
 			ultimate(graphics, font, one.ultimate, x + 65, y + 8, 11);
 			if (one.down || one.out) {
-				Ui.tiny(graphics, font, one.out ? "Out" : "Down", x + 30, y + 9, 0.7F, Ui.INK);
+				Ui.tiny(graphics, font, one.out ? "Out" : one.revive > 0 ? "Getting up" : "Down " + one.left + "s", x + (one.out ? 30 : 16), y + 9, 0.7F, Ui.INK);
 			}
 			for (int[] status : statuses(one.entity)) {
 				Hud.icon(graphics, Status.values()[status[0]].icon(), x + 80, y + 3, 0xFF000000 | Status.values()[status[0]].color);

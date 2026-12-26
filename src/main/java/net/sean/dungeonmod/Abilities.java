@@ -17,85 +17,22 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Every ability, by id. The weapon in your hand decides left and right click, and your class and skill tree decide
- * the rest. The berserker's are real. Everything marked Placeholder is there to test the system and be replaced.
+ * the rest. The berserker's and the melee weapons' are real. Everything marked Placeholder is there to test the system and be replaced.
  */
 public final class Abilities {
 	private static final Map<String, Ability> ALL = new LinkedHashMap<>();
 	private static final int RED = 0xF0452F, ARCANE = 0x9B7BFF, FROST = 0x8FE3FF, FIRE = 0xFF7A2A, GREEN = 0x7BE07A, GOLD = 0xFFD35C;
 
-	// ---- Right click, by weapon ----
+	// ---- Right click, by weapon. What they do is in Arms. A weapon that isn't here has none yet. ----
 
-	private static final Ability CHARGE = add(Ability.of("shoulder_charge", "Shoulder Charge", "charge", 0xFFFFFF, 0, 80,
-			"Charge forward. Nothing can hurt you on the way.", hero -> {
-				hero.safeFor(10);
-				hero.busyFor(8);
-				hero.play(Move.CHARGE);
-				hero.sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1, 0.8F);
-				Set<Mob> done = new HashSet<>();
-				hero.repeat(8, tick -> {
-					ServerPlayer player = hero.player;
-					player.level().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 2, 0.2, 0.05, 0.2, 0.01);
-					for (Mob mob : Spell.around(player.level(), player.position(), hero.reach(1.9))) {
-						if (done.add(mob)) {
-							Combat.hit(hero, mob, Hit.melee(1.2).push(hero.ahead().scale(1.1).add(0, 0.35, 0)));
-						}
-					}
-				});
-			}));
+	public static final String FLURRY = "blade_flurry", RUSH = "phantom_rush", CYCLONE = "chain_cyclone", STANCE = "defensive_stance";
 
-	private static final Ability ORB = add(Ability.of("arcane_orb", "Arcane Orb", "bolt", ARCANE, 15, 60,
-			"Placeholder. A slow orb that bursts where it lands.", hero -> {
-				hero.play(Move.CAST);
-				hero.sound(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8F, 1.3F);
-				Bolt.from(hero.player).speed(0.8).size(0.7).range(24).color(ARCANE).onEnd(at -> {
-					Spell.ripple(hero.world(), at, 3, ARCANE);
-					hero.soundAt(at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.2F, 0.6F);
-					for (Mob mob : Spell.around(hero.world(), at, 3)) {
-						Combat.hit(hero, mob, Hit.magic(School.ARCANE, 1.8).push(Spell.away(at, mob).scale(0.4).add(0, 0.3, 0)));
-					}
-				}).fire(hero.look());
-			}));
-
-	private static final Ability POWER_SHOT = add(Ability.of("power_shot", "Power Shot", "arrows", 0xFFFFFF, 0, 70,
-			"Placeholder. One heavy arrow that goes through three enemies.", hero -> {
-				hero.play(Move.SHOOT);
-				hero.sound(SoundEvents.ARROW_SHOOT, 1, 0.7F);
-				Bolt.from(hero.player).speed(2.6).size(0.35).range(60).pierce(2).color(0xFFF3C4).trail(ParticleTypes.CRIT)
-						.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.projectile(2.2, far).push(hero.look().scale(0.6)))).fire(hero.look());
-			}));
-
-	private static final Ability SPIRITS = add(Ability.of("grave_spirits", "Grave Spirits", "meteor", 0x9FE8E0, 40, 300,
-			"Placeholder. Two spirits follow you for 15 seconds and shoot at enemies.", hero -> {
-				hero.play(Move.CAST_LONG);
-				hero.sound(SoundEvents.EVOKER_PREPARE_SUMMON, 0.9F, 1.4F);
-				Gear.Weapon weapon = Gear.held(hero.player);
-				Prop[] props = {new Prop(hero.world(), net.minecraft.world.item.Items.SKELETON_SKULL, Net.Prop.POINT).size(0.9), new Prop(hero.world(), net.minecraft.world.item.Items.SKELETON_SKULL, Net.Prop.POINT).size(0.9)};
-				Vec3[] at = {hero.player.position().add(0, 0.5, 0), hero.player.position().add(0, 0.5, 0)};
-				hero.repeat(300, tick -> {
-					for (int i = 0; i < 2; i++) {
-						Vec3 side = hero.ahead().yRot((float) (Math.PI / 2 * (i == 0 ? 1 : -1)));
-						Vec3 spot = hero.player.position().add(side.scale(1.4)).add(0, 2 + Math.sin(tick * 0.15 + i * 2) * 0.25, 0);
-						at[i] = at[i].lerp(spot, 0.18);
-						Vec3 here = at[i];
-						Mob near = Spell.around(hero.world(), here, 16).stream().filter(mob -> mob.hasLineOfSight(hero.player))
-								.min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(here))).orElse(null);
-						Vec3 way = near == null ? hero.ahead() : near.getBoundingBox().getCenter().subtract(here);
-						props[i].move(here, way);
-						if (tick % 2 == 0) {
-							hero.world().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, here.x, here.y - 0.1, here.z, 1, 0.05, 0.05, 0.05, 0.005);
-						}
-						if (near != null && (tick + i * 12) % 24 == 23) {
-							hero.soundAt(here, SoundEvents.ALLAY_THROW, 0.8F, 0.7F);
-							Bolt.from(hero.player).at(here).speed(1).size(0.3).range(20).homing(0.15).color(0x9FE8E0)
-									.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.magic(weapon.school(), 0.8))).fire(way);
-						}
-					}
-					if (tick == 299) {
-						props[0].remove();
-						props[1].remove();
-					}
-				});
-			}));
+	static {
+		add(Ability.of(FLURRY, "Blade Flurry", "sword", 0xFF6A5A, 0, 160, "A burst of strikes that carries you forward and ends with both blades. Every two that land add a stack of Momentum.", hero -> hero.arms.secondary()));
+		add(Ability.of(RUSH, "Phantom Rush", "dash", 0xB79CFF, 0, 100, "Dash the way you're moving, through everyone. They bleed. Again right away takes you back where you were.", hero -> hero.arms.secondary()));
+		add(Ability.of(CYCLONE, "Chain Cyclone", "cyclone", 0xE9EDF5, 0, 120, "Hold to spin it up, let go for a wide sweep. The longer you hold, the wider and further.", hero -> hero.arms.secondary()));
+		add(Ability.of(STANCE, "Defensive Stance", "shield", 0xBFD8FF, 0, 0, "Hold to block what comes from the front, for as long as your Guard Integrity lasts. Left click while blocking hits back.", hero -> hero.arms.secondary()));
+	}
 
 	// ---- Berserker ----
 
@@ -208,7 +145,7 @@ public final class Abilities {
 				double a = i * 2.4, r = Math.sqrt(i / 9.0) * 6;
 				Vec3 at = center.add(Math.cos(a) * r, 0, Math.sin(a) * r);
 				hero.after(i * 4, () -> {
-					Net.mark(hero.world(), Area.circle(at.x, at.z, 2.8), at.y, 14, FIRE, true);
+					Net.mark(hero.world(), Area.circle(at.x, at.z, 2.8), at.y, 14, Net.OWN, true);
 					hero.after(14, () -> {
 						for (double h = 0; h < 8; h += 0.5) {
 							hero.world().sendParticles(ParticleTypes.FLAME, at.x + h * 0.3, at.y + h, at.z, 2, 0.1, 0.1, 0.1, 0);
@@ -276,7 +213,7 @@ public final class Abilities {
 			hero.play(Move.SHOOT);
 			Vec3 at = Spell.aimedGround(hero, 40);
 			double far = at.distanceTo(hero.player.position());
-			Spell.zone(hero, at, 5.5, 100, 8, GREEN, pulse -> {
+			Spell.zone(hero, at, 5.5, 100, 8, GREEN, Net.HEAL, pulse -> {
 				hero.soundAt(at, SoundEvents.ARROW_HIT, 1, 0.8F + pulse % 3 * 0.2F);
 				hero.world().sendParticles(ParticleTypes.CRIT, at.x, at.y + 3, at.z, 40, 2.5, 1.5, 2.5, 0.05);
 				for (Mob mob : Spell.around(hero.world(), at, 5.5)) {
@@ -332,7 +269,6 @@ public final class Abilities {
 		add(Ability.of("sting_swarm", "Sting Swarm", "bolt", 0xFF5AC8, 30, 200, "Each one jumps between three enemies.", hero -> hero.orbs.swarm()));
 		add(Ability.of("ring_storm", "Ring Storm", "zone", 0xFFB43C, 45, 240, "They whirl up in front of you, then shoot out one after another.", hero -> hero.orbs.storm()));
 		// Right click for weapons with their own way of casting.
-		Casts.ABILITIES.forEach(Abilities::add);
 	}
 
 	/** Out to 30 blocks, through everyone, back with everyone, and then the handcannon. */
@@ -443,19 +379,14 @@ public final class Abilities {
 		return List.copyOf(ALL.values());
 	}
 
-	/** Right click with this weapon. */
+	/** Right click with this weapon, or null. Only the main hand decides. */
 	public static Ability secondary(Gear.Weapon weapon) {
-		Casts.Cast own = Casts.get(weapon.cast());
-		if (own != null) {
-			return ALL.get(own.secondary());
-		}
 		return switch (weapon.type()) {
-			case TOME -> SPIRITS;
-			default -> switch (weapon.kind()) {
-				case MELEE -> CHARGE;
-				case MAGIC -> ORB;
-				case PROJECTILE -> POWER_SHOT;
-			};
+			case SHORTSWORD -> ALL.get(FLURRY);
+			case DAGGER -> ALL.get(RUSH);
+			case CHAIN -> ALL.get(CYCLONE);
+			case LONGSWORD -> ALL.get(STANCE);
+			default -> null;
 		};
 	}
 

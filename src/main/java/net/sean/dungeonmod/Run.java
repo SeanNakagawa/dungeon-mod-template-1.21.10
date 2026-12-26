@@ -228,6 +228,8 @@ public final class Run {
 			row.healed = Math.round(row.healed);
 			row.healedSelf = Math.round(row.healedSelf);
 			row.down = Downed.is(player);
+			row.left = Downed.left(player);
+			row.revive = Downed.revive(player);
 			row.out = player.isSpectator();
 			rows.add(row);
 		}

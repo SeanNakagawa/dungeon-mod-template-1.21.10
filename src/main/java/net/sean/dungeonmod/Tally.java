@@ -9,6 +9,8 @@ public final class Tally {
 	// Only for the board, filled in right before it's sent.
 	public int health, mostHealth, mana, mostMana, ultimate, level, entity;
 	public boolean down, out;
+	/** While they're down: seconds left, and percent of the way back up. */
+	public int left, revive;
 
 	void add(Tally other) {
 		kills += other.kills;

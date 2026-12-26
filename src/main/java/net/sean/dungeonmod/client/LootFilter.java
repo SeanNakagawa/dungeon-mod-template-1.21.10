@@ -22,8 +22,8 @@ import net.minecraft.world.item.ItemStack;
 import net.sean.dungeonmod.DungeonMod;
 import net.sean.dungeonmod.Equipment;
 import net.sean.dungeonmod.Gear;
-import net.sean.dungeonmod.GearSet;
 import net.sean.dungeonmod.HeroClass;
+import net.sean.dungeonmod.LootRules;
 import net.sean.dungeonmod.Net;
 import net.sean.dungeonmod.Rarity;
 import net.sean.dungeonmod.Smith;
@@ -31,21 +31,15 @@ import net.sean.dungeonmod.Stat;
 import net.sean.dungeonmod.mixin.ContainerScreenAccessor;
 
 /**
- * Finds things in a full backpack. Whatever doesn't fit the filter goes dark, and nothing is ever moved or thrown away by it.
+ * Finds things in a full backpack. Whatever doesn't fit the filter goes dark, and new loot that doesn't fit is
+ * destroyed when you walk over it, unless you switch that off. What's already in your backpack is safe.
  * Sorting does move things, but only when you press a sort button, and never what you locked. Choices are kept between sessions.
  */
 public final class LootFilter {
-	/** What's remembered. */
-	private static final class Choices {
-		boolean[] rarities = {true, true, true, true, true, true};
-		int category, hero, stat;
-		boolean sets, uniques, special, upgrades = true;
-	}
-
 	private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("dungeon-mod-filter.json");
-	private static final String[] CATEGORY = {"All", "Weapons", "Armor", "Accessories", "Other"}, SORT = {"rarity", "level", "power", "newest"}, SORT_LABEL = {"Rarity", "Level", "Power", "Newest"};
-	private static final int WIDE = 116, HIGH = 166;
-	private static Choices choices = new Choices();
+	private static final String[] SORT = {"rarity", "level", "power", "newest"}, SORT_LABEL = {"Rarity", "Level", "Power", "Newest"};
+	private static final int WIDE = 116, HIGH = 194, ROWS = 8;
+	private static LootRules choices = new LootRules();
 	private static boolean open;
 
 	private LootFilter() {
@@ -58,8 +52,8 @@ public final class LootFilter {
 	static void register() {
 		try {
 			if (Files.exists(FILE)) {
-				Choices saved = new Gson().fromJson(Files.readString(FILE), Choices.class);
-				choices = saved == null || saved.rarities == null || saved.rarities.length != Rarity.values().length ? choices : saved;
+				LootRules saved = new Gson().fromJson(Files.readString(FILE), LootRules.class);
+				choices = saved == null || !saved.isValid() ? choices : saved;
 			}
 		} catch (IOException | JsonParseException problem) {
 			DungeonMod.LOGGER.warn("Couldn't read the loot filter", problem);
@@ -71,7 +65,27 @@ public final class LootFilter {
 		});
 	}
 
+	/** Tells the server, which is the one that decides what you leave on the floor. */
+	static void send() {
+		if (ClientPlayNetworking.canSend(Net.Act.TYPE)) {
+			ClientPlayNetworking.send(new Net.Act("filter", new Gson().toJson(choices)));
+		}
+	}
+
+	static boolean blockView() {
+		return choices.blockView;
+	}
+
+	/** Back to showing everything and destroying nothing. Your camera choice isn't part of it. */
+	public static void reset() {
+		boolean view = choices.blockView;
+		choices = new LootRules();
+		choices.blockView = view;
+		save();
+	}
+
 	private static void save() {
+		send();
 		try {
 			Files.writeString(FILE, new Gson().toJson(choices));
 		} catch (IOException problem) {
@@ -89,35 +103,6 @@ public final class LootFilter {
 
 	private static List<Stat> stats() {
 		return List.of(Stat.values());
-	}
-
-	/** Whether anything is being filtered out at all. */
-	private static boolean isOn() {
-		for (boolean on : choices.rarities) {
-			if (!on) {
-				return true;
-			}
-		}
-		return choices.category + choices.hero + choices.stat > 0 || choices.sets || choices.uniques || choices.special;
-	}
-
-	static boolean fits(ItemStack stack) {
-		boolean gear = Gear.isGear(stack);
-		String kind = !gear ? "Other" : stack.has(Gear.WEAPON) ? "Weapons" : stack.has(Gear.EQUIP) ? "Accessories" : "Armor";
-		if (choices.category > 0 && !CATEGORY[choices.category].equals(kind)) {
-			return false;
-		}
-		if (!gear) { // the rest is only about gear
-			return choices.category == 4 || !(choices.sets || choices.uniques || choices.special || choices.stat > 0 || choices.hero > 0);
-		}
-		if (!choices.rarities[Gear.rarity(stack).ordinal()] || choices.sets && GearSet.of(stack) == null || choices.uniques && !Gear.isUnique(stack) || choices.special && Gear.perks(stack).isEmpty()) {
-			return false;
-		}
-		if (choices.stat > 0 && Gear.stats(stack).get(stats().get(choices.stat - 1)) <= 0) {
-			return false;
-		}
-		Gear.Weapon weapon = stack.get(Gear.WEAPON);
-		return choices.hero == 0 || (choices.hero > HeroClass.values().length ? weapon == null : weapon == null || weapon.fits(HeroClass.values()[choices.hero - 1]));
 	}
 
 	/** Better than what you have on or in your hand, going by a rough score. */
@@ -146,14 +131,14 @@ public final class LootFilter {
 	/** Over the items and under the tooltips. The game has already moved everything to the inventory's corner. */
 	public static void slots(InventoryScreen screen, GuiGraphicsExtractor graphics) {
 		Minecraft client = Minecraft.getInstance();
-		boolean on = isOn();
+		boolean on = choices.isOn();
 		for (Slot slot : screen.getMenu().slots) {
 			if (!slot.hasItem() || !slot.isActive() || slot.x < -900 || number(slot) < 0) {
 				continue;
 			}
 			int sx = slot.x, sy = slot.y;
 			boolean worn = slot instanceof Equipment.EquipmentSlot || number(slot) >= 36;
-			if (on && !worn && !fits(slot.getItem())) {
+			if (on && !worn && !choices.fits(slot.getItem())) {
 				graphics.fill(sx, sy, sx + 16, sy + 16, 0xC8302838);
 			} else if (choices.upgrades && !worn && isUpgrade(client, slot.getItem())) {
 				graphics.outline(sx - 1, sy - 1, 18, 18, 0xFF5BE05A);
@@ -173,9 +158,12 @@ public final class LootFilter {
 
 	public static void background(InventoryScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		Font font = Minecraft.getInstance().font;
-		boolean on = isOn();
+		boolean on = choices.isOn();
 		Ui.button(graphics, font, "Filter", buttonX(screen), buttonY(screen), 44, 13, open || on, true, mouseX, mouseY);
 		Ui.button(graphics, font, "Character", buttonX(screen), buttonY(screen) + 15, 44, 13, false, true, mouseX, mouseY);
+		if (Ui.button(graphics, font, choices.blockView ? "Block: 3rd" : "Block: 1st", buttonX(screen), buttonY(screen) + 30, 44, 13, false, true, mouseX, mouseY)) {
+			graphics.setTooltipForNextFrame(font, Component.literal("Where the camera goes while you block with a longsword"), mouseX, mouseY);
+		}
 		if (open) {
 			panel(screen, graphics, font, mouseX, mouseY);
 		}
@@ -195,13 +183,14 @@ public final class LootFilter {
 
 	private static String row(int which) {
 		return switch (which) {
-			case 0 -> "Show: " + CATEGORY[choices.category];
+			case 0 -> "Show: " + LootRules.CATEGORY[choices.category];
 			case 1 -> "Class: " + (choices.hero == 0 ? "All" : choices.hero > HeroClass.values().length ? "Universal" : HeroClass.values()[choices.hero - 1].label);
 			case 2 -> "Stat: " + (choices.stat == 0 ? "Any" : stats().get(choices.stat - 1).brief);
 			case 3 -> "Set pieces only";
 			case 4 -> "Uniques only";
 			case 5 -> "Special effects only";
-			default -> "Point out upgrades";
+			case 6 -> "Point out upgrades";
+			default -> "Destroy the rest: " + (choices.discard ? "On" : "Off");
 		};
 	}
 
@@ -213,7 +202,8 @@ public final class LootFilter {
 			case 3 -> choices.sets;
 			case 4 -> choices.uniques;
 			case 5 -> choices.special;
-			default -> choices.upgrades;
+			case 6 -> choices.upgrades;
+			default -> choices.discard;
 		};
 	}
 
@@ -229,14 +219,17 @@ public final class LootFilter {
 				graphics.setTooltipForNextFrame(font, Component.literal(Rarity.values()[i].label), mouseX, mouseY);
 			}
 		}
-		for (int i = 0; i < 7; i++) {
-			Ui.button(graphics, font, row(i), x + 5, y + 24 + i * 14, WIDE - 10, 13, lit(i), true, mouseX, mouseY);
+		for (int i = 0; i < ROWS; i++) {
+			if (Ui.button(graphics, font, row(i), x + 5, y + 24 + i * 14, WIDE - 10, 13, lit(i), true, mouseX, mouseY) && i == ROWS - 1) {
+				graphics.setComponentTooltipForNextFrame(font, List.of(Component.literal("Dungeon loot your filter hides is destroyed"), Component.literal("when you walk over it. Never Legendaries,"), Component.literal("Mythics or uniques.")), mouseX, mouseY);
+			}
 		}
-		Ui.tiny(graphics, font, "Sort the backpack by", x + 6, y + 125, 0.8F, Ui.DIM);
+		Ui.tiny(graphics, font, "Sort the backpack by", x + 6, y + 139, 0.8F, Ui.DIM);
 		for (int i = 0; i < SORT.length; i++) {
-			Ui.button(graphics, font, SORT_LABEL[i], x + 5 + i * 27, y + 133, 26, 13, false, true, mouseX, mouseY);
+			Ui.button(graphics, font, SORT_LABEL[i], x + 5 + i * 27, y + 147, 26, 13, false, true, mouseX, mouseY);
 		}
-		Ui.tiny(graphics, font, "Alt + click an item to lock it", x + 6, y + 152, 0.72F, Ui.DIM);
+		Ui.button(graphics, font, "Reset filter", x + 5, y + 164, WIDE - 10, 14, false, true, mouseX, mouseY);
+		Ui.tiny(graphics, font, "Alt + click an item to lock it", x + 6, y + 184, 0.72F, Ui.DIM);
 	}
 
 	/** Returns true if the click was ours. */
@@ -261,6 +254,12 @@ public final class LootFilter {
 			client.gui.setScreen(new CharacterScreen(""));
 			return true;
 		}
+		if (Ui.over(mx, my, buttonX(screen), buttonY(screen) + 30, 44, 13)) {
+			choices.blockView = !choices.blockView;
+			StatsPanel.tap(client);
+			save();
+			return true;
+		}
 		int x = panelX(screen), y = top(screen), by = button == 1 ? -1 : 1;
 		if (!open || !Ui.over(mx, my, x, y, WIDE, HIGH)) {
 			return false;
@@ -270,21 +269,25 @@ public final class LootFilter {
 				choices.rarities[i] = !choices.rarities[i];
 			}
 		}
-		for (int i = 0; i < 7; i++) {
+		for (int i = 0; i < ROWS; i++) {
 			if (Ui.over(mx, my, x + 5, y + 24 + i * 14, WIDE - 10, 13)) {
 				switch (i) {
-					case 0 -> choices.category = Math.floorMod(choices.category + by, CATEGORY.length);
+					case 0 -> choices.category = Math.floorMod(choices.category + by, LootRules.CATEGORY.length);
 					case 1 -> choices.hero = Math.floorMod(choices.hero + by, HeroClass.values().length + 2);
 					case 2 -> choices.stat = Math.floorMod(choices.stat + by, stats().size() + 1);
 					case 3 -> choices.sets = !choices.sets;
 					case 4 -> choices.uniques = !choices.uniques;
 					case 5 -> choices.special = !choices.special;
-					default -> choices.upgrades = !choices.upgrades;
+					case 6 -> choices.upgrades = !choices.upgrades;
+					default -> choices.discard = !choices.discard;
 				}
 			}
 		}
+		if (Ui.over(mx, my, x + 5, y + 164, WIDE - 10, 14)) {
+			reset();
+		}
 		for (int i = 0; i < SORT.length; i++) {
-			if (Ui.over(mx, my, x + 5 + i * 27, y + 133, 26, 13)) {
+			if (Ui.over(mx, my, x + 5 + i * 27, y + 147, 26, 13)) {
 				ClientPlayNetworking.send(new Net.Act("sort", SORT[i]));
 			}
 		}

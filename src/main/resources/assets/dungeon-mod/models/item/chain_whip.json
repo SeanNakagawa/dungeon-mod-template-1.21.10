@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "dungeon-mod:item/chain_whip"
+    "layer0": "dungeon-mod:item/flail"
   }
 }

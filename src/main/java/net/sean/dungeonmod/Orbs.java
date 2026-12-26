@@ -181,7 +181,7 @@ public final class Orbs {
 	private void dome() {
 		if (now % 5 == 0) {
 			Vec3 at = hero.player.position();
-			Net.mark(hero.world(), Area.circle(at.x, at.z, 4), at.y, 6, kind.color, false);
+			Net.mark(hero.world(), Area.circle(at.x, at.z, 4), at.y, 6, Net.OWN, false);
 		}
 		deflect(4, 99);
 	}

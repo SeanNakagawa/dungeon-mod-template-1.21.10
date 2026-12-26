@@ -4,7 +4,13 @@ package net.sean.dungeonmod;
 public enum Move {
 	SLASH_RIGHT(9), SLASH_LEFT(9), SLAM(14), CHARGE(10), CYCLONE(38), RAGE(16), LEAP(60), LAND(14), CAST(9), CAST_LONG(52), SHOOT(9),
 	BACKHAND(9), CLEAVE_RIGHT(14), CLEAVE_LEFT(14), OVERHEAD(20), THRUST(10), STAB_RIGHT(5), STAB_LEFT(5), WHIP(14),
-	DRAW(400), READ(32), GUN(6), GUN_HEAVY(16), RELOAD(18), THROW(8), PULL(14), OFF_HAND_GUN(14);
+	DRAW(400), READ(32), GUN(6), GUN_HEAVY(16), RELOAD(18), THROW(8), PULL(14), OFF_HAND_GUN(14),
+	/** One-handed: a thrust, quick cuts, and both blades crossing. */
+	LUNGE(8), CUT_RIGHT(5), CUT_LEFT(5), CROSS(13), DASH(6),
+	/** The flail: thrown out, spun overhead, and swept around. */
+	LASH_RIGHT(10), LASH_LEFT(10), SPIN(400), SWEEP_RIGHT(15), SWEEP_LEFT(15),
+	/** Behind a longsword. */
+	GUARD(400), COUNTER_RIGHT(13), COUNTER_LEFT(13);
 
 	public final int ticks;
 

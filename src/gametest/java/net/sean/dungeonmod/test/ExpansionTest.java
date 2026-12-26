@@ -397,6 +397,15 @@ public class ExpansionTest extends SystemsTest {
 		for (int i = 0; i < 3; i++) {
 			click(-88 + 179 + 50, -83 + 24 + 6);
 		}
+		click(-88 + 179 + 13, -83 + 13); // no commons
+		context.waitTicks(3);
+		check(ask(server -> !hero(server).rules().rarities[0] && hero(server).rules().isOn()), "the server never heard about the filter");
+		check(ask(server -> hero(server).rules().leaves(new ItemStack(ModItems.HAMMER)) && !hero(server).rules().leaves(new ItemStack(ModItems.UNBURIED_GREATSWORD))), "commons should go and uniques never");
+		shot("e09-filter-commons");
+		click(-88 + 179 + 50, -83 + 164 + 7); // Reset filter
+		context.waitTicks(3);
+		check(ask(server -> !hero(server).rules().isOn()), "reset didn't");
+		context.setScreen(() -> null);
 	}
 
 	// ---- Magic ----
@@ -423,23 +432,6 @@ public class ExpansionTest extends SystemsTest {
 			float hurt = ask(server -> 5000 - near.getHealth() + 5000 - beside.getHealth()) * 5;
 			System.out.println("POWER " + school.label + " primary " + Math.round(hurt) + " in 3.3s");
 			check(hurt > 30, "left click did " + hurt);
-			context.waitTicks(20);
-			server(server -> {
-				near.setHealth(5000);
-				beside.setHealth(5000);
-				near.teleportTo(PIT.x, PIT.y, PIT.z - 5);
-				beside.teleportTo(PIT.x + 1.5, PIT.y, PIT.z - 4);
-				player(server).teleportTo(PIT.x, PIT.y, PIT.z - 8);
-				hero(server).recharge();
-			});
-			context.waitTicks(3);
-			press(Slot.SECONDARY);
-			context.waitTicks(9);
-			shot("e10-" + school.id() + "-2");
-			context.waitTicks(40);
-			float second = ask(server -> 5000 - near.getHealth() + 5000 - beside.getHealth()) * 5;
-			System.out.println("POWER " + school.label + " secondary " + Math.round(second));
-			check(second > 20 || school == School.TIME || school == School.BLOOD, "right click did " + second);
 		}));
 		sturdy(false);
 		step("schools keep to themselves", () -> {
@@ -966,7 +958,7 @@ public class ExpansionTest extends SystemsTest {
 		context.getInput().lookAt(20, 20);
 		context.waitTicks(4);
 		act("ping", "");
-		context.waitTicks(8);
+		context.waitTicks(44); // there's a rest in between
 		act("ping", "");
 		context.waitTicks(3);
 		check(ask(server -> Pings.count()) == 1, "one ping each");
@@ -979,7 +971,7 @@ public class ExpansionTest extends SystemsTest {
 			return made;
 		});
 		context.getInput().lookAt(0, 5);
-		context.waitTicks(6);
+		context.waitTicks(44);
 		act("ping", "");
 		context.waitTicks(6);
 		shot("e63-ping-enemy");

@@ -127,8 +127,6 @@ public class PlaythroughTest implements FabricClientGameTest {
 		shots(Slot.PRIMARY, "09-swing", 4, 5);
 		shots(Slot.PRIMARY, "10-slam", 4, 5);
 		context.waitTicks(12);
-		shots(Slot.SECONDARY, "11-charge", 4);
-		context.waitTicks(10);
 		shots(Slot.ABILITY_1, "12-cyclone", 10);
 		context.waitTicks(30);
 		shots(Slot.ABILITY_2, "13-rage", 10);
@@ -376,12 +374,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			shot("41-" + hero.id() + "-primary");
 			context.waitTicks(10);
 			check(ask(server -> dummy.getHealth()) < full, hero + "'s left click did no damage");
-			float now = ask(server -> dummy.getHealth());
-			press(Slot.SECONDARY);
-			context.waitTicks(14);
-			shot("42-" + hero.id() + "-secondary");
-			context.waitTicks(20);
-			check(ask(server -> dummy.getHealth()) < now, hero + "'s right click did no damage");
+			check(ask(server -> hero(server).equipped(Slot.SECONDARY)) == null, hero + "'s starter weapon shouldn't have a right click yet");
 			server(server -> dummy.discard());
 			server(server -> player(server).teleportTo(0.5, 65, 14));
 		}

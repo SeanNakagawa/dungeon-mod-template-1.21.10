@@ -133,6 +133,7 @@ final class RoomEvents {
 	/** Portals with health of their own. One of them is armored. */
 	static final class Portals extends RoomEvent {
 		private final List<Mob> portals = new ArrayList<>();
+		private final java.util.Map<Mob, Vec3> spots = new java.util.HashMap<>();
 
 		Portals(Encounter in) {
 			super("portals", in);
@@ -141,7 +142,9 @@ final class RoomEvents {
 		@Override
 		protected void start() {
 			for (int i = 0; i < config.portals; i++) {
-				portals.add(Dungeon.portal(in.level, in.room, i == 0));
+				Mob portal = Dungeon.portal(in.level, in.room, i == 0);
+				portals.add(portal);
+				spots.put(portal, portal.position());
 			}
 		}
 
@@ -153,6 +156,14 @@ final class RoomEvents {
 					in.level.sendParticles(ParticleTypes.EXPLOSION, portal.getX(), portal.getY() + 0.5, portal.getZ(), 6, 0.6, 0.6, 0.6, 0);
 					in.level.playSound(null, portal.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 1, 2);
 					continue;
+				}
+				if (portal.position().distanceTo(spots.get(portal)) > 0.2) { // whatever happens, they stay in the room
+					Vec3 spot = spots.get(portal);
+					portal.setPos(spot.x, spot.y, spot.z);
+				}
+				if (ticks % 3 == 0) {
+					double turn = ticks * 0.25;
+					in.level.sendParticles(ParticleTypes.WITCH, portal.getX() + Math.cos(turn) * 1.2, portal.getY() + 0.9 + Math.sin(turn * 0.7) * 0.7, portal.getZ() + Math.sin(turn) * 1.2, 2, 0.05, 0.05, 0.05, 0);
 				}
 				in.level.sendParticles(ParticleTypes.PORTAL, portal.getX(), portal.getY() + 0.8, portal.getZ(), 4, 0.4, 0.6, 0.4, 0.3);
 				if ((ticks + portal.getId() * 13) % 110 == 40 && alive() < 4 * portals.size() + 3) {
@@ -349,7 +360,7 @@ final class RoomEvents {
 		@Override
 		protected void tick() {
 			if (ticks % 20 == 1) {
-				Net.mark(in.level, Area.circle(middle().x, middle().z, RADIUS), middle().y, 21, outside > 20 ? 0xFF5A4A : kind.color(), false);
+				Net.mark(in.level, Area.circle(middle().x, middle().z, RADIUS), middle().y, 21, Net.STAND, false);
 			}
 			if (ticks % 80 == 30 && ticks < config.shrineSeconds * 20 - 60) {
 				for (int i = 0; i < Math.round(2 * hard()); i++) {

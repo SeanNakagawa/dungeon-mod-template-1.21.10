@@ -237,12 +237,21 @@ final class BossFights {
 				return true;
 			}
 			stones.put(pos, STAYS);
+			light(pos, true);
+			if (awake() < needed()) {
+				say(awake() + " of " + needed() + " chains", "Light " + (needed() - awake()) + " more before this one goes dark");
+			}
 			level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 2, 0.6F + awake() * 0.15F);
 			level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1, 1.2F);
 			if (awake() >= needed()) {
 				bind();
 			}
 			return true;
+		}
+
+		/** Lit stones glow, so there's no wondering which ones are left. */
+		private void light(BlockPos pos, boolean on) {
+			level.setBlock(pos, (on ? Blocks.SEA_LANTERN : Blocks.LODESTONE).defaultBlockState(), 2);
 		}
 
 		private void bind() {
@@ -258,9 +267,20 @@ final class BossFights {
 		@Override
 		protected void tick() {
 			Mob mob = main();
+			if (ticks == 20) {
+				say("Nothing can hurt her yet", "Right click " + needed() + " of the stones under the gold lights to chain her down");
+			}
 			for (Map.Entry<BlockPos, Integer> stone : stones.entrySet()) {
 				Vec3 at = Vec3.atCenterOf(stone.getKey());
 				boolean on = stone.getValue() > 0;
+				if (bound <= 0 && ticks % 10 == 0) {
+					// A tall light over every stone, gold for the ones that still need a click, and a loose chain to her from each lit one.
+					int key = 80000 + stone.getKey().hashCode() % 9999;
+					Net.line(level, key, at.add(0, 0.6, 0), at.add(0, 9, 0), on ? 0.1 : 0.2, on ? 0xB09FE8E0 : 0xD0FFD35C, 12);
+				}
+				if (bound <= 0 && on && ticks % 2 == 0) {
+					Net.line(level, 90000 + stone.getKey().hashCode() % 9999, at, at.lerp(mob.getBoundingBox().getCenter(), 0.75), 0.06, 0xA0B9BECC, 3);
+				}
 				if (ticks % 5 == 0) {
 					spark(this, at.add(0, 0.6, 0), on ? boss.color() : 0x5A5A66, on ? 5 : 1, 0.25);
 				}
@@ -269,6 +289,10 @@ final class BossFights {
 				}
 				if (bound <= 0 && on) {
 					stone.setValue(stone.getValue() - 1);
+					if (stone.getValue() == 0) {
+						light(stone.getKey(), false);
+						level.playSound(null, stone.getKey(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.HOSTILE, 3, 0.8F);
+					}
 				}
 			}
 			if (bound > 0) {
@@ -276,8 +300,9 @@ final class BossFights {
 				mob.setPos(MIDDLE.x, MIDDLE.y + 0.4, MIDDLE.z);
 				if (--bound <= 0) {
 					stones.replaceAll((pos, left) -> 0);
+					stones.keySet().forEach(pos -> light(pos, false));
 					Brain.of(mob).seal(true).halt(false);
-					say("The chains break", "Wake the stones again");
+					say("The chains break", "Light the stones again: right click " + needed() + " of them");
 					level.playSound(null, mob.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 3, 0.7F);
 				}
 				return;
@@ -298,12 +323,14 @@ final class BossFights {
 				snuffing = 220;
 				stones.entrySet().stream().filter(stone -> stone.getValue() > 40).findAny().ifPresent(stone -> {
 					BlockPos pos = stone.getKey();
-					Net.mark(level, Area.circle(pos.getX() + 0.5, pos.getZ() + 0.5, 3), Places.FLOOR, 50, boss.color(), true);
+					Net.mark(level, Area.circle(pos.getX() + 0.5, pos.getZ() + 0.5, 3), Places.FLOOR, 50, Net.STAND, true);
+					say("Guard the stone", "Stand in the gold ring or she puts it out");
 					level.playSound(null, pos, SoundEvents.VEX_CHARGE, SoundSource.HOSTILE, 3, 0.5F);
 					Brain.of(mob).after(50, () -> {
 						boolean kept = players().stream().anyMatch(player -> player.position().distanceTo(Vec3.atBottomCenterOf(pos)) < 4);
 						if (!kept && bound <= 0) {
 							stones.put(pos, 0);
+							light(pos, false);
 							level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.HOSTILE, 3, 0.6F);
 						}
 					});
@@ -313,7 +340,8 @@ final class BossFights {
 
 		@Override
 		protected String hint() {
-			return bound > 0 ? "She's bound for " + (bound + 19) / 20 + "s" : "Wake the chain stones: " + awake() + " of " + needed() + ". Stand by one when she reaches for it";
+			return bound > 0 ? "Chained! Hit her now, " + (bound + 19) / 20 + "s left" : awake() == 0 ? "Right click " + needed() + " glowing stones to chain her down"
+					: awake() + " of " + needed() + " lit. The next goes dark in " + (stones.values().stream().filter(left -> left > 0).mapToInt(left -> left).min().orElse(0) + 19) / 20 + "s";
 		}
 	}
 
@@ -435,12 +463,12 @@ final class BossFights {
 					ServerPlayer near = brain.players().isEmpty() ? null : brain.players().get(i % brain.players().size());
 					Vec3 at = near == null ? MIDDLE : near.position().add(brain.mob.getRandom().nextGaussian() * 3 * Math.min(1, i), 0, brain.mob.getRandom().nextGaussian() * 3 * Math.min(1, i));
 					pools.add(new Vec3(at.x, Places.FLOOR, at.z));
-					Net.mark(level, Area.circle(at.x, at.z, 3), Places.FLOOR, 24, 0x5A2A8A, true);
+					Net.mark(level, Area.circle(at.x, at.z, 3), Places.FLOOR, 24, Net.HARM, true);
 				}
 			}).onStrike(brain -> {
 				for (Vec3 pool : List.copyOf(pools)) {
 					Area area = Area.circle(pool.x, pool.z, 3);
-					Net.mark(level, area, Places.FLOOR, 140, 0x5A2A8A, false);
+					Net.mark(level, area, Places.FLOOR, 140, Net.HARM, false);
 					for (int pulse = 0; pulse < 14; pulse++) {
 						brain.after(pulse * 10, () -> {
 							spark(this, pool.add(0, 0.3, 0), 0x5A2A8A, 6, 1);

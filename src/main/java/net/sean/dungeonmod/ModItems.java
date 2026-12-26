@@ -94,6 +94,8 @@ public final class ModItems {
 			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.LONGSWORD, 88, School.ARCANE)));
 	public static final Item WIDOWS_CHAIN = item("widows_chain", Item::new, unique("epic", StatBlock.of(Stat.ATTACK_POWER, 14, Stat.MULTI_HIT, 8), "She doesn't need it anymore.", "widows_grip")
 			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.CHAIN, 68, School.ARCANE)));
+	public static final Item RAZOR_WHIP = item("razor_whip", Item::new, unique("mythic", StatBlock.of(Stat.BRUTE, 15, Stat.MULTI_HIT, 12, Stat.CRIT_CHANCE, 8), "It's quieter than you'd think.", "razor")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.CHAIN, 80, School.ARCANE)));
 	public static final Item GATEBREAKER = item("gatebreaker", Item::new, unique("rare", StatBlock.of(Stat.ATTACK_POWER, 10, Stat.DEFENSE, 8), "There used to be a gate.", "gatebreaker")
 			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.HAMMER, 105, School.ARCANE)));
 	public static final Item WARDENS_OATH = item("wardens_oath", Item::new, unique("rare", StatBlock.of(Stat.MAX_HEALTH, 22, Stat.DEFENSE, 10), "Nobody passes.", "wardens_oath").component(Gear.EQUIP, EquipSlot.NECKLACE.kind));
@@ -180,7 +182,7 @@ public final class ModItems {
 			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
 	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
 	public static final List<Item> ARMOR = java.util.stream.Stream.concat(java.util.stream.Stream.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS), SETS.stream()).toList();
-	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
+	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, RAZOR_WHIP, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
 			WARDENS_OATH, HEARTWOOD_LOCKET, TWIN_BAND, MAGISTERS_EYE, BROKEN_CREST);
 
 	private static Item weapon(String name, WeaponType type, float attack, StatBlock stats, Trait... traits) {

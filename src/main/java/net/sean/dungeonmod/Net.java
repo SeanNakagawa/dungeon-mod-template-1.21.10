@@ -21,6 +21,9 @@ import net.minecraft.world.entity.LivingEntity;
 public final class Net {
 	private static final Gson GSON = new Gson();
 
+	/** Shapes on the ground, by what they mean for you: red hurts, blue is a player's own, blue-green heals, and gold is a place to stand. */
+	public static final int HARM = 0xFF2E2E, OWN = 0x3D8BFF, HEAL = 0x2FE0C0, STAND = 0xFFD35C;
+
 	/** The player pressed one of the class buttons. */
 	public record Press(int slot) implements CustomPacketPayload {
 		public static final Type<Press> TYPE = new Type<>(DungeonMod.id("press"));
@@ -142,6 +145,25 @@ public final class Net {
 		}
 	}
 
+	/** Where the head of someone's flail is. Everyone's game draws the chain to it from that player's hand. high is for when it's spinning overhead. */
+	public record Chain(int owner, double x, double y, double z, int color, boolean high, boolean gone) implements CustomPacketPayload {
+		public static final Type<Chain> TYPE = new Type<>(DungeonMod.id("chain"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Chain> CODEC = StreamCodec.of((buf, c) -> {
+			buf.writeVarInt(c.owner);
+			buf.writeDouble(c.x);
+			buf.writeDouble(c.y);
+			buf.writeDouble(c.z);
+			buf.writeInt(c.color);
+			buf.writeBoolean(c.high);
+			buf.writeBoolean(c.gone);
+		}, buf -> new Chain(buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readInt(), buf.readBoolean(), buf.readBoolean()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A shape drawn on the ground. Ones that fill up are warnings: they land when they're full. */
 	public record Mark(Area area, double y, int ticks, int color, boolean fills) implements CustomPacketPayload {
 		public static final Type<Mark> TYPE = new Type<>(DungeonMod.id("mark"));
@@ -211,7 +233,9 @@ public final class Net {
 		PHASE, READY, PLAYERS, READY_COUNT, SECONDS, COINS, FLOOR, UNLOCKED, CLEARED, NEEDED, BOSS, IN_PORTAL, ALIVE, OFFERS,
 		ESSENCE, AETHER, DRAW, EXTRA, EXTRA_COOL, EXTRA_FULL, DOWN, REVIVE, MINI,
 		/** Seconds until it falls apart, seconds so far, the deepest floor this player can enter, the ability they're picking someone for plus 1, and see Combos. */
-		LEFT, TIME, DEEPEST, AIMING, COMBO, COMBO_WITH, COMBO_LEFT
+		LEFT, TIME, DEEPEST, AIMING, COMBO, COMBO_WITH, COMBO_LEFT,
+		/** Momentum out of 10, Guard Integrity plus 1 while a longsword is out, and percent of the time left to dash back. */
+		MOMENTUM, GUARD, RETURN
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -232,6 +256,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Chain.TYPE, Chain.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Effects.TYPE, Effects.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Status.TYPE, Status.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
@@ -255,6 +280,8 @@ public final class Net {
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
 				case "release" -> hero.release();
+				case "let_go" -> hero.arms.release();
+				case "filter" -> hero.filter(payload.which);
 				case "ping" -> Pings.make(context.player());
 				case "altar" -> Altar.answer(context.player(), payload.which);
 				case "buy" -> Merchant.buy(hero, payload.which);
@@ -297,14 +324,17 @@ public final class Net {
 		for (int i = 0; i < slots.length; i++) {
 			Ability ability = hero.equipped(slots[i]);
 			values[Field.SKILL_1.ordinal() + i] = all.indexOf(ability);
-			if (i < 3) {
+			if (i < 3 && ability != null) {
 				values[Field.COOL_1.ordinal() + i * 2] = hero.cooldownLeft(ability);
 				values[Field.FULL_1.ordinal() + i * 2] = hero.cooldownFull(ability);
 			}
 		}
 		put(values, Field.ESSENCE, hero.progress.essence);
 		put(values, Field.AETHER, hero.progress.aether);
-		put(values, Field.DRAW, hero.drawn());
+		put(values, Field.DRAW, Math.max(hero.drawn(), hero.arms.shownCharge()));
+		put(values, Field.MOMENTUM, hero.arms.shownMomentum());
+		put(values, Field.GUARD, Gear.held(player).type() == WeaponType.LONGSWORD ? 1 + Math.round(hero.arms.guard()) : 0);
+		put(values, Field.RETURN, hero.arms.shownReturn());
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));
 		if (extra != null) {
@@ -384,6 +414,10 @@ public final class Net {
 	/** 0 as a key means it's a line of its own. */
 	public static void line(ServerLevel level, int key, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to, double width, int color, int ticks) {
 		near(level, new Line(key, from.x, from.y, from.z, to.x, to.y, to.z, (float) width, color, ticks), from.x, from.z, 80);
+	}
+
+	static void chain(ServerPlayer owner, net.minecraft.world.phys.Vec3 at, int color, boolean high, boolean gone) {
+		near(owner.level(), new Chain(owner.getId(), at.x, at.y, at.z, color, high, gone), owner.getX(), owner.getZ(), 96);
 	}
 
 	static void near(ServerLevel level, CustomPacketPayload payload, double x, double z, double range) {

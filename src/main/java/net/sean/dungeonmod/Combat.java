@@ -36,7 +36,7 @@ public final class Combat {
 		}
 		Gear.Weapon weapon = hit.weapon == null ? Gear.held(player) : hit.weapon;
 		// Everything that adds damage is one sum, so nothing multiplies out of hand.
-		StatBlock stats = hero.stats().plus(StatBlock.of(Stat.DAMAGE, hero.more(mob, hit) + (hit.isAbility() ? hero.stats().get(Stat.ABILITY_DAMAGE) : 0)));
+		StatBlock stats = hero.stats().plus(StatBlock.of(Stat.DAMAGE, hero.more(mob, hit) + (hit.isAbility() ? hero.stats().get(Stat.ABILITY_DAMAGE) : 0), Stat.CRIT_CHANCE, hit.crit));
 		float damage = Formulas.damage(hit.kind, hit.school, hit.weapon == null ? weapon.power() : weapon.damage(), hit.strength, weapon.fits(hero.heroClass()), stats,
 				player.getHealth() / player.getMaxHealth(), hit.distance) * Status.taken(mob) * Status.dealt(player);
 		damage *= 0.95F + player.getRandom().nextFloat() * 0.1F;
@@ -139,11 +139,14 @@ public final class Combat {
 			}
 		}
 		amount = Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)) * (1 - hero.stats().get(Stat.TOUGHNESS) / 100);
+		float whole = amount;
+		amount = hero.arms.soak(source, amount); // a raised longsword
+		boolean blocked = amount < whole;
 		float left = hero.absorb(amount);
 		// Everyone else sees what you took. You only see it from outside your own head.
 		boolean ticking = source.getEntity() == null;
 		if (!ticking) { // burns and bleeds show their own
-			Net.number(player.level(), player, Math.max(1, Math.round(amount * Formulas.SHOWN)), NORMAL, left > 0 ? 0xFF8A8A : 0xBFD8FF, left > 0 ? NO_ICON : SHIELD_ICON);
+			Net.number(player.level(), player, Math.max(1, Math.round(amount * Formulas.SHOWN)), NORMAL, left > 0 && !blocked ? 0xFF8A8A : 0xBFD8FF, left > 0 && !blocked ? NO_ICON : SHIELD_ICON);
 		}
 		return left;
 	}

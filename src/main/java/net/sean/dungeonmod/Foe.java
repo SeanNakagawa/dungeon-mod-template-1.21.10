@@ -544,7 +544,7 @@ public final class Foe {
 		}
 		Area area = Area.circle(mob.getX(), mob.getZ(), 3.2);
 		double y = mob.getY();
-		Net.mark(level, area, y, 24, Modifier.EXPLOSIVE.color, true);
+		Net.mark(level, area, y, 24, Net.HARM, true);
 		level.playSound(null, mob.getX(), y, mob.getZ(), SoundEvents.CREEPER_PRIMED, SoundSource.HOSTILE, 1, 1);
 		LATER.add(new Later(now + 24, () -> {
 			level.sendParticles(ParticleTypes.EXPLOSION, area.x(), y + 0.5, area.z(), 8, 1.2, 0.3, 1.2, 0);

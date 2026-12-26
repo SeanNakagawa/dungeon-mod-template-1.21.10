@@ -59,6 +59,18 @@ public final class Downed {
 		hero.sound(SoundEvents.WARDEN_HEARTBEAT, 2, 0.7F);
 	}
 
+	/** Seconds until they're out, or 0. */
+	static int left(ServerPlayer player) {
+		State state = ALL.get(player.getUUID());
+		return state == null ? 0 : Math.max(1, (state.left + 19) / 20);
+	}
+
+	/** How far along getting up they are, in percent. */
+	static int revive(ServerPlayer player) {
+		State state = ALL.get(player.getUUID());
+		return state == null ? 0 : state.progress * 100 / REVIVE_TICKS;
+	}
+
 	static void stand(ServerPlayer player) {
 		ALL.remove(player.getUUID());
 		if (is(player)) {

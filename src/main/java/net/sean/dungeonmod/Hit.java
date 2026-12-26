@@ -14,6 +14,8 @@ public final class Hit {
 	/** The weapon that did it, at its full Attack. Without one it's an ability, and uses the power of whatever you hold. */
 	Gear.Weapon weapon;
 	float mana = 3;
+	/** Extra Crit Chance for just this one. */
+	float crit;
 	boolean echo; // the second half of a Multi-Hit
 
 	/** Set off by a perk, a set or an item. Can't set off any more of them. */
@@ -47,6 +49,7 @@ public final class Hit {
 		copy.distance = distance;
 		copy.weapon = weapon;
 		copy.mana = 0;
+		copy.crit = crit;
 		copy.echo = true;
 		copy.proc = proc;
 		return copy;
@@ -68,6 +71,11 @@ public final class Hit {
 	public Hit using(Gear.Weapon weapon) {
 		this.weapon = weapon;
 		mana = Math.min(3, weapon.type().swing * 0.35F); // fast weapons don't fill you up faster
+		return this;
+	}
+
+	Hit crit(float chance) {
+		crit = chance;
 		return this;
 	}
 

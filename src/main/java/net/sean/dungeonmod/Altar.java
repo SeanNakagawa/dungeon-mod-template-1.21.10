@@ -69,6 +69,13 @@ public final class Altar {
 		return true;
 	}
 
+	/** Looks at the cards and takes the first one, for testing. */
+	public static void pick(ServerPlayer player, BlockPos pos) {
+		if (click(player, pos) && !ALL.get(pos).offer.isEmpty()) {
+			answer(player, ALL.get(pos).offer.getFirst().id());
+		}
+	}
+
 	/** what is a card's id, or empty for walking away. */
 	static void answer(ServerPlayer player, String what) {
 		for (Map.Entry<BlockPos, State> entry : ALL.entrySet()) {
