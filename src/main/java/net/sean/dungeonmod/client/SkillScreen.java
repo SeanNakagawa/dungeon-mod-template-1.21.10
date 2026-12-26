@@ -46,9 +46,9 @@ public class SkillScreen extends Screen {
 		int left = nodes.stream().mapToInt(SkillTree.Node::x).min().orElse(0), right = nodes.stream().mapToInt(SkillTree.Node::x).max().orElse(0);
 		int top = nodes.stream().mapToInt(SkillTree.Node::y).min().orElse(0), bottom = nodes.stream().mapToInt(SkillTree.Node::y).max().orElse(0);
 		double wide = (right - left) * ACROSS + NODE * 4, high = (bottom - top) * DOWN + NODE * 4;
-		zoom = Math.max(0.3, Math.min(1.3, Math.min((width - 20) / wide, (height - 38) / high)));
+		zoom = Math.max(0.3, Math.min(1.3, Math.min((width - 20) / wide, (height - 78) / high)));
 		panX = -(left + right) / 2.0 * ACROSS * zoom;
-		panY = 17 - (top + bottom) / 2.0 * DOWN * zoom; // 17 for the header
+		panY = -3 - (top + bottom) / 2.0 * DOWN * zoom; // between the header and the buttons
 		fitted = hero();
 	}
 
@@ -57,10 +57,10 @@ public class SkillScreen extends Screen {
 		if (fitted != hero()) {
 			fit();
 		}
-		reset = addRenderableWidget(Button.builder(Component.literal("Reset skills"), button -> act("reset", "")).bounds(width - 98, height - 28, 90, 20).build());
+		reset = addRenderableWidget(Button.builder(Component.literal("Reset skills"), button -> act("reset", "")).bounds(width - 84, height - 30, 76, 20).build());
 		change = addRenderableWidget(Button.builder(Component.literal("Change class"), button -> minecraft.gui.setScreen(new ClassScreen(this)))
-				.bounds(width - 98, height - 52, 90, 20).build());
-		abilities = addRenderableWidget(Button.builder(Component.literal("Abilities"), button -> minecraft.gui.setScreen(new AbilityScreen())).bounds(width - 98, height - 76, 90, 20).build());
+				.bounds(width - 164, height - 30, 76, 20).build());
+		abilities = addRenderableWidget(Button.builder(Component.literal("Abilities"), button -> minecraft.gui.setScreen(new AbilityScreen())).bounds(width - 244, height - 30, 76, 20).build());
 		tick();
 	}
 

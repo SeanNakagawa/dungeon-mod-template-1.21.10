@@ -854,7 +854,7 @@ public final class Magic {
 		cast.sound(0.9, SoundEvents.FLOWERING_AZALEA_PLACE, 1.4F, 1.2F);
 		cast.during(1, 3.4, tick -> {
 			if (tick % 12 == 0) {
-				heal(cast, cast.aim, 3.5, 6);
+				heal(cast, cast.aim, 4.5, 9);
 			}
 		});
 	}
@@ -869,7 +869,7 @@ public final class Magic {
 		double far = 8 + cast.rarity * 1.4, fast = Math.sqrt(far * 0.08 * 0.62); // 45 degrees, about this many blocks
 		cast.at(0.42, () -> {
 			Vec3 way = hero.heading();
-			hero.push(way.scale(fast * 1.25).add(0, fast * 1.15, 0));
+			hero.push(way.scale(fast * 2.1).add(0, fast * 1.15, 0));
 			hero.noFallFor(100);
 			hero.sound(SoundEvents.SLIME_JUMP, 1.2F, 0.7F);
 			hero.sound(SoundEvents.BREEZE_JUMP, 0.8F, 1.2F);

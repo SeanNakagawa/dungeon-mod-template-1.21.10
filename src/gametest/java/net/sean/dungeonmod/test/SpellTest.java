@@ -72,6 +72,7 @@ public class SpellTest extends SystemsTest {
 			step("nightstep", this::nightstep);
 			step("ward", this::ward);
 			step("healing", this::healing);
+			step("own eyes", this::eyes);
 			step("right click costs mana and waits", this::cost);
 		}
 		if (!problems.isEmpty()) {
@@ -306,6 +307,22 @@ public class SpellTest extends SystemsTest {
 		server(server -> Bolt.from(archer).speed(0.8).size(0.3).range(30).onHit((who, far) -> reached[0] = true).fire(player(server).getEyePosition().subtract(archer.getEyePosition())));
 		context.waitTicks(14);
 		check(reached[0], "it should be gone by now");
+	}
+
+	private void eyes() {
+		camera(CameraType.FIRST_PERSON);
+		for (String id : new String[] {"red-harvest", "worldpull", "flame-dance", "heartwood"}) {
+			wield(ModItems.TRAINING_STAFF, "epic");
+			at(0, -10, 0);
+			context.getInput().lookAt(0, 12);
+			foe(Archetype.BRUISER, 0, -4);
+			server(server -> Abilities.get(id).cast().accept(hero(server)));
+			for (int i = 1; i <= 4; i++) {
+				context.waitTicks(28);
+				shot("e-" + id + "-" + i);
+			}
+		}
+		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
 	private void healing() {
