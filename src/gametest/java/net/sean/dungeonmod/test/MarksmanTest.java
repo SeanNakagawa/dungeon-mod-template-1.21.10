@@ -89,7 +89,7 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(4);
 	}
 
-	private void press(Slot slot) {
+	private void tap(Slot slot) {
 		server(server -> hero(server).press(slot));
 	}
 
@@ -274,14 +274,14 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(20);
 		float body = lost(mob);
 		look(mob, 1.68);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(2);
 		shot("p1-headshot");
 		context.waitTicks(18);
 		float head = lost(mob) - body;
 		check(head > body * 1.2, "a headshot did " + head + " and the body " + body);
 		stat(Stat.CRIT_CHANCE, 200);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(2);
 		shot("p2-enhanced");
 		context.waitTicks(18);
@@ -478,10 +478,10 @@ public class MarksmanTest extends SystemsTest {
 		shot("r2-wall");
 		context.waitTicks(170);
 		check(ask(server -> Thrown.count()) == 0, "they should be gone by now");
-		clear();
+		unwall();
 	}
 
-	private void clear() {
+	private void unwall() {
 		server(server -> {
 			for (int x = -2; x <= 2; x++) {
 				for (int y = 0; y < 4; y++) {
@@ -494,12 +494,12 @@ public class MarksmanTest extends SystemsTest {
 	private void chakram() {
 		ready(ModItems.CHAKRAM, -12, 4);
 		Mob mob = target(6, 0);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(3);
 		shot("r3-chakram");
 		context.waitTicks(3);
 		check(ask(server -> Disc.count()) == 1 && ask(server -> Shots.isEmptyHanded(player(server))), "it should be out");
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(1);
 		check(ask(server -> Disc.count()) == 1, "there's only one");
 		context.waitTicks(80);
@@ -510,10 +510,10 @@ public class MarksmanTest extends SystemsTest {
 		server(server -> mob.snapTo(PIT.x + 4, PIT.y, PIT.z - 4, 180, 0));
 		context.getInput().lookAt(40, 2);
 		context.waitTicks(3);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(16);
 		shot("r4-bounced");
-		press(Slot.SECONDARY);
+		tap(Slot.SECONDARY);
 		context.waitTicks(2);
 		shot("r5-recall");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(3));
@@ -554,13 +554,13 @@ public class MarksmanTest extends SystemsTest {
 		check(ask(server -> Bolt.flying().isEmpty()), "it should have gone off");
 		context.getInput().lookAt(0, 0);
 		context.waitTicks(3);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(20);
 		check(lost(mob) > 0, "hitting someone sets it off right away");
 		context.waitTicks(20);
 		context.getInput().lookAt(0, 25);
 		context.waitTicks(3);
-		press(Slot.SECONDARY);
+		tap(Slot.SECONDARY);
 		int most = 0;
 		for (int i = 0; i < 50; i++) {
 			context.waitTick();
@@ -577,18 +577,18 @@ public class MarksmanTest extends SystemsTest {
 		ready(ModItems.MORTAR, -12, 0);
 		Mob mob = target(5, 0);
 		server(server -> player(server).getInventory().setItem(1, new ItemStack(ModItems.PISTOL)));
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(6);
 		float once = lost(mob);
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
 		context.waitTicks(4);
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
 		context.waitTicks(5);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(6);
 		check(once > 0 && lost(mob) == once, "it fired again too soon: " + once + " then " + lost(mob));
 		context.waitTicks(16);
-		press(Slot.PRIMARY);
+		tap(Slot.PRIMARY);
 		context.waitTicks(8);
 		check(lost(mob) > once, "it should be ready by now");
 		check(Abilities.secondary(net.sean.dungeonmod.Gear.held(ask(server -> player(server)))) != null, "no right click");
