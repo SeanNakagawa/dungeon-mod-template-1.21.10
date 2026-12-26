@@ -25,13 +25,17 @@ public final class Abilities {
 
 	// ---- Right click, by weapon. What they do is in Arms. A weapon that isn't here has none yet. ----
 
-	public static final String FLURRY = "blade_flurry", RUSH = "phantom_rush", CYCLONE = "chain_cyclone", STANCE = "defensive_stance";
+	public static final String FLURRY = "blade_flurry", RUSH = "phantom_rush", CYCLONE = "chain_cyclone", STANCE = "defensive_stance",
+			SHATTER = "earthshatter", LANCE = "lance_dash", HOOKS = "hook_arts";
 
 	static {
 		add(Ability.of(FLURRY, "Blade Flurry", "sword", 0xFF6A5A, 0, 160, "A burst of strikes that carries you forward and ends with both blades. Every two that land add a stack of Momentum.", hero -> hero.arms.secondary()));
 		add(Ability.of(RUSH, "Phantom Rush", "dash", 0xB79CFF, 0, 100, "Dash the way you're moving, through everyone. They bleed. Again right away takes you back where you were.", hero -> hero.arms.secondary()));
 		add(Ability.of(CYCLONE, "Chain Cyclone", "cyclone", 0xE9EDF5, 0, 120, "Hold to spin it up, let go for a wide sweep. The longer you hold, the wider and further.", hero -> hero.arms.secondary()));
 		add(Ability.of(STANCE, "Defensive Stance", "shield", 0xBFD8FF, 0, 0, "Hold to block what comes from the front, for as long as your Guard Integrity lasts. Left click while blocking hits back.", hero -> hero.arms.secondary()));
+		add(Ability.of(SHATTER, "Earthshatter", "meteor", 0xFFB03A, 0, 80, "Slam the ground. It uses up all your Momentum, and every stage makes it wider and harder.", hero -> hero.arms.secondary()));
+		add(Ability.of(LANCE, "Lance Dash", "charge", 0xE9D3A8, 0, 120, "Hold to charge. A and D steer. The tip catches up to five enemies. Let go to throw them off bleeding, or left click to finish: a few are ripped back into a cut, four or five are a vault.", hero -> hero.arms.secondary()));
+		add(Ability.of(HOOKS, "Hook Arts", "cyclone", 0xFF6A5A, 0, 0, "Hold, then: let go to guard (65%). Left click links the swords and spins (75%). Ability 1 throws them as a grapple, let go of it to launch (90%). Ability 2 throws an enemy over your shoulder (95%). Your left click hits fill the meter.", hero -> hero.arms.secondary()));
 	}
 
 	// ---- Berserker ----
@@ -386,6 +390,9 @@ public final class Abilities {
 			case DAGGER -> ALL.get(RUSH);
 			case CHAIN -> ALL.get(CYCLONE);
 			case LONGSWORD -> ALL.get(STANCE);
+			case HAMMER -> ALL.get(SHATTER);
+			case SPEAR -> ALL.get(LANCE);
+			case HOOKS -> ALL.get(HOOKS);
 			default -> null;
 		};
 	}

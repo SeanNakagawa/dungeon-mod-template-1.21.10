@@ -140,6 +140,9 @@ public class Hero {
 		if (HEROES.containsKey(player.getUUID())) {
 			Evolution.settle(HEROES.get(player.getUUID()));
 		}
+		if (HEROES.containsKey(player.getUUID())) {
+			HEROES.get(player.getUUID()).arms.reset(); // whoever they're holding shouldn't hang there forever
+		}
 		Equipment.save(player);
 		Downed.stand(player);
 		HEROES.remove(player.getUUID());
@@ -530,6 +533,7 @@ public class Hero {
 		orbs.callBack();
 		arms.reset();
 		Downed.stand(player);
+		arms.hooks.empty();
 		boons.clear();
 		offers.clear();
 		buffs.clear();
@@ -704,6 +708,10 @@ public class Hero {
 				}
 			}
 			case SECONDARY, ABILITY_1, ABILITY_2, ULTIMATE -> {
+				if ((slot == Slot.ABILITY_1 || slot == Slot.ABILITY_2) && Gear.held(player).type() == WeaponType.HOOKS && arms.hooks.takes(slot)) {
+					hush(slot); // the same press comes a few times
+					return;
+				}
 				if (aiming != null) {
 					boolean same = aiming == equipped(slot);
 					hush(slot);
@@ -747,8 +755,9 @@ public class Hero {
 		return slot == Slot.SECONDARY ? Abilities.secondary(Gear.held(player)) : Abilities.get(progress.track().picked(heroClass(), slot));
 	}
 
-	/** Left click came up. Only a drawn longbow cares. */
+	/** Left click came up. */
 	public void release() {
+		arms.hooks.primaryUp();
 		if (drawStart >= 0 && Gear.held(player).type() == WeaponType.LONGBOW && !Status.isHelpless(player) && !Downed.is(player)) {
 			nextPrimary = now + Arsenal.loose(this, Gear.held(player), drawn() / 100F);
 		}
@@ -1287,6 +1296,15 @@ public class Hero {
 	public void push(Vec3 speed) {
 		player.setDeltaMovement(speed);
 		player.connection.send(new ClientboundSetEntityMotionPacket(player));
+	}
+
+	/** A whole pose for a 3D weapon. null goes back to how they normally stand with it. ticks is how long it should take. */
+	public void form(Motion motion, float ticks) {
+		form(motion, ticks, 0);
+	}
+
+	public void form(Motion motion, float ticks, float start) {
+		Net.form(player, motion, ticks, start);
 	}
 
 	public void play(Move move) {

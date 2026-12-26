@@ -1,0 +1,192 @@
+package net.sean.dungeonmod.client;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.sean.dungeonmod.Net;
+import net.sean.dungeonmod.Slot;
+
+/** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple and the throw. The server says when, your own game does the moving. */
+public final class Ride {
+	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM }
+
+	/** Which way the camera looks during the throw, tick by tick, compared to where it started. */
+	private static final float[] AROUND = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6F, 11.9F, 25.7F, 42, 58.3F, 72.7F, 87.7F, 104.2F, 120.9F, 136.4F, 149.5F, 158.7F, 164.6F, 169.9F, 174.4F, 177.7F, 179.7F, 180};
+	private static final double GRAVITY = 0.0325;
+
+	private static Mode mode = Mode.NONE;
+	private static int time, until, stuck;
+	private static float yaw, turning, turn, begin;
+	private static double speed;
+	private static Vec3 spot = Vec3.ZERO, flight = Vec3.ZERO, last = Vec3.ZERO;
+
+	private Ride() {
+	}
+
+	/** Whether the keys for walking and jumping do nothing. */
+	public static boolean holdsFeet() {
+		return mode != Mode.NONE && mode != Mode.FLY;
+	}
+
+	/** Whether the mouse does nothing. */
+	public static boolean holdsHead() {
+		return mode == Mode.LANCE || mode == Mode.HOLD || mode == Mode.SLAM;
+	}
+
+	/** For testing. */
+	public static String doing() {
+		return mode.name();
+	}
+
+	static void stop() {
+		mode = Mode.NONE;
+	}
+
+	static void start(LocalPlayer player, String text) {
+		if (player == null) {
+			return;
+		}
+		String[] parts = text.split(" ");
+		time = stuck = 0;
+		last = player.position();
+		yaw = begin = player.getYRot();
+		switch (parts[0]) {
+			case "lance" -> {
+				mode = Mode.LANCE;
+				speed = Double.parseDouble(parts[1]);
+				turn = Float.parseFloat(parts[2]);
+				turning = 0;
+			}
+			case "hold" -> {
+				mode = Mode.HOLD;
+				until = Integer.parseInt(parts[1]);
+				player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+			}
+			case "slow" -> {
+				mode = Mode.NONE;
+				player.setDeltaMovement(player.getDeltaMovement().multiply(0.5, 1, 0.5));
+			}
+			case "sling" -> {
+				mode = Mode.SLING;
+				spot = new Vec3(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Double.parseDouble(parts[3]));
+			}
+			case "slam" -> {
+				mode = Mode.SLAM;
+				yaw = begin + Mth.wrapDegrees(Float.parseFloat(parts[1]) - begin);
+				flight = new Vec3(Double.parseDouble(parts[2]) / 7, 0, Double.parseDouble(parts[3]) / 7);
+			}
+			default -> {
+				if (mode == Mode.LANCE) {
+					player.setDeltaMovement(player.getDeltaMovement().multiply(0.3, 1, 0.3));
+				}
+				mode = Mode.NONE;
+			}
+		}
+	}
+
+	private static void face(LocalPlayer player, float yaw) {
+		player.setYRot(yaw);
+		player.setYHeadRot(yaw);
+		player.yBodyRot = yaw;
+	}
+
+	private static Vec3 ahead(float yaw) {
+		double a = Math.toRadians(yaw);
+		return new Vec3(-Math.sin(a), 0, Math.cos(a));
+	}
+
+	private static void unhook(String how) {
+		ClientPlayNetworking.send(new Net.Act("unhook", how));
+	}
+
+	static void tick(Minecraft client, LocalPlayer player) {
+		if (mode == Mode.NONE) {
+			return;
+		}
+		if (!player.isAlive() || player.isSpectator()) {
+			mode = Mode.NONE;
+			return;
+		}
+		time++;
+		Vec3 moving = player.getDeltaMovement(), at = player.position();
+		switch (mode) {
+			case LANCE -> {
+				float steer = (client.options.keyRight.isDown() ? 1 : 0) - (client.options.keyLeft.isDown() ? 1 : 0);
+				turning += (steer * turn - turning) * 0.18F;
+				yaw += turning;
+				face(player, yaw);
+				player.setXRot(player.getXRot() + (12 - player.getXRot()) * 0.15F);
+				Vec3 way = ahead(yaw).scale(speed * Math.min(1, 0.3 + time * 0.11));
+				player.setDeltaMovement(way.x, Math.min(0, moving.y), way.z);
+				if (time > 200) {
+					mode = Mode.NONE;
+				}
+			}
+			case HOLD -> {
+				face(player, begin);
+				player.setDeltaMovement(0, Math.min(0, moving.y), 0);
+				if (time >= until) {
+					mode = Mode.NONE;
+				}
+			}
+			case SLING -> {
+				Vec3 to = spot.subtract(at.add(0, 1, 0));
+				Vec3 way = to.normalize();
+				stuck = time > 4 && at.distanceTo(last) < 0.12 ? stuck + 1 : 0;
+				if (!DungeonModClient.KEYS.get(Slot.ABILITY_1).isDown()) {
+					if (time <= 4) { // changed their mind
+						player.setDeltaMovement(way.scale(0.2));
+						mode = Mode.NONE;
+						unhook("cancel");
+					} else {
+						launch(player, way);
+					}
+				} else if (to.length() < 1.6 || stuck > 2 || time > 60) { // all the way in, with a hop at the end
+					player.setDeltaMovement(way.x * 0.22, 0.44, way.z * 0.22);
+					mode = Mode.NONE;
+					unhook("end");
+				} else {
+					player.setDeltaMovement(way.scale(Math.min(Math.min(1.05, 0.2 + time * 0.12), to.length() * 0.6)));
+				}
+				last = at;
+			}
+			case FLY -> {
+				if (time > 2 && (player.onGround() || player.isInWater()) || time > 80) {
+					mode = Mode.NONE;
+					return;
+				}
+				boolean blocked = player.horizontalCollision;
+				flight = new Vec3(blocked ? flight.x * 0.3 : flight.x, player.verticalCollision && flight.y > 0 ? 0 : flight.y - GRAVITY, blocked ? flight.z * 0.3 : flight.z);
+				player.setDeltaMovement(flight);
+			}
+			case SLAM -> {
+				int i = Math.min(time, AROUND.length - 1);
+				face(player, time < 7 ? begin + (yaw - begin) * Mth.sin(time / 7F * Mth.PI / 2) : yaw + AROUND[i]);
+				Vec3 step = time <= 7 ? flight : Vec3.ZERO;
+				player.setDeltaMovement(step.x, Math.min(0, moving.y), step.z);
+				if (time >= 47) {
+					mode = Mode.NONE;
+				}
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** Off the rope and toward wherever they're looking, but no more than 60 degrees away from it. */
+	private static void launch(LocalPlayer player, Vec3 rope) {
+		Vec3 look = player.getLookAngle();
+		double angle = Math.acos(Mth.clamp(look.dot(rope), -1, 1)), most = Math.toRadians(60);
+		if (angle > most) {
+			double t = most / angle, sin = Math.sin(angle);
+			look = sin < 0.01 ? rope : rope.scale(Math.sin((1 - t) * angle) / sin).add(look.scale(Math.sin(t * angle) / sin)).normalize();
+		}
+		flight = look.scale(0.76).add(0, 0.16, 0);
+		player.setDeltaMovement(flight);
+		mode = Mode.FLY;
+		time = 0;
+		unhook("launch");
+	}
+}

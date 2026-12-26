@@ -234,6 +234,10 @@ public final class Bolt {
 				draw(from, at = target.getBoundingBox().getCenter());
 				return true; // it's theirs now
 			}
+			if (target instanceof ServerPlayer player && owner instanceof Mob && Hero.of(player).arms.hooks.deflects(this, owner, from)) {
+				at = from;
+				return !swallowed;
+			}
 			onHit.accept(target, flown + from.distanceTo(target.position()));
 			if (pierce-- <= 0) {
 				draw(from, target.getBoundingBox().getCenter());

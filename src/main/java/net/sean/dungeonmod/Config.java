@@ -142,6 +142,27 @@ public final class Config {
 		public float guardStart = 25, counterCost = 45, guardRefill = 14;
 		public int guardWait = 30;
 		public double counterStrength = 1.35, counterReach = 5.6, counterPush = 0.85;
+
+		/** War Hammer. The lists go by stage of Momentum, 1 to 4, in percent. hammerReturn is how long it waits before it goes back to dragging. */
+		public double hammerReach = 4, hammerPush = 0.75;
+		public float hammerArc = 175, hammerPushUp = 15, hammerSlow = 12, hammerSwingSlow = 25;
+		public int[] hammerSpeed = {100, 115, 135, 160}, hammerDamage = {100, 100, 110, 120};
+		public int hammerDown = 28, hammerGrace = 0, hammerReturn = 30;
+		/** Earthshatter with no Momentum and with all of it. shatterEdge is percent of the push that's left at the edge. */
+		public int shatterCooldown = 80, shatterTicks = 22, shatterSlow = 30;
+		public double shatterWeak = 0.7, shatterStrong = 2.6, shatterLeast = 2.4, shatterMost = 7, shatterPush = 1.0, shatterLift = 0.5;
+		public float shatterEdge = 25;
+
+		/** Guard Spear. lanceSpeed is blocks and lanceTurn degrees, both each second. */
+		public float thrustBehind = 50, lanceSpeed = 8.5F, lanceTurn = 50;
+		public int lanceTicks = 80, lanceMost = 5, lanceCooldown = 120, lanceBleed = 60, vaultStun = 16;
+		public double lanceWidth = 0.7, lanceBump = 0.06, releaseStrength = 0.8, releasePush = 1.15, reversalStrength = 2.2, vaultFour = 3.4, vaultFive = 4.2, vaultRadius = 4.5;
+
+		/** Hook Swords. The meter is in percent: how much one enemy hit gives, how long it holds in ticks, how much goes each second after that, and what each move costs. */
+		public float hookGain = 3, hookDecay = 20, hookGuardCost = 65, hookLinkCost = 75, hookSlingCost = 90, hookSlamCost = 95;
+		public int hookWait = 100, hookBleed = 60, hookLinkTicks = 80, hookSlamStun = 44;
+		public double hookCross = 1.8, hookParry = 2, hookLinkStrength = 1.25, hookLinkMost = 1.8, hookLinkReach = 3.9, hookSlingRange = 18, hookSlamRange = 5, hookSlamStrength = 12;
+		public float hookLinkSlow = 25;
 	}
 
 	public static final class Pings {

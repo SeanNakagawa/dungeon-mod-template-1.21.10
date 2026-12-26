@@ -154,7 +154,7 @@ public enum Status {
 	}
 
 	public static boolean isHelpless(LivingEntity target) {
-		return has(target, FREEZE) || has(target, STUN);
+		return has(target, FREEZE) || has(target, STUN) || Grip.isHeld(target);
 	}
 
 	public static void cleanse(LivingEntity target) {
@@ -248,7 +248,7 @@ public enum Status {
 			}
 		}
 		if (target instanceof Mob mob) {
-			mob.setNoAi(stopped);
+			mob.setNoAi(stopped || Grip.isHeld(mob));
 		}
 	}
 }

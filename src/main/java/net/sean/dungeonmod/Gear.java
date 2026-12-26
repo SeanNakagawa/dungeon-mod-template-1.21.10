@@ -201,7 +201,7 @@ public final class Gear {
 
 	/** The orb floating around this player, or null. Any weapon will do, they float by themselves. */
 	public static OrbKind orb(Player player) {
-		return isWeapon(player.getMainHandItem()) ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
+		return isWeapon(player.getMainHandItem()) && held(player).type.hold != WeaponType.Hold.PAIR ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
 	}
 
 	/** Everything that's on and counts: armor, equipment, and what's in your hands. */
@@ -214,7 +214,7 @@ public final class Gear {
 			}
 			if (slot == EquipmentSlot.OFFHAND) {
 				// A second weapon hits with its own Attack, but only the main one's stats count.
-				if (stack.has(ORB)) {
+				if (stack.has(ORB) && held(player).type.hold != WeaponType.Hold.PAIR) {
 					all.add(stack);
 				}
 			} else if (slot.isArmor() ? armorSlot(stack) == slot : !stack.has(ORB) && !stack.has(EQUIP) && armorSlot(stack) == null) {

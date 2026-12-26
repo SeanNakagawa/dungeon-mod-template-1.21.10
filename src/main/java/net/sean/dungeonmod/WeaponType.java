@@ -13,8 +13,9 @@ public enum WeaponType {
 	SHORTSWORD("Shortsword", Hold.DUAL, Formulas.Kind.MELEE, 30, 7, 3.3, 130),
 	DAGGER("Dagger", Hold.DUAL, Formulas.Kind.MELEE, 17, 4, 2.7, 90),
 	AXE("Axe", Hold.DUAL, Formulas.Kind.MELEE, 35, 8, 3.4, 156),
-	HAMMER("Hammer", Hold.TWO_HANDED, Formulas.Kind.MELEE, 82, 19, 3.2, 360),
-	SPEAR("Spear", Hold.TWO_HANDED, Formulas.Kind.MELEE, 44, 10, 6, 0),
+	HAMMER("Hammer", Hold.TWO_HANDED, Formulas.Kind.MELEE, 95, 21, 4, 175),
+	SPEAR("Spear", Hold.TWO_HANDED, Formulas.Kind.MELEE, 58, 10, 5.2, 0),
+	HOOKS("Hook Swords", Hold.PAIR, Formulas.Kind.MELEE, 27, 6, 3, 100),
 	CHAIN("Flail", Hold.TWO_HANDED, Formulas.Kind.MELEE, 48, 14, 10, 0),
 
 	// Magic. reach is how far it flies.
@@ -43,6 +44,7 @@ public enum WeaponType {
 		TWO_HANDED("Two-handed. Only an orb counts in your off hand."),
 		ONE_HANDED("One-handed. Goes with an orb."),
 		DUAL("One-handed. Hold two to strike faster, or pair it with an orb."),
+		PAIR("Always a pair, one for each hand. Whatever is in your off hand waits until you put them away."),
 		OFF_HAND("Goes in your off hand, beside any weapon.");
 
 		public final String description;

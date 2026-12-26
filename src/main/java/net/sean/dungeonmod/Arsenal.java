@@ -29,8 +29,9 @@ public final class Arsenal {
 			case SHORTSWORD -> hero.arms.rhythm(weapon, step);
 			case DAGGER -> hero.arms.stabs(weapon, step);
 			case LONGSWORD -> longsword(hero, weapon, step % 2 == 0);
-			case HAMMER -> hammer(hero, weapon);
-			case SPEAR -> spear(hero, weapon, step % 3 == 2);
+			case HAMMER -> hero.arms.hammer.swing(weapon);
+			case SPEAR -> hero.arms.spear.thrust(weapon);
+			case HOOKS -> hero.arms.hooks.weave(weapon, step);
 			case CHAIN -> hero.arms.launch(weapon, step);
 			case STAFF -> staff(hero, weapon);
 			case WAND -> wand(hero, weapon);
@@ -101,26 +102,6 @@ public final class Arsenal {
 		hero.after(5, () -> {
 			hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.75F);
 			sweep(hero, weapon, 1, 0.45, 0.12);
-		});
-		return swing(hero, weapon);
-	}
-
-	/** Slow, all around where it lands, and it stuns for a moment. */
-	private static int hammer(Hero hero, Gear.Weapon weapon) {
-		hero.play(Move.OVERHEAD);
-		hero.after(9, () -> slam(hero, weapon, hero.player.position().add(hero.ahead().scale(2.2)), weapon.type().reach, 1, 0.35, Status.STUN));
-		return swing(hero, weapon);
-	}
-
-	/** Long and thin, through everyone in a row. Every third one steps in and hits harder. */
-	private static int spear(Hero hero, Gear.Weapon weapon, boolean lunge) {
-		hero.play(Move.THRUST);
-		if (lunge) {
-			hero.push(hero.ahead().scale(0.65).add(0, 0.12, 0));
-		}
-		hero.after(3, () -> {
-			hero.sound(SoundEvents.SPEAR_ATTACK.value(), 1, lunge ? 0.8F : 1.1F);
-			line(hero, weapon, 1.6, lunge ? 1.5 : 1, 0.35, ParticleTypes.CRIT);
 		});
 		return swing(hero, weapon);
 	}

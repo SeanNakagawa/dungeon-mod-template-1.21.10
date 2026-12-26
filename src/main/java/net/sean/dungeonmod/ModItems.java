@@ -49,8 +49,8 @@ public final class ModItems {
 	public static final Item LONGSWORD = weapon("iron_longsword", WeaponType.LONGSWORD, 62, StatBlock.of(Stat.BRUTE, 8));
 	public static final Item SHORTSWORD = weapon("duelist_shortsword", WeaponType.SHORTSWORD, 30, StatBlock.of(Stat.CRIT_CHANCE, 3));
 	public static final Item DAGGER = weapon("shadow_dagger", WeaponType.DAGGER, 17, StatBlock.of(Stat.CRIT_CHANCE, 5, Stat.MULTI_HIT, 5));
-	public static final Item HAMMER = weapon("stone_hammer", WeaponType.HAMMER, 82, StatBlock.of(Stat.DEFENSE, 6));
-	public static final Item SPEAR = weapon("guard_spear", WeaponType.SPEAR, 44, StatBlock.of(Stat.CRIT_DAMAGE, 10));
+	public static final Item HAMMER = weapon("stone_hammer", WeaponType.HAMMER, 95, StatBlock.of(Stat.DEFENSE, 6));
+	public static final Item SPEAR = weapon("guard_spear", WeaponType.SPEAR, 58, StatBlock.of(Stat.CRIT_DAMAGE, 10));
 	public static final Item CHAIN_WHIP = weapon("chain_whip", WeaponType.CHAIN, 48, StatBlock.of(Stat.ATTACK_POWER, 6));
 
 	public static final Item TRAINING_STAFF = weapon("training_staff", WeaponType.STAFF, 58, StatBlock.of(Stat.MANA, 20));
@@ -96,8 +96,10 @@ public final class ModItems {
 			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.CHAIN, 68, School.ARCANE)));
 	public static final Item RAZOR_WHIP = item("razor_whip", Item::new, unique("mythic", StatBlock.of(Stat.BRUTE, 15, Stat.MULTI_HIT, 12, Stat.CRIT_CHANCE, 8), "It's quieter than you'd think.", "razor")
 			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.CHAIN, 80, School.ARCANE)));
+	public static final Item HOOK_SWORDS = item("hook_swords", Item::new, unique("legendary", StatBlock.of(Stat.BRUTE, 12, Stat.CRIT_CHANCE, 8, Stat.MOVE_SPEED, 5), "They were never meant to be used one at a time.")
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.HOOKS, 31, School.ARCANE)));
 	public static final Item GATEBREAKER = item("gatebreaker", Item::new, unique("rare", StatBlock.of(Stat.ATTACK_POWER, 10, Stat.DEFENSE, 8), "There used to be a gate.", "gatebreaker")
-			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.HAMMER, 105, School.ARCANE)));
+			.component(Gear.WEAPON, new Gear.Weapon(WeaponType.HAMMER, 115, School.ARCANE)));
 	public static final Item WARDENS_OATH = item("wardens_oath", Item::new, unique("rare", StatBlock.of(Stat.MAX_HEALTH, 22, Stat.DEFENSE, 10), "Nobody passes.", "wardens_oath").component(Gear.EQUIP, EquipSlot.NECKLACE.kind));
 	public static final Item HEARTWOOD_LOCKET = item("heartwood_locket", Item::new, unique("epic", StatBlock.of(Stat.MAX_HEALTH, 20, Stat.HEALING, 12, Stat.NATURE_ARCANA, 10), "Something in it is still growing.", "heartwood").component(Gear.EQUIP, EquipSlot.NECKLACE.kind));
 	public static final Item TWIN_BAND = item("twin_band", Item::new, unique("epic", StatBlock.of(Stat.CRIT_CHANCE, 5, Stat.MAX_HEALTH, 12), "There's another one somewhere.", "twin_bond").component(Gear.EQUIP, EquipSlot.RING_1.kind));
@@ -182,7 +184,7 @@ public final class ModItems {
 			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
 	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
 	public static final List<Item> ARMOR = java.util.stream.Stream.concat(java.util.stream.Stream.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS), SETS.stream()).toList();
-	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, RAZOR_WHIP, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
+	public static final List<Item> UNIQUES = List.of(UNBURIED_GREATSWORD, WIDOWS_CHAIN, RAZOR_WHIP, HOOK_SWORDS, GATEBREAKER, SINGULARITY, HOURGLASS, STARFALL_CODEX, RIFTBLADE, CRIMSON_CHALICE,
 			WARDENS_OATH, HEARTWOOD_LOCKET, TWIN_BAND, MAGISTERS_EYE, BROKEN_CREST);
 
 	private static Item weapon(String name, WeaponType type, float attack, StatBlock stats, Trait... traits) {

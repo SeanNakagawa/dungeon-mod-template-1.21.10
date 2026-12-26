@@ -72,6 +72,7 @@ public class DungeonModClient implements ClientModInitializer {
 	private static int pushTicks;
 	private static boolean guarding; // right click, for weapons that hold it down
 	private static boolean flat, stopping; // whether the push also decides up and down, and ends on the spot
+	private static int heft; // which way the hammer pulls them, 1 to the right
 	private static boolean holding; // left click, for drawing a bow
 	private static Vec3 push = Vec3.ZERO;
 
@@ -112,6 +113,7 @@ public class DungeonModClient implements ClientModInitializer {
 		CHARACTER = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.character", InputConstants.Type.KEYBOARD, InputConstants.KEY_U, category), IN_DUNGEON);
 		PING = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category), IN_DUNGEON);
 
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(WeaponMotion.LAYER, 1400, WeaponMotion::new);
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
 		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
 			int before = ClientState.get(Net.Field.COINS);
@@ -125,6 +127,24 @@ public class DungeonModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Chain.TYPE, (payload, context) -> Chains.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Held.TYPE, (payload, context) -> Carried.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Fell.TYPE, (payload, context) -> Carried.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Sash.TYPE, (payload, context) -> Swings.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Crack.TYPE, (payload, context) -> Swings.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Form.TYPE, (payload, context) -> {
+			Minecraft client = context.client();
+			if (client.level != null && client.level.getEntity(payload.entity()) instanceof AbstractClientPlayer player && WeaponMotion.of(player) != null) {
+				if (payload.motion() == 0) {
+					WeaponMotion.of(player).stop();
+					return;
+				}
+				WeaponMotion.of(player).play(net.sean.dungeonmod.Motion.values()[payload.motion() - 1], payload.ticks(), payload.start());
+				if (player == client.player) {
+					wantedFor = 0; // that press was used
+					heft = payload.motion() - 1 == net.sean.dungeonmod.Motion.HAMMER_LEFT.ordinal() ? -1 : payload.motion() - 1 == net.sean.dungeonmod.Motion.HAMMER_RIGHT.ordinal() ? 1 : 0;
+				}
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Effects.TYPE, (payload, context) -> Overlay.effects(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
@@ -148,6 +168,9 @@ public class DungeonModClient implements ClientModInitializer {
 			Marks.clear();
 			Props.clear();
 			Chains.clear();
+			Carried.clear();
+			Swings.clear();
+			Ride.stop();
 			GuardView.stop();
 			Overlay.clear();
 			lastPhase = 0;
@@ -168,6 +191,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Marks.register();
 		Props.register();
 		Chains.register();
+		Swings.register();
 		EquipmentPanel.register();
 		LootFilter.register();
 		ClientState.loadPins();
@@ -246,6 +270,7 @@ public class DungeonModClient implements ClientModInitializer {
 					pushTicks = Math.max(0, pushTicks - 1);
 				}
 			}
+			case "ride" -> Ride.start(client.player, text);
 			case "notice" -> { // words, smaller words, and maybe a color
 				String[] parts = text.split("\\|");
 				Popups.banner(parts[0], parts.length > 1 ? parts[1] : "", parts.length > 2 ? Integer.parseInt(parts[2]) : 0xFFFFFF);
@@ -277,12 +302,23 @@ public class DungeonModClient implements ClientModInitializer {
 				animation.tick();
 				other.yBodyRot = other.getYRot(); // face where you're swinging
 			}
+			WeaponMotion motion = WeaponMotion.of(other);
+			if (motion != null) {
+				motion.tick(animation != null && animation.isActive());
+				if (motion.playing() != null) {
+					other.yBodyRot = other.getYRot();
+				}
+			}
 		}
 		if (client.isPaused()) {
 			return;
 		}
 		Props.tick();
 		Chains.tick();
+		Swings.tick();
+		Ride.tick(client, player);
+		lean(player);
+		Carried.tick(client);
 		GuardView.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;
@@ -329,11 +365,11 @@ public class DungeonModClient implements ClientModInitializer {
 			client.gui.setScreen(new SkillScreen());
 		}
 		if (guarding) { // every tick, for as long as it's down
-			if (KEYS.get(Slot.SECONDARY).isDown() && fighting()) {
+			if (KEYS.get(Slot.SECONDARY).isDown() && fighting() && client.gui.screen() == null) {
 				ClientPlayNetworking.send(new Net.Press(Slot.SECONDARY.ordinal()));
 			} else {
 				guarding = false;
-				ClientPlayNetworking.send(new Net.Act("let_go", ""));
+				ClientPlayNetworking.send(new Net.Act("let_go", client.gui.screen() == null && fighting() ? "" : "menu"));
 			}
 		}
 		if (wantedFor > 0) {
@@ -356,6 +392,20 @@ public class DungeonModClient implements ClientModInitializer {
 			client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		}
 		lastPhase = phase;
+	}
+
+	/** A heavy swing takes them along with it a little, if they're walking. Less once the hammer carries itself. */
+	private static void lean(LocalPlayer player) {
+		WeaponMotion motion = WeaponMotion.of(player);
+		if (heft == 0 || motion == null || motion.playing() == null) {
+			return;
+		}
+		float k = (motion.part(0) - 0.32F) / 0.44F;
+		Vec3 speed = player.getDeltaMovement();
+		if (k > 0 && k < 1 && player.onGround() && speed.horizontalDistance() > 0.04) {
+			double yaw = Math.toRadians(player.getYRot()), pull = 0.028 * Math.sin(k * Math.PI) * (ClientState.get(Net.Field.HAMMER) > 2 ? 0.4 : 1) * heft;
+			player.setDeltaMovement(speed.add(-Math.cos(yaw) * pull, 0, -Math.sin(yaw) * pull));
+		}
 	}
 
 	private static CombatAnimation animation(AbstractClientPlayer player) {

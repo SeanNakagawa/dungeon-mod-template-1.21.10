@@ -72,6 +72,66 @@ public final class Net {
 		}
 	}
 
+	/** A whole pose for a 3D weapon, see Motion. motion is 0 to end it, ticks is how long all of it takes, and start is where to begin. */
+	public record Form(int entity, int motion, float ticks, float start) implements CustomPacketPayload {
+		public static final Type<Form> TYPE = new Type<>(DungeonMod.id("form"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Form> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Form::entity, ByteBufCodecs.VAR_INT, Form::motion,
+				ByteBufCodecs.FLOAT, Form::ticks, ByteBufCodecs.FLOAT, Form::start, Form::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Who someone is holding on to, and how, see Grip. An empty list lets go. */
+	public record Held(int owner, int how, List<Integer> mobs) implements CustomPacketPayload {
+		public static final Type<Held> TYPE = new Type<>(DungeonMod.id("held"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Held> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Held::owner, ByteBufCodecs.VAR_INT, Held::how,
+				ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Held::mobs, Held::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** An enemy knocked flat, which way, and for how long. */
+	public record Fell(int mob, float x, float z, int ticks) implements CustomPacketPayload {
+		public static final Type<Fell> TYPE = new Type<>(DungeonMod.id("fell"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Fell> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Fell::mob, ByteBufCodecs.FLOAT, Fell::x,
+				ByteBufCodecs.FLOAT, Fell::z, ByteBufCodecs.VAR_INT, Fell::ticks, Fell::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** The red sash between someone and their thrown swords. state is 1 when it's thrown and 0 when it's gone. */
+	public record Sash(int owner, double x, double y, double z, int state) implements CustomPacketPayload {
+		public static final Type<Sash> TYPE = new Type<>(DungeonMod.id("sash"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Sash> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Sash::owner, ByteBufCodecs.DOUBLE, Sash::x,
+				ByteBufCodecs.DOUBLE, Sash::y, ByteBufCodecs.DOUBLE, Sash::z, ByteBufCodecs.VAR_INT, Sash::state, Sash::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Broken ground, for show. */
+	public record Crack(double x, double y, double z, float radius, int ticks) implements CustomPacketPayload {
+		public static final Type<Crack> TYPE = new Type<>(DungeonMod.id("crack"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Crack> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, Crack::x, ByteBufCodecs.DOUBLE, Crack::y,
+				ByteBufCodecs.DOUBLE, Crack::z, ByteBufCodecs.FLOAT, Crack::radius, ByteBufCodecs.VAR_INT, Crack::ticks, Crack::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A number that pops off whoever got hit. */
 	public record Number(int on, double x, double y, double z, int amount, int style, int color, int icon) implements CustomPacketPayload {
 		public static final Type<Number> TYPE = new Type<>(DungeonMod.id("number"));
@@ -235,7 +295,9 @@ public final class Net {
 		/** Seconds until it falls apart, seconds so far, the deepest floor this player can enter, the ability they're picking someone for plus 1, and see Combos. */
 		LEFT, TIME, DEEPEST, AIMING, COMBO, COMBO_WITH, COMBO_LEFT,
 		/** Momentum out of 10, Guard Integrity plus 1 while a longsword is out, and percent of the time left to dash back. */
-		MOMENTUM, GUARD, RETURN
+		MOMENTUM, GUARD, RETURN,
+		/** The hammer's stage plus 1, how many are on the spear plus 1 while charging and percent of the charge left, the hooks' meter plus 1, and whether they're listening for a button. */
+		HAMMER, LANCE, LANCE_LEFT, HOOKS, HOOKED
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -252,6 +314,11 @@ public final class Net {
 		PayloadTypeRegistry.serverboundPlay().register(Act.TYPE, Act.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Tell.TYPE, Tell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Play.TYPE, Play.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Form.TYPE, Form.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Held.TYPE, Held.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Fell.TYPE, Fell.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Sash.TYPE, Sash.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Crack.TYPE, Crack.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
@@ -280,7 +347,8 @@ public final class Net {
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
 				case "release" -> hero.release();
-				case "let_go" -> hero.arms.release();
+				case "let_go" -> hero.arms.release(payload.which);
+				case "unhook" -> hero.arms.hooks.unhook(payload.which);
 				case "filter" -> hero.filter(payload.which);
 				case "ping" -> Pings.make(context.player());
 				case "altar" -> Altar.answer(context.player(), payload.which);
@@ -335,6 +403,12 @@ public final class Net {
 		put(values, Field.MOMENTUM, hero.arms.shownMomentum());
 		put(values, Field.GUARD, Gear.held(player).type() == WeaponType.LONGSWORD ? 1 + Math.round(hero.arms.guard()) : 0);
 		put(values, Field.RETURN, hero.arms.shownReturn());
+		WeaponType type = Gear.held(player).type();
+		put(values, Field.HAMMER, type == WeaponType.HAMMER ? 1 + hero.arms.hammer.stage() : 0);
+		put(values, Field.LANCE, hero.arms.spear.isCharging() ? 1 + hero.arms.spear.caught() : 0);
+		put(values, Field.LANCE_LEFT, hero.arms.spear.left());
+		put(values, Field.HOOKS, type == WeaponType.HOOKS ? 1 + Math.round(hero.arms.hooks.meter() * 10) : 0);
+		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));
 		if (extra != null) {
@@ -439,5 +513,38 @@ public final class Net {
 				ServerPlayNetworking.send(other, payload);
 			}
 		}
+	}
+
+	private static void around(ServerPlayer player, CustomPacketPayload payload) {
+		if (ServerPlayNetworking.canSend(player, payload.type())) {
+			ServerPlayNetworking.send(player, payload);
+		}
+		for (ServerPlayer other : PlayerLookup.tracking(player)) {
+			if (other != player) {
+				ServerPlayNetworking.send(other, payload);
+			}
+		}
+	}
+
+	static void form(ServerPlayer player, Motion motion, float ticks, float start) {
+		around(player, new Form(player.getId(), motion == null ? 0 : motion.ordinal() + 1, ticks, start));
+	}
+
+	static void grip(ServerPlayer player, int how, List<Integer> mobs) {
+		around(player, new Held(player.getId(), how, mobs));
+	}
+
+	static void sash(ServerPlayer player, net.minecraft.world.phys.Vec3 at, int state) {
+		around(player, new Sash(player.getId(), at.x, at.y, at.z, state));
+	}
+
+	static void fell(net.minecraft.world.entity.Mob mob, net.minecraft.world.phys.Vec3 way, int ticks) {
+		if (mob.level() instanceof ServerLevel level) {
+			near(level, new Fell(mob.getId(), (float) way.x, (float) way.z, ticks), mob.getX(), mob.getZ(), 80);
+		}
+	}
+
+	static void crack(ServerLevel level, net.minecraft.world.phys.Vec3 at, double radius, int ticks) {
+		near(level, new Crack(at.x, at.y, at.z, (float) radius, ticks), at.x, at.z, 80);
 	}
 }

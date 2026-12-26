@@ -63,6 +63,7 @@ public class DungeonMod implements ModInitializer {
 			Bolt.clearAll();
 			Thrown.clearAll();
 			Status.clearAll();
+			Grip.clearAll();
 			Pings.clearAll();
 			Cutscenes.stop();
 		});

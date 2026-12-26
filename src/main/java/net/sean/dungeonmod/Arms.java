@@ -34,6 +34,11 @@ public final class Arms {
 	private static final AttachmentType<Boolean> BLOCKING = AttachmentRegistry.create(DungeonMod.id("blocking"),
 			builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
+	/** What someone's whole body is busy with. Everyone's game knows, since it changes the camera and whether they can jump. */
+	public static final int FREE = 0, CHARGING = 1, FINISHING = 2, TURNING = 3, THROWING = 4, FLYING = 5;
+	private static final AttachmentType<Integer> ACTION = AttachmentRegistry.create(DungeonMod.id("action"),
+			builder -> builder.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
+
 	private final Hero hero;
 	private int now, held = -99;
 	private double spare; // parts of a tick left over, so small speed bonuses add up
@@ -46,9 +51,15 @@ public final class Arms {
 	private float guard = 100;
 	private int guardRests, counterUntil = -1, side = 1;
 	private boolean blocking;
+	final Hammer hammer;
+	final Spear spear;
+	final Hooks hooks;
 
 	Arms(Hero hero) {
 		this.hero = hero;
+		hammer = new Hammer(hero, this);
+		spear = new Spear(hero);
+		hooks = new Hooks(hero, this);
 	}
 
 	public static void register() {
@@ -64,9 +75,21 @@ public final class Arms {
 		return player.getAttachedOrElse(BLOCKING, false);
 	}
 
+	public static int action(Player player) {
+		return player.getAttachedOrElse(ACTION, FREE);
+	}
+
+	void act(int what) {
+		if (what == FREE) {
+			hero.player.removeAttached(ACTION);
+		} else {
+			hero.player.setAttached(ACTION, what);
+		}
+	}
+
 	/** Weapons where right click is something you hold down. */
 	public static boolean isHeld(WeaponType type) {
-		return type == WeaponType.CHAIN || type == WeaponType.LONGSWORD;
+		return type == WeaponType.CHAIN || type == WeaponType.LONGSWORD || type == WeaponType.SPEAR || type == WeaponType.HOOKS;
 	}
 
 	// ---- Every tick ----
@@ -81,6 +104,9 @@ public final class Arms {
 			back = null;
 		}
 		boolean helpless = Status.isHelpless(hero.player) || Downed.is(hero.player);
+		hammer.tick();
+		spear.tick(helpless);
+		hooks.tick(helpless);
 		if (woundAt >= 0) {
 			if (helpless) {
 				woundAt = -1;
@@ -106,6 +132,9 @@ public final class Arms {
 		hero.endBuff("phantom_rush");
 		woundAt = -1;
 		held = -99;
+		hammer.reset();
+		spear.reset();
+		hooks.reset();
 		if (flail != null) {
 			flail.remove();
 			flail = null;
@@ -147,18 +176,31 @@ public final class Arms {
 					raise();
 				}
 			}
+			case HAMMER -> hammer.shatter();
+			case SPEAR -> spear.press();
+			case HOOKS -> hooks.press();
 			default -> {
 			}
 		}
 	}
 
-	/** Right click came up. */
-	void release() {
+	/** Right click came up. how is empty when they meant it, and not when a menu opened or something like that. */
+	void release(String how) {
 		held = -99;
+		spear.letGo();
+		hooks.letGo(how.isEmpty());
 	}
 
 	/** Left click while the right one is doing something. Returns whether it was for us. */
 	boolean primary() {
+		WeaponType type = Gear.held(hero.player).type();
+		if (type == WeaponType.HAMMER) {
+			hammer.press();
+		} else if (type == WeaponType.SPEAR) {
+			return spear.primary();
+		} else if (type == WeaponType.HOOKS) {
+			return hooks.primary();
+		}
 		if (blocking) {
 			counter();
 			return true;
@@ -199,6 +241,37 @@ public final class Arms {
 		return flail != null;
 	}
 
+	/** The hammer's Momentum, 0 to 4. */
+	public int hammerStage() {
+		return hammer.stage();
+	}
+
+	/** Whether it's still in front of them after the first swing. */
+	public boolean isHammerUp() {
+		return hammer.isLeft();
+	}
+
+	public boolean isCharging() {
+		return spear.isCharging();
+	}
+
+	public int caught() {
+		return spear.caught();
+	}
+
+	public float hookMeter() {
+		return hooks.meter();
+	}
+
+	public void setHookMeter(float amount) {
+		hooks.setMeter(amount);
+	}
+
+	/** What the Hook Swords are doing: "", "listen", "guard", "linked", "sling" or "slam". */
+	public String hooksDoing() {
+		return hooks.isLinked() ? "linked" : hooks.isFlying() ? "sling" : hooks.isThrowing() ? "slam" : hooks.isGuarding() ? "guard" : hooks.isListening() ? "listen" : "";
+	}
+
 	/** For testing. */
 	public void setGuard(float amount) {
 		guard = amount;
@@ -207,14 +280,14 @@ public final class Arms {
 	// ---- Shared ----
 
 	/** Whole ticks to wait. What's left over counts toward the next one, or 2% faster would never be faster at all. */
-	private int beat(double ticks) {
+	int beat(double ticks) {
 		spare += ticks;
 		int whole = Math.max(1, (int) Math.floor(spare));
 		spare = Math.max(-1, Math.min(1, spare - whole));
 		return whole;
 	}
 
-	private double swing(Gear.Weapon weapon) {
+	double swing(Gear.Weapon weapon) {
 		return weapon.type().swing / (1 + hero.stats().get(Stat.ATTACK_SPEED) / 100.0);
 	}
 
@@ -740,6 +813,7 @@ public final class Arms {
 
 	/** Takes what it can off a hit from the front. amount is in game health, after Defense. Returns what gets through. */
 	float soak(DamageSource source, float amount) {
+		amount = hooks.soak(source, amount);
 		if (!blocking || amount <= 0) {
 			return amount;
 		}

@@ -4,7 +4,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.sean.dungeonmod.Arms;
 
-/** Steps back behind your shoulder while you block with a longsword, and back into first person after. Only if you were in first person, and only if you want it. */
+/** Steps back behind your shoulder while you block with a longsword or do something with your whole body, and back into first person after. Only if you were in first person, and only if you want it. */
 public final class GuardView {
 	private static final float STEP = 0.17F;
 	private static boolean active;
@@ -19,7 +19,7 @@ public final class GuardView {
 	}
 
 	static void tick(Minecraft client) {
-		boolean blocking = client.player != null && Arms.isBlocking(client.player) && LootFilter.blockView() && !CutscenePlayer.isPlaying();
+		boolean blocking = client.player != null && (Arms.isBlocking(client.player) || wide(Arms.action(client.player))) && LootFilter.blockView() && !CutscenePlayer.isPlaying();
 		if (!active && blocking && client.options.getCameraType().isFirstPerson()) {
 			active = true;
 			now = 0;
@@ -38,6 +38,11 @@ public final class GuardView {
 			stop();
 			client.options.setCameraType(CameraType.FIRST_PERSON);
 		}
+	}
+
+	/** Moves that turn the whole body around, or that you have to see from outside. */
+	private static boolean wide(int action) {
+		return action == Arms.CHARGING || action == Arms.FINISHING || action == Arms.TURNING || action == Arms.THROWING;
 	}
 
 	/** How far back the camera is, from 0 at your eyes to 1. */

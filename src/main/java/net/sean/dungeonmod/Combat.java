@@ -27,7 +27,7 @@ public final class Combat {
 	public static boolean hit(Hero hero, Mob mob, Hit hit) {
 		ServerPlayer player = hero.player;
 		ServerLevel level = player.level();
-		if (!mob.isAlive()) {
+		if (!mob.isAlive() || Grip.isHeld(mob)) {
 			return false;
 		}
 		if (Brain.isUntouchable(mob)) {
@@ -98,7 +98,7 @@ public final class Combat {
 
 	/** Burn and bleed damage. */
 	static void pulse(LivingEntity target, float damage, int color, int icon, Hero from) {
-		if (!(target.level() instanceof ServerLevel level) || target instanceof Mob mob && Brain.isUntouchable(mob)) {
+		if (!(target.level() instanceof ServerLevel level) || target instanceof Mob mob && (Brain.isUntouchable(mob) || Grip.isHeld(mob))) {
 			return;
 		}
 		target.damageCooldownTime = 0;
