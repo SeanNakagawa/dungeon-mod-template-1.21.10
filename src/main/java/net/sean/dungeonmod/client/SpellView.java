@@ -214,12 +214,13 @@ public final class SpellView {
 			int k = i * Cuboids.STRIDE;
 			float sx = f[k + 12], sy = f[k + 13], sz = f[k + 14];
 			double reach = Math.max(sx * len(f, k, 0), Math.max(sy * len(f, k, 1), sz * len(f, k, 2)));
-			double wx = bx + rx * f[k + 3] - fx * f[k + 11], wy = by + f[k + 7], wz = bz + rz * f[k + 3] - fz * f[k + 11], clear = Math.min(2.8, 0.45 + reach * 2);
+			boolean bends = reach > 1.6; // a long one reaches from one end to the other
+			double midZ = f[k + 11], mid = frame.world(midZ) - midZ, near = frame.near(midZ);
+			double wx = bx + rx * f[k + 3] - fx * (midZ + mid) + shown.drift.x * near, wz = bz + rz * f[k + 3] - fz * (midZ + mid) + shown.drift.z * near;
+			double wy = by + f[k + 7] + rise * (1 - near) + shown.drift.y * near, clear = Math.min(2.8, 0.45 + reach * 2);
 			if (first && wx * wx + wy * wy + wz * wz < clear * clear) {
 				continue; // right in their face
 			}
-			boolean bends = reach > 1.6; // a long one reaches from one end to the other
-			double midZ = f[k + 11], mid = frame.world(midZ) - midZ, near = frame.near(midZ);
 			int level = Math.max(1, Math.min(16, Math.round(f[k + 15] * 16)));
 			int color = 0xFF000000 | channel(f[k + 16]) << 16 | channel(f[k + 17]) << 8 | channel(f[k + 18]);
 			boolean glows = f[k + 22] >= 0.5F || PIECES.mats[i].name().startsWith("water") || PIECES.mats[i].name().startsWith("deep");

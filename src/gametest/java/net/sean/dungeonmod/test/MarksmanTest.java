@@ -86,6 +86,8 @@ public class MarksmanTest extends SystemsTest {
 		hold(item);
 		at(0, z, 0);
 		context.getInput().lookAt(0, pitch);
+		stat(Stat.CRIT_CHANCE, -100); // luck would get in the way of comparing
+		stat(Stat.MULTISHOT, -100);
 		context.waitTicks(4);
 	}
 
@@ -297,7 +299,6 @@ public class MarksmanTest extends SystemsTest {
 			enhanced = lost(mob) - before;
 		}
 		check(enhanced > head * 1.1, "an enhanced crit did " + enhanced + " and a headshot " + head);
-		stat(Stat.CRIT_CHANCE, 0);
 		System.out.println("POWER body " + body + " head " + head + " enhanced " + enhanced);
 	}
 
