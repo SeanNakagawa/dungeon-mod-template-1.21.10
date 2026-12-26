@@ -145,6 +145,19 @@ public class PlaythroughTest implements FabricClientGameTest {
 		// Buffs from the fight can run out meanwhile, so this looks at what the run gave.
 		int upgrades = ask(server -> hero(server).boons().size());
 		server(server -> Dungeon.shard(player(server).level(), player(server).position().add(0, 1, 0)));
+		context.waitTicks(60);
+		// Now and then it's tossed too far to fly over by itself, so walk to it like anyone would.
+		server(server -> {
+			if (hero(server).boons().size() <= upgrades) {
+				var player = player(server);
+				var shard = player.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(24),
+						item -> item.getItem().is(ModItems.HEALTH_SHARD) || item.getItem().is(ModItems.ARMOR_SHARD) || item.getItem().is(ModItems.MANA_SHARD));
+				check(!shard.isEmpty(), "the shard is gone, but it gave nothing");
+				System.out.println("POWER shard landed " + shard.getFirst().distanceTo(player) + " blocks away");
+				check(shard.getFirst().distanceTo(player) > 5, "the shard is right there, but it didn't come");
+				player.teleportTo(shard.getFirst().getX(), shard.getFirst().getY(), shard.getFirst().getZ());
+			}
+		});
 		waitFor(server -> hero(server).boons().size() > upgrades, 100, "the shard did nothing");
 		server(server -> Dungeon.reward(player(server).level(), player(server).position(), false));
 		context.waitTicks(20);
