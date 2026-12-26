@@ -344,7 +344,8 @@ public class PlaythroughTest implements FabricClientGameTest {
 				throw new AssertionError("no weapon for " + hero);
 			});
 			for (Slot slot : HeroClass.CHOICES) {
-				List<String> all = ask(server -> SkillTree.of(hero).stream().filter(node -> node.slot() == slot).map(SkillTree.Node::ability).toList());
+				List<String> all = ask(server -> SkillTree.of(hero).stream().filter(node -> node.slot() == slot).map(SkillTree.Node::ability)
+						.filter(id -> Abilities.school(id) == null).toList()); // SpellTest has the spells
 				List<String> names = new java.util.ArrayList<>(List.of(hero.starting(slot)));
 				names.addAll(all);
 				for (String name : names) {

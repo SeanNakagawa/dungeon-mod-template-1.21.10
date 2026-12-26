@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, four of them with a full set of moves, a demo weapon for every school of magic, and ten floors of randomly generated catacombs with six bosses.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, a mage with 44 spells, twelve ranged weapons with their own right clicks, placeholder balance everywhere, and ten floors of randomly generated catacombs with six bosses.
 
 ## Play it
 
@@ -21,13 +21,14 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | Button | Berserker |
 | --- | --- |
 | Left click: primary | Whatever your weapon does. With axes: right, left, then a spinning slam. Hold to keep swinging |
-| Right click: secondary | Your main hand's own move, see Weapons with their own right click. Other weapons have none yet |
+| Right click: secondary | Your main hand's own move, see Weapons with their own right click |
 | G: ability 1 | Red Cyclone. 40 mana, 8 seconds |
 | Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds |
 | Q: ultimate | Worldbreaker. Charges as you deal damage |
 | Left Control: extra | Your orb's ability, while one floats around you |
 | Y: ready up | Takes you to town if you're somewhere else. In a dungeon, opens an upgrade you haven't picked yet |
 | K: skill tree | Spend points, swap abilities, change class |
+| J: abilities | Choose what's on right click, G, Z and Q. Every spell explains itself here |
 | U: character | Permanent upgrades, reward pool, boss collections, and what this run gave you |
 | Middle mouse: ping | Marks a spot, enemy, chest or door for your party |
 | Tab: party board | Health, kills, damage, healing and ultimates, in the dungeon |
@@ -41,7 +42,7 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 
 ## Classes, stats and skills
 
-- Berserker is the real one. Mage and Marksman are placeholder kits, there to prove magic and bows work. Each class has its own level, points and tree.
+- Berserker is the finished one. The Mage has its spells but not its balance. The Marksman's abilities are still placeholders, its weapons aren't. Each class has its own level, points and tree.
 - Any class can use any weapon. The wrong one does 60% damage. Off-class Arcana, Mending, Multishot, Deadeye and Longshot count for half.
 - The inventory shows five stats where the crafting grid was. "All stats" opens the rest. Click a stat's square to choose your five.
 - Stats come from your class, skills, weapon, armor, equipment, upgrades found in the dungeon, and temporary buffs. They're all listed in `Stat.java`, and every damage number is worked out in `Formulas.java`.
@@ -53,9 +54,9 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 | One-handed melee, two at once if you like | Shortsword, dagger, axe |
 | Two-handed melee | Longsword, hammer, spear, flail (10 blocks) |
 | Magic | Staff, wand, tome, and orbs for the off hand beside any weapon |
-| Bows | Shortbow (click), longbow (hold and let go), crossbow, repeating crossbow |
-| Guns | Flintlock pistol, flintlock rifle, handcannon |
-| Thrown, always come back | Knife, tomahawk, spear, chakram |
+| Bows | Shortbow, longbow, crossbow, repeating crossbow, hand crossbows, heavy ballista |
+| Guns | Flintlock pistol, flintlock rifle, handcannon, Cinder Bellows, Rivet Mortar |
+| Thrown | Knife, tomahawk and javelin stay in what they hit until you rip them out. The chakram bounces and comes back |
 
 - Damage starts from the weapon's Attack, then Strength (melee), Deadeye (ranged) or Arcana (magic), then crits. Multi-Hit, Multishot and Pierce are chances for more hits, more shots, and going through enemies.
 - Rarities: Common, Uncommon, Rare, Epic, Legendary, Mythic. Every drop rolls its own numbers, up to 6% either way, and the worst of one rarity still beats the best Attack of the one below.
@@ -82,6 +83,29 @@ The main hand decides which one you have. Each type has one cooldown, so a secon
 | Guard Spear | One precise thrust, 5 blocks. Whoever stands right behind takes half | **Lance Dash**: hold to charge for up to 4 seconds, steer with A and D, and carry up to five enemies. Let go to throw them off bleeding. Left click with 1 to 3 caught is the **Impaling Reversal**, with 4 or 5 the **Spear Vault**. Walls and bosses stop you |
 | Hook Swords | **Weaver**: seven quick cuts, the last one an X that bleeds. Every enemy hit fills the meter by 3% | **Hook Arts**, paid with the meter, see below |
 
+### Ranged weapons
+
+Left click shoots, right click does this. The numbers are under `marksman` in the balance file, and it all happens in `Shots.java`.
+
+| Weapon | Left click | Right click |
+| --- | --- | --- |
+| Longbow | Hold to draw, let go to shoot. More charge is faster and harder | **Hunter's Focus**: 5 seconds of zoom that marks heads and adds headshot damage |
+| Shortbow | Quick arrows | **Fan Volley**: 9 arrows at once |
+| Crossbow | Hold to wind it up. Goes through 2 enemies and some armor | **Piercing Bolt**: loads a bolt that goes through 6 and most armor |
+| Repeating Crossbow | Hold for a steady stream | **Overload**: 4 seconds of faster fire, then a short rest |
+| Hand Crossbows | Left and right take turns | **Bolt Fan**: 7 bolts |
+| Heavy Ballista | Hold for a long time, then one huge bolt that kicks you back | **Anchor Shot**: sticks, then bursts, pushes and slows |
+| Flintlock Rifle | Hits at once | **Scope**: 3.2 times zoom |
+| Flintlock Pistol | Hits at once | **Iron sights**: 1.5 times zoom and a steady hand |
+| Throwing Knife, Tomahawk, Javelin | Stay in enemies and walls | **Rend**: rips all of them out at once. More in one enemy is more damage each |
+| Chakram | Bounces up to 7 times | **Recall**: brings it back early |
+| Cinder Bellows (Epic) | A cone of fire | **Backdraft**: one wide burst that throws them back |
+| Rivet Mortar (Epic) | A grenade that bounces and blows up | **Cluster Payload**: splits into 6 |
+
+- A shot in the head always crits. Your Crit Chance then becomes the chance for an **enhanced crit**, which adds twice as much.
+- Drawing a bow slows you down. Swapping weapons drops the charge, and doesn't reset any cooldown.
+- `chargeBar` picks how the charge looks: 0 a thin line, 1 notches, 2 silver.
+
 ### Hook Swords
 
 Legendary. The Twins drop them, and the Unburied does rarely. You always hold two, and whatever is in your off hand waits until you put them away.
@@ -105,7 +129,25 @@ A handcannon shot that lands close to you throws you into the air for a little h
 
 ### Magic
 
-Six schools with their own stat: Fire, Water, Nature, Dark, Arcane and Storm. Five more exist but have few spells so far: Gravity, Time, Cosmic, Void and Blood. A school's stat only helps that school. Some of them react, like Storm on someone soaked by Water (`Reactions.java`). Each school has one demo weapon with its own left click, in `Casts.java`. They aren't balanced.
+Eleven schools: Fire, Water, Nature, Dark, Arcane, Storm, Gravity, Time, Cosmic, Void and Blood. A school's stat only helps that school. Some of them react, like Storm on someone soaked by Water (`Reactions.java`). Each school also has one older demo weapon, in `Casts.java`.
+
+The Mage's 44 spells come from a friend's spell pack. The looks were converted from it, and the rules and numbers were made up here and aren't balanced.
+
+- 29 of them are abilities and ultimates in the Mage's skill tree, one branch per school. Put them on your buttons with J.
+- The other 15 are the left and right clicks of eight Mage weapons:
+
+| Weapon | Left click | Right click |
+| --- | --- | --- |
+| Kindlewick Wand | Cinder Flick | Bubblecatch |
+| Sproutspindle Staff | Whirlseed | Rootsnare |
+| Duskhook Staff | Dusk Crescent | Candle Thief |
+| Scrivener's Wand | Glyphdart | Loose Pages |
+| Tanglespark Wand | Static Lash | Stray Spark |
+| Moonweight Tome | Pocket Moon | Second Hand |
+| Skipstone Staff | Comet Skip | Second Hand |
+| Nullneedle Wand | Rip | Siphon |
+
+A rarer weapon makes every spell bigger to look at, and many of them do more.
 
 ### Permanent upgrades
 
@@ -195,7 +237,7 @@ The game writes every number to `config/dungeon-mod-defaults.json`. To change so
 { "events": { "chance": 0.5 }, "run": { "minutes": 60 }, "upgrades": { "slots": 8 } }
 ```
 
-The groups are run, events, roomModifiers, secrets, altars, traps, merchants, upgrades, rewards, scoring, weapons, pings, combos, collections and evolution. What each number means is in `Config.java`.
+The groups are run, events, roomModifiers, secrets, altars, traps, merchants, upgrades, rewards, scoring, weapons, marksman, pings, combos, collections and evolution. What each number means is in `Config.java`.
 
 ## Adding things
 
@@ -233,6 +275,8 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 **A magic weapon.** An item in `ModItems.java` with a school, and its spell in `Casts.java`.
 
+**A spell.** Its rules, numbers and description are together in `Magic.java`. How it looks is in `spells/`, which is generated, so change it there only for small things.
+
 **A right click for a weapon.** An `Ability` at the top of `Abilities.java`, its type in `secondary` there, and what it does in `Arms.java`.
 
 **A trap.** A kind in `TrapBlock.java` and a block. It works in rooms you build yourself.
@@ -248,6 +292,8 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
 - `Hammer.java`, `Spear.java`, `Hooks.java`: the three 3D weapons. `Grip.java` keeps track of enemies they're holding.
+- `Shots.java`, `Heads.java`, `Disc.java`: every ranged weapon, where heads are, and the chakram. `client/Aimed.java` holds them and `client/Sights.java` is zoom, scope and hit marks.
+- `Magic.java`, `client/SpellView.java`: the Mage's spells, and drawing them.
 - `client/WeaponMotion.java`: poses the player and the weapon together from the recordings in `assets/dungeon-mod/poses`. `client/Ride.java` moves you during a charge, the grapple and the throw.
 - `Arsenal.java`, `Thrown.java`, `Orbs.java`, `Bolt.java`: what weapons do, and everything that flies.
 - `Foe.java`, `Squad.java`: how enemies think and work together.
@@ -261,4 +307,4 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
 - `LootRules.java`, `FloorItem.java`: the loot filter, and who can see what's on the floor.
-- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
+- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `MarksmanTest` and `SpellTest` try every ranged weapon and every spell. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
