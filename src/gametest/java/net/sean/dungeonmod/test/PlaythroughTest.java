@@ -388,7 +388,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			shot("41-" + hero.id() + "-primary");
 			context.waitTicks(10);
 			check(ask(server -> dummy.getHealth()) < full, hero + "'s left click did no damage");
-			check(ask(server -> hero(server).equipped(Slot.SECONDARY)) == null, hero + "'s starter weapon shouldn't have a right click yet");
+			check((ask(server -> hero(server).equipped(Slot.SECONDARY)) != null) == (hero == HeroClass.MARKSMAN), hero + "'s starter weapon has the wrong right click");
 			server(server -> dummy.discard());
 			server(server -> player(server).teleportTo(0.5, 65, 14));
 		}
