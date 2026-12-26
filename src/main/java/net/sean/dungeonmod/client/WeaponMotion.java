@@ -312,7 +312,7 @@ public final class WeaponMotion implements IAnimation {
 		}
 		Vector3f angles = turned.getEulerAnglesZYX(new Vector3f());
 		bone.rotation.set(angles.x, angles.y, angles.z);
-		if (eyes && last != WeaponType.HOOKS && (slot == Poses.RIGHT_ARM || slot == Poses.LEFT_ARM)) {
+		if (eyes && (slot == Poses.RIGHT_ARM || slot == Poses.LEFT_ARM)) {
 			bone.scale.set(0.7F, 1, 0.7F); // or they'd fill the screen
 		}
 	}

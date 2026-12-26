@@ -183,7 +183,7 @@ public final class Ride {
 			double t = most / angle, sin = Math.sin(angle);
 			look = sin < 0.01 ? rope : rope.scale(Math.sin((1 - t) * angle) / sin).add(look.scale(Math.sin(t * angle) / sin)).normalize();
 		}
-		flight = look.scale(0.76).add(0, 0.16, 0);
+		flight = look.scale(0.76).add(0, 0.16 * (1 - Math.max(0, look.y)), 0);
 		player.setDeltaMovement(flight);
 		mode = Mode.FLY;
 		time = 0;

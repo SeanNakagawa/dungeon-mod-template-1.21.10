@@ -161,7 +161,7 @@ final class Hammer {
 		double most = c.shatterLeast + (c.shatterMost - c.shatterLeast) * power, strength = c.shatterWeak + (c.shatterStrong - c.shatterWeak) * power, size = 0.4 + 0.6 * power;
 		hero.soundAt(at, SoundEvents.GENERIC_EXPLODE.value(), 0.5F + power * 0.7F, 1.1F - power * 0.4F);
 		hero.soundAt(at, SoundEvents.MACE_SMASH_GROUND_HEAVY, 0.7F + power * 0.5F, 1 - power * 0.3F);
-		hero.world().sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.3, at.z, 1 + Math.round(power * 3), power, 0.1, power, 0);
+		hero.world().sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 6 + Math.round(power * 14), 0.3 + power * 0.5, 0.05, 0.3 + power * 0.5, 0.08 + power * 0.1);
 		Net.crack(hero.world(), at, most, Math.round(32));
 		java.util.Set<Mob> done = new java.util.HashSet<>();
 		int steps = 2 + Math.round(power * 5);

@@ -305,7 +305,7 @@ public class DungeonModClient implements ClientModInitializer {
 			WeaponMotion motion = WeaponMotion.of(other);
 			if (motion != null) {
 				motion.tick(animation != null && animation.isActive());
-				if (motion.playing() != null) {
+				if (motion.playing() != null || motion.isActive()) { // and with one of these, always where you're looking
 					other.yBodyRot = other.getYRot();
 				}
 			}
@@ -347,6 +347,7 @@ public class DungeonModClient implements ClientModInitializer {
 				}
 				if (slot == Slot.SECONDARY && Arms.isHeld(Gear.held(player).type())) {
 					guarding = true;
+					ClientPlayNetworking.send(new Net.Press(Slot.SECONDARY.ordinal())); // even if it's up again before the end of this tick
 					continue;
 				}
 				wanted = slot;

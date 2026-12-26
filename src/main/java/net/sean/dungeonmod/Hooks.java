@@ -572,7 +572,7 @@ final class Hooks {
 			Net.grip(hero.player, Grip.NONE, List.of());
 			hero.soundAt(spot, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.2F, 0.8F);
 			hero.soundAt(spot, SoundEvents.GENERIC_EXPLODE.value(), 0.5F, 1.2F);
-			hero.world().sendParticles(ParticleTypes.EXPLOSION, spot.x, spot.y + 0.3, spot.z, 1, 0, 0, 0, 0);
+			hero.world().sendParticles(ParticleTypes.CLOUD, spot.x, spot.y + 0.2, spot.z, 12, 0.4, 0.05, 0.4, 0.12);
 			Net.crack(hero.world(), spot, 2.4, 26);
 			Abilities.groundBurst(hero.world(), spot, 1.3, 16);
 			Combat.hit(hero, mob, Hit.melee(config().hookSlamStrength * 0.92).using(weapon()).push(new Vec3(0, 0.08, 0)));

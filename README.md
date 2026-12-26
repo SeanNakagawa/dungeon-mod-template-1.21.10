@@ -78,8 +78,26 @@ The main hand decides which one you have. Each type has one cooldown, so a secon
 | Dagger | Four quick strikes an attack. Much more likely to crit from behind. 10% slower with a different weapon in the other hand | **Phantom Rush**: a dash that makes whoever you pass bleed. Press again right away to go back to the exact spot. 15% attack speed until you do, or can't anymore |
 | Flail | **Chain Strike**: out to 10 blocks, stops at the first enemy and knocks it onward, then reels back in. Pierce makes it go through more | **Chain Cyclone**: hold to spin it up, let go for a sweep. More charge is wider, further and harder |
 | Longsword | Wide, slow cleaves | **Defensive Stance**: hold to block the front. It uses **Guard Integrity** instead of a cooldown: 25% to raise it, broken at 0. Left click while blocking is a **Guard Counter** for 45% |
+| War Hammer | **Crushing Momentum**: swings side to side, and every swing builds a stage, hit or miss. Each is faster, 3 and 4 hit harder, and 4 knocks enemies down. The first swing stops in front of you, and after 1.5 seconds without another it goes back to dragging behind you | **Earthshatter**: uses all your Momentum. The more you had, the wider and harder |
+| Guard Spear | One precise thrust, 5 blocks. Whoever stands right behind takes half | **Lance Dash**: hold to charge for up to 4 seconds, steer with A and D, and carry up to five enemies. Let go to throw them off bleeding. Left click with 1 to 3 caught is the **Impaling Reversal**, with 4 or 5 the **Spear Vault**. Walls and bosses stop you |
+| Hook Swords | **Weaver**: seven quick cuts, the last one an X that bleeds. Every enemy hit fills the meter by 3% | **Hook Arts**, paid with the meter, see below |
 
-Momentum, charge and Guard Integrity show right under the crosshair. In first person the camera steps back while you block. The "Block" button by the inventory turns that off.
+### Hook Swords
+
+Legendary. The Twins drop them, and the Unburied does rarely. You always hold two, and whatever is in your off hand waits until you put them away.
+
+Hold right click, then:
+
+| Then | What it does | Meter |
+| --- | --- | --- |
+| Let go | **Passing Guard**: a parry straight ahead that sends shots back twice as hard, then cover on your left, then on your right. Bosses still get half through | 65% |
+| Left click | **Orbit**: links the swords and spins them. Keep holding for up to 4 seconds, every turn hits harder | 75% |
+| Ability 1 (G) | **Slingshot**: hooks a wall up to 18 blocks away and pulls you in. Let go to launch where you look | 90% |
+| Ability 2 (Z) | **Shoulder Throw**: grabs one enemy within 5 blocks and slams it behind you. Not bosses | 95% |
+
+The meter holds for 5 seconds after your last hit and then drains 20% a second. The second button fires at once, one hold is one move, and opening a menu calls it off without a guard.
+
+Momentum, charge and Guard Integrity show right under the crosshair. In first person the camera steps back while you block, charge with the spear, or do anything else with your whole body. The "Block" button by the inventory turns that off.
 
 The Razor Whip is a Mythic flail that cuts everyone in a 10 block circle in front of you. The Chained Widow drops it, rarely.
 
@@ -229,6 +247,8 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
+- `Hammer.java`, `Spear.java`, `Hooks.java`: the three 3D weapons. `Grip.java` keeps track of enemies they're holding.
+- `client/WeaponMotion.java`: poses the player and the weapon together from the recordings in `assets/dungeon-mod/poses`. `client/Ride.java` moves you during a charge, the grapple and the throw.
 - `Arsenal.java`, `Thrown.java`, `Orbs.java`, `Bolt.java`: what weapons do, and everything that flies.
 - `Foe.java`, `Squad.java`: how enemies think and work together.
 - `Equipment.java`, `Smith.java`, `Crates.java`, `Downed.java`: equipment slots, the blacksmith, chests and crates, and going down.

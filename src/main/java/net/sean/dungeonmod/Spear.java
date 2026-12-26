@@ -384,7 +384,7 @@ final class Spear {
 			double radius = config().vaultRadius, strength = many > 4 ? config().vaultFive : config().vaultFour;
 			hero.soundAt(spot, SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 0.9F);
 			hero.soundAt(spot, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.8F);
-			hero.world().sendParticles(ParticleTypes.EXPLOSION, spot.x, spot.y + 0.3, spot.z, 3, 0.8, 0.1, 0.8, 0);
+			hero.world().sendParticles(ParticleTypes.CLOUD, spot.x, spot.y + 0.2, spot.z, 16, 0.6, 0.05, 0.6, 0.15);
 			Net.crack(hero.world(), spot, radius, 22);
 			Abilities.groundBurst(hero.world(), spot, radius * 0.6, 20);
 			Spell.ripple(hero.world(), spot, radius, 0xE9D3A8);

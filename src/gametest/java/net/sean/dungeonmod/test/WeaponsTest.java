@@ -83,7 +83,7 @@ public class WeaponsTest extends SystemsTest {
 	}
 
 	private float lost(Mob mob) {
-		return ask(server -> 5000 - mob.getHealth());
+		return ask(server -> (5000 - mob.getHealth()) * net.sean.dungeonmod.Formulas.SHOWN);
 	}
 
 	private boolean isHeld(Mob mob) {
@@ -110,27 +110,16 @@ public class WeaponsTest extends SystemsTest {
 		hold(ModItems.SHORTSWORD);
 		at(0, 0, 0);
 		context.waitTicks(30);
-		record Look(Item item, Slot slot, String name, int[] at) {
-		}
-		for (Look look : List.of(new Look(ModItems.HAMMER, Slot.PRIMARY, "hammer", new int[] {0, 6, 4, 4, 5, 20}), new Look(ModItems.GATEBREAKER, Slot.SECONDARY, "smash", new int[] {0, 9, 3, 3}),
-				new Look(ModItems.SPEAR, Slot.PRIMARY, "spear", new int[] {0, 3, 2}), new Look(ModItems.HOOK_SWORDS, Slot.PRIMARY, "hooks", new int[] {0, 4, 3, 3}))) {
-			server(server -> {
-				friend.teleportTo(player(server).level(), player(server).getX(), PIT.y, player(server).getZ() + 3.6, java.util.Set.of(), 90, 0, false);
-				friend.getInventory().clearContent();
-				friend.getInventory().setItem(0, new ItemStack(look.item));
-				friend.getInventory().setSelectedSlot(0);
-				Hero.of(friend).recharge();
-			});
-			context.waitTicks(10);
-			for (int i = 0; i < look.at.length; i++) {
-				if (i == 1) {
-					server(server -> Hero.of(friend).press(look.slot));
-				}
-				context.waitTicks(Math.max(1, look.at[i]));
-				shot("w01-" + look.name + "-" + i);
-			}
-			context.waitTicks(12);
-		}
+		server(server -> {
+			friend.teleportTo(player(server).level(), player(server).getX(), PIT.y, player(server).getZ() + 3.6, java.util.Set.of(), 90, 0, false);
+			friend.getInventory().setItem(0, new ItemStack(ModItems.HAMMER));
+			friend.getInventory().setSelectedSlot(0);
+		});
+		context.waitTicks(10);
+		server(server -> Hero.of(friend).press(Slot.PRIMARY));
+		context.waitTicks(10);
+		shot("w01-friend");
+		context.waitTicks(12);
 		server(server -> server.getPlayerList().remove(friend));
 		context.waitTicks(5);
 	}
@@ -249,7 +238,7 @@ public class WeaponsTest extends SystemsTest {
 
 	private void release() {
 		List<Mob> line = charge(2, -14);
-		Mob side = target(8, 0.95);
+		Mob side = target(8, 0.58);
 		caught(2);
 		context.waitTicks(3);
 		shot("w14-carried");
@@ -457,7 +446,7 @@ public class WeaponsTest extends SystemsTest {
 
 	private void orbit() {
 		ready(ModItems.HOOK_SWORDS, -10);
-		Mob front = target(3, 0), behind = target(-3, 0);
+		Mob front = target(3, 0), behind = target(-1.6, 2.6);
 		server(server -> hero(server).arms.setHookMeter(100));
 		down(RIGHT);
 		context.waitTicks(6);
@@ -500,7 +489,11 @@ public class WeaponsTest extends SystemsTest {
 		shot("w29-throw");
 		context.waitTicks(4);
 		shot("w30-pull");
-		context.waitTicks(5);
+		context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+		context.waitTicks(2);
+		shot("w30-pull-eyes");
+		context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+		context.waitTicks(3);
 		shot("w31-pull");
 		Vec3 pulled = ask(server -> player(server).position());
 		check(pulled.z - from.z > 2, "it should pull, but went " + (pulled.z - from.z));
@@ -543,7 +536,7 @@ public class WeaponsTest extends SystemsTest {
 			}
 			hero(server).arms.setHookMeter(100);
 		});
-		context.getInput().lookAt(0, -88);
+		context.getInput().lookAt(0, -4);
 		context.waitTicks(3);
 		down(RIGHT);
 		context.waitTicks(2);
