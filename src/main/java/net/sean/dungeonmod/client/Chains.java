@@ -65,7 +65,7 @@ final class Chains {
 		double yaw = Math.toRadians(player.getViewYRot(partial));
 		Vec3 ahead = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(-ahead.z, 0, ahead.x);
 		boolean own = player == client.player && client.options.getCameraType().isFirstPerson();
-		return own ? player.getEyePosition(partial).add(player.getViewVector(partial).scale(0.7)).add(right.scale(0.38)).add(0, -0.28, 0) : feet.add(0, 1.35, 0).add(ahead.scale(0.75)).add(right.scale(0.3));
+		return own ? player.getEyePosition(partial).add(player.getViewVector(partial).scale(1.15)).add(right.scale(0.12)).add(0, -0.24, 0) : feet.add(0, 1.35, 0).add(ahead.scale(0.75)).add(right.scale(0.3));
 	}
 
 	static void register() {
