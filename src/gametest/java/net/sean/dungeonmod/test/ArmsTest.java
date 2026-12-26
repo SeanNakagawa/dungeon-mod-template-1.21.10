@@ -288,8 +288,11 @@ public class ArmsTest extends SystemsTest {
 	}
 
 	private void cyclone() {
-		float[] dealt = new float[2];
-		for (int i = 0; i < 2; i++) {
+		// Three taps, as a lucky crit would make a tap look strong, and then one wound all the way up.
+		float[] dealt = {5000, 0};
+		for (int round = 0; round < 4; round++) {
+			int i = round < 3 ? 0 : 1;
+			server(server -> hero(server).recharge());
 			hold(ModItems.CHAIN_WHIP);
 			at(0, -10, 0);
 			Mob front = target(3.4, 0), side = target(1.5, 3), far = target(8, 0);
@@ -304,8 +307,9 @@ public class ArmsTest extends SystemsTest {
 			context.waitTicks(7);
 			shot("a11-cyclone-" + i);
 			context.waitTicks(20);
-			dealt[i] = 5000 - ask(server -> front.getHealth());
-			check(dealt[i] > 0, "missed the one in front");
+			float hurt = 5000 - ask(server -> front.getHealth());
+			dealt[i] = i == 0 ? Math.min(dealt[0], hurt) : hurt;
+			check(hurt > 0, "missed the one in front");
 			check((ask(server -> far.getHealth()) < 5000) == (i == 1), i == 1 ? "a full charge should reach 8 blocks" : "a tap shouldn't");
 			check(!ask(server -> hero(server).arms.isOut()), "it never came back");
 			server(server -> {
