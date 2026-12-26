@@ -1053,7 +1053,7 @@ public class Hero {
 	}
 
 	/** Their game sends its filter when they join and whenever they change it. */
-	void filter(String text) {
+	public void filter(String text) {
 		try {
 			LootRules next = new com.google.gson.Gson().fromJson(text, LootRules.class);
 			rules = next != null && next.isValid() ? next : rules;

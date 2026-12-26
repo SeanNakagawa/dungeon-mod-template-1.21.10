@@ -48,7 +48,7 @@ public class ArmsTest extends SystemsTest {
 			world.getServer().waitFor(server -> !server.getPlayerList().getPlayers().isEmpty() && Dungeon.isHere(player(server)), 400);
 			context.waitTicks(80);
 			camera(CameraType.THIRD_PERSON_BACK);
-			step("ultimate in town", this::town);
+			step("ultimate in town", this::townUltimate);
 			step("smith layout", this::smithLayout);
 			server(server -> {
 				for (int slice = 0; slice < Rooms.ARENA_SLICES; slice++) {
@@ -88,7 +88,7 @@ public class ArmsTest extends SystemsTest {
 		}
 	}
 
-	private void town() {
+	private void townUltimate() {
 		context.waitTicks(10);
 		check(ask(server -> hero(server).ultimate()) == 0, "it charges in town");
 		server(server -> hero(server).chargeUltimate(60));

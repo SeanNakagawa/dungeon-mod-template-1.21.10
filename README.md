@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, a demo weapon for every school of magic, and ten floors of randomly generated catacombs with six bosses.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, placeholder mage and marksman kits, one plain weapon of every type, four of them with a full set of moves, a demo weapon for every school of magic, and ten floors of randomly generated catacombs with six bosses.
 
 ## Play it
 
@@ -20,8 +20,8 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 
 | Button | Berserker |
 | --- | --- |
-| Left click: primary | Right, left, then a spinning slam. Hold to keep swinging |
-| Right click: secondary | Shoulder Charge. Nothing can hurt you during it. 4 seconds |
+| Left click: primary | Whatever your weapon does. With axes: right, left, then a spinning slam. Hold to keep swinging |
+| Right click: secondary | Your main hand's own move, see Weapons with their own right click. Other weapons have none yet |
 | G: ability 1 | Red Cyclone. 40 mana, 8 seconds |
 | Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds |
 | Q: ultimate | Worldbreaker. Charges as you deal damage |
@@ -51,8 +51,8 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 | Group | Types |
 | --- | --- |
 | One-handed melee, two at once if you like | Shortsword, dagger, axe |
-| Two-handed melee | Longsword, hammer, spear, chain whip (10 blocks) |
-| Magic | Staff, wand, tome, and orbs for the off hand beside anything one-handed |
+| Two-handed melee | Longsword, hammer, spear, flail (10 blocks) |
+| Magic | Staff, wand, tome, and orbs for the off hand beside any weapon |
 | Bows | Shortbow (click), longbow (hold and let go), crossbow, repeating crossbow |
 | Guns | Flintlock pistol, flintlock rifle, handcannon |
 | Thrown, always come back | Knife, tomahawk, spear, chakram |
@@ -65,11 +65,29 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 - Five armor sets give bonuses at 2, 3 and 4 pieces. The tooltip shows how many you wear.
 - Uniques come from particular bosses and minibosses. Their pools are in `Drops.java`.
 - Four weapons can evolve. They count what they've done, and the Blacksmith's Evolve tab offers two paths once they're ready: training bow, berserker axe, training staff and the Unburied's greatsword.
-- The Filter button by the inventory darkens what you're not looking for, points out upgrades, and sorts the backpack.
+- The Filter button by the inventory darkens what you're not looking for, points out upgrades, and sorts the backpack. Dungeon loot that doesn't fit is destroyed when you walk over it, unless you turn off "Destroy the rest". Legendaries, Mythics and uniques are never destroyed. "Reset filter" puts everything back.
+- Loot on the floor belongs to one player, and only they can see it. Legendaries and Mythics are there for everyone to see.
+
+### Weapons with their own right click
+
+The main hand decides which one you have. Each type has one cooldown, so a second sword of the same type doesn't get around it. Every number is under `weapons` in the balance file, and it all happens in `Arms.java`.
+
+| Weapon | Left click | Right click |
+| --- | --- | --- |
+| Shortsword | Slash, off hand, thrust, off hand, then both blades cross. Hits build **Momentum**, up to 10 stacks of 2% attack speed. Misses and waiting lose it | **Blade Flurry**: 8 strikes, 4 with one sword. Every two that land add a stack |
+| Dagger | Four quick strikes an attack. Much more likely to crit from behind. 10% slower with a different weapon in the other hand | **Phantom Rush**: a dash that makes whoever you pass bleed. Press again right away to go back to the exact spot. 15% attack speed until you do, or can't anymore |
+| Flail | **Chain Strike**: out to 10 blocks, stops at the first enemy and knocks it onward, then reels back in. Pierce makes it go through more | **Chain Cyclone**: hold to spin it up, let go for a sweep. More charge is wider, further and harder |
+| Longsword | Wide, slow cleaves | **Defensive Stance**: hold to block the front. It uses **Guard Integrity** instead of a cooldown: 25% to raise it, broken at 0. Left click while blocking is a **Guard Counter** for 45% |
+
+Momentum, charge and Guard Integrity show right under the crosshair. In first person the camera steps back while you block. The "Block" button by the inventory turns that off.
+
+The Razor Whip is a Mythic flail that cuts everyone in a 10 block circle in front of you. The Chained Widow drops it, rarely.
+
+A handcannon shot that lands close to you throws you into the air for a little health. Teammates never feel it.
 
 ### Magic
 
-Six schools with their own stat: Fire, Water, Nature, Dark, Arcane and Storm. Five more exist but have few spells so far: Gravity, Time, Cosmic, Void and Blood. A school's stat only helps that school. Some of them react, like Storm on someone soaked by Water (`Reactions.java`). Each school has one demo weapon with its own left and right click, in `Casts.java`. They aren't balanced.
+Six schools with their own stat: Fire, Water, Nature, Dark, Arcane and Storm. Five more exist but have few spells so far: Gravity, Time, Cosmic, Void and Blood. A school's stat only helps that school. Some of them react, like Storm on someone soaked by Water (`Reactions.java`). Each school has one demo weapon with its own left click, in `Casts.java`. They aren't balanced.
 
 ### Permanent upgrades
 
@@ -77,7 +95,7 @@ The Upgrade Merchant in town sells most of them, a peddler in the dungeon sells 
 
 ## The dungeon
 
-Every run is a new layout. You start in a safe room. Clearing a room opens its other doors, and every room behind them already has its mobs. Clear enough rooms (about 60%) and the boss door opens. When everyone stands in the portal, the party goes to the arena. Beating the boss unlocks the next floor, which is bigger and tougher.
+Every run is a new layout. You start in a safe room. Shapes on the ground are red when they hurt you, blue when a player made them, blue-green when they heal, and gold where you should stand. Clearing a room opens its other doors, and every room behind them already has its mobs. Clear enough rooms (about 60%) and the boss door opens. When everyone stands in the portal, the party goes to the arena. Beating the boss unlocks the next floor, which is bigger and tougher.
 
 Mobs and bosses drop coins, gems, gold bars and crowns. Walk near them and they're added to your coins. Any enemy can drop gear, elites and minibosses more often. Right click chests to open them. Crates break after three hits.
 
@@ -86,6 +104,7 @@ Upgrades that last until the run ends:
 - Now and then a mob drops a health, armor or mana shard. Whoever grabs it, everyone gets it.
 - Every second cleared room, and every miniboss lair, gives everyone a pick of 1 from 3.
 - Shrine rooms do the same with your own class's upgrades.
+- Everyone gets the same three. In a shrine, that's everyone of the same class.
 
 | Floor | Grid | New rooms |
 | --- | --- | --- |
@@ -112,7 +131,7 @@ Upgrades that last until the run ends:
 | --- | --- | --- |
 | 2 | The Unburied | Dodge his combo, then hit him while he's winded |
 | 4 | Old Root | Survive until its heart opens |
-| 6 | The Chained Widow | Wake enough chain stones at once to bind her |
+| 6 | The Chained Widow | Right click the stones under the gold lights until enough are lit at once, then hit her while she's chained |
 | 8 | The Brothers Hollow | Bring both down close together. A stand-in |
 | 10 | The Pale Magister | Beat his students to bring him down |
 | Others | The Gate Warden | A bit of everything |
@@ -158,7 +177,7 @@ The game writes every number to `config/dungeon-mod-defaults.json`. To change so
 { "events": { "chance": 0.5 }, "run": { "minutes": 60 }, "upgrades": { "slots": 8 } }
 ```
 
-The groups are run, events, roomModifiers, secrets, altars, traps, merchants, upgrades, rewards, scoring, pings, combos, collections and evolution. What each number means is in `Config.java`.
+The groups are run, events, roomModifiers, secrets, altars, traps, merchants, upgrades, rewards, scoring, weapons, pings, combos, collections and evolution. What each number means is in `Config.java`.
 
 ## Adding things
 
@@ -194,7 +213,9 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 **An altar card, a permanent upgrade, a set, an evolution, a unique.** One entry in `Sacrifice.java`, `Upgrade.java`, `GearSet.java`, `Evolution.java` or `Drops.java`. Effects with conditions are in `Perks.java`, and all of these share them.
 
-**A magic weapon.** An item in `ModItems.java` with a school, and its two spells in `Casts.java`.
+**A magic weapon.** An item in `ModItems.java` with a school, and its spell in `Casts.java`.
+
+**A right click for a weapon.** An `Ability` at the top of `Abilities.java`, its type in `secondary` there, and what it does in `Arms.java`.
 
 **A trap.** A kind in `TrapBlock.java` and a block. It works in rooms you build yourself.
 
@@ -207,6 +228,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
+- `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
 - `Arsenal.java`, `Thrown.java`, `Orbs.java`, `Bolt.java`: what weapons do, and everything that flies.
 - `Foe.java`, `Squad.java`: how enemies think and work together.
 - `Equipment.java`, `Smith.java`, `Crates.java`, `Downed.java`: equipment slots, the blacksmith, chests and crates, and going down.
@@ -218,4 +240,5 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Layout.java`: plans a dungeon: sizes per floor, room shapes, doors, and what each room is.
 - `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
+- `LootRules.java`, `FloorItem.java`: the loot filter, and who can see what's on the floor.
 - `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
