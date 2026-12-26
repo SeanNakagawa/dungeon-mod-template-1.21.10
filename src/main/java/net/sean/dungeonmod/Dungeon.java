@@ -504,6 +504,10 @@ public final class Dungeon {
 		}
 	}
 
+	private static boolean inExit(ServerPlayer player) {
+		return Math.hypot(player.getX() - Rooms.EXIT.x, player.getZ() - Rooms.EXIT.z) < 2.2 && Math.abs(player.getY() - Rooms.EXIT.y) < 3;
+	}
+
 	/** The way home after the last boss. Whoever stands in it for a moment goes by themselves. */
 	private static void exit(ServerLevel level) {
 		Vec3 at = Rooms.EXIT;
@@ -515,7 +519,7 @@ public final class Dungeon {
 			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x + Math.cos(turn) * 1.8, at.y + 0.3 + timer % 30 * 0.08, at.z + Math.sin(turn) * 1.8, 1, 0, 0, 0, 0);
 		}
 		for (ServerPlayer player : here(level.getServer(), true)) {
-			boolean in = Math.hypot(player.getX() - at.x, player.getZ() - at.z) < 2.2 && Math.abs(player.getY() - at.y) < 3;
+			boolean in = inExit(player);
 			int stood = in ? leaving.merge(player.getUUID(), 1, Integer::sum) : 0;
 			if (!in) {
 				leaving.remove(player.getUUID());
@@ -1110,6 +1114,9 @@ public final class Dungeon {
 		Rooms.buildExit(level);
 		level.playSound(null, BlockPos.containing(Rooms.EXIT), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.8F, 1.6F);
 		Run.now().finish(true, fighters);
+		leaving.clear();
+		// Whoever happens to stand where it opens has to step out first, or they'd miss the loot and the results.
+		fighters.stream().filter(Dungeon::inExit).forEach(player -> leaving.put(player.getUUID(), Integer.MIN_VALUE / 2));
 		for (ServerPlayer player : fighters) {
 			boolean fresh = Hero.unlock(player, Math.min(Layout.FLOORS, floor + 1));
 			title(player, fresh ? "Floor " + (floor + 1) + " unlocked" : "Dungeon cleared");

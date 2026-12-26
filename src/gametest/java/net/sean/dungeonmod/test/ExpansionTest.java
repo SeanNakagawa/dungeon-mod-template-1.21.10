@@ -893,6 +893,7 @@ public class ExpansionTest extends SystemsTest {
 		});
 		context.waitTicks(90);
 		shot("e52-" + boss.id() + "-late");
+		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z)); // right where it opens
 		int beaten = ask(server -> hero(server).progress.bosses.getOrDefault(boss.id(), 0));
 		clear();
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 100, "it didn't count");
@@ -903,6 +904,9 @@ public class ExpansionTest extends SystemsTest {
 			shot("e53-results");
 		}
 		context.setScreen(() -> null);
+		check(ask(server -> Dungeon.phase()) == Dungeon.Phase.CLEARED, "standing where the exit opens shouldn't send you home");
+		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z + 5));
+		context.waitTicks(3);
 		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z));
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY && player(server).getX() < 200, 100, "the exit didn't work");
 		sturdy(false);
