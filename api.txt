@@ -1,0 +1,21 @@
+net.minecraft.client.renderer.entity.LivingEntityRenderer
+net.minecraft.client.renderer.entity.EntityRenderer
+net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+net.minecraft.client.renderer.entity.state.EntityRenderState
+net.minecraft.client.renderer.entity.state.ArmedEntityRenderState
+net.minecraft.client.renderer.entity.state.AvatarRenderState
+net.minecraft.client.renderer.entity.layers.ItemInHandLayer
+net.minecraft.world.entity.InterpolationHandler
+net.minecraft.world.entity.LivingEntity Held|jump|nterpol|yBody|yHead|walkAnim|isImmobile|travel|isPickable|isPushable|push
+net.minecraft.world.entity.Entity turn|nterpol|xo|setOld|snapTo|noPhysics|isPickable|onGround|setNoGravity|horizontalColl|moveTo|absMove
+net.minecraft.world.entity.Mob NoAi|isEffectiveAi|serverAi
+net.minecraft.client.player.LocalPlayer
+net.minecraft.client.player.AbstractClientPlayer
+net.minecraft.client.MouseHandler
+net.minecraft.client.player.ClientInput
+net.minecraft.world.entity.WalkAnimationState
+net.minecraft.client.renderer.SubmitNodeCollector
+net.minecraft.client.renderer.OrderedSubmitNodeCollector
+net.minecraft.client.renderer.rendertype.RenderTypes
+com.mojang.blaze3d.vertex.PoseStack
+net.minecraft.world.entity.player.Player jump|getSpeed|updatePlayerPose|attack|hurtServer
