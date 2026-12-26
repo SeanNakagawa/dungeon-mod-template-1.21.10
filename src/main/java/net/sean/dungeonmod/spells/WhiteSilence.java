@@ -109,7 +109,7 @@ final class WhiteSilence {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "white-silence", "school", "water", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.8), "cz", (Object) CZ, "cast", (Fn) a338 -> {
+		Kit.ABIL.push(J.obj("id", "white-silence", "school", "water", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.8), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "flake", "label", "Snowflake", "list", Arr.all(Arr.all("fern", "Fern"), Arr.all("plate", "Plate"), Arr.all("star", "Star"))), J.obj("id", "sky", "label", "Sky (Legendary has both)", "list", Arr.all(Arr.all("aurora", "Aurora"), Arr.all("halo", "Ice halo"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("shatter", "Shatter"), Arr.all("bells", "Three notes"), Arr.all("melt", "Melt upward")))), "cast", (Fn) a338 -> {
 			Cuboids g1ul = ((Cuboids) (J.arg(a338, 0)));
 			double t1um = J.dbl(a338, 1);
 			Obj env1un = ((Obj) (J.arg(a338, 2)));

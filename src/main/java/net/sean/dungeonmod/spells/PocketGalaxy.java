@@ -13,7 +13,7 @@ final class PocketGalaxy {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "pocket-galaxy", "school", "cosmic", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "cast", (Fn) a682 -> {
+		Kit.ABIL.push(J.obj("id", "pocket-galaxy", "school", "cosmic", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "arms", "label", "Galaxy", "list", Arr.all(Arr.all("two", "Two arms"), Arr.all("four", "Four arms"), Arr.all("ring", "Rings of stars"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("fall", "The stars fall"), Arr.all("nova", "Closes, then flares"), Arr.all("bang", "Flies apart")))), "cast", (Fn) a682 -> {
 			Cuboids g3ju = ((Cuboids) (J.arg(a682, 0)));
 			double t3jv = J.dbl(a682, 1);
 			Obj env3jw = ((Obj) (J.arg(a682, 2)));

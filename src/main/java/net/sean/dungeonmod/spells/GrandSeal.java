@@ -52,7 +52,7 @@ final class GrandSeal {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "grand-seal", "school", "arcane", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.0), "cz", (Object) CZ, "cast", (Fn) a508 -> {
+		Kit.ABIL.push(J.obj("id", "grand-seal", "school", "arcane", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "seal", "label", "Seal", "list", Arr.all(Arr.all("tower", "Tower"), Arr.all("sphere", "Sphere"), Arr.all("flower", "Flower"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("beam", "Beam"), Arr.all("letters", "Falling letters"), Arr.all("lock", "Lock shut")))), "cast", (Fn) a508 -> {
 			Cuboids g2qf = ((Cuboids) (J.arg(a508, 0)));
 			double t2qg = J.dbl(a508, 1);
 			Obj env2qh = ((Obj) (J.arg(a508, 2)));

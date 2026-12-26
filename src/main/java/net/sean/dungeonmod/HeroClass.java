@@ -16,11 +16,11 @@ public enum HeroClass {
 	MAGE("Mage", 0x9B7BFF, Set.of(Stat.Role.MAGIC),
 			StatBlock.of(Stat.MAX_HEALTH, -10, Stat.MANA, 60, Stat.MANA_REGEN, 3, Stat.ARCANA, 20),
 			StatBlock.of(Stat.MAX_HEALTH, 2, Stat.MANA, 3, Stat.ARCANA, 2),
-			"frost_field", "arcane_shield", "starfall", "Placeholder kit. Big mana, big magic."),
+			"frost_field", "arcane_shield", "starfall", "Eleven schools of magic. Big mana, big spells."),
 	MARKSMAN("Marksman", 0x5FBF6A, Set.of(Stat.Role.MARKSMAN),
 			StatBlock.of(Stat.DEADEYE, 20, Stat.LONGSHOT, 25, Stat.CRIT_CHANCE, 10),
 			StatBlock.of(Stat.MAX_HEALTH, 3, Stat.DEADEYE, 2),
-			"multishot", "mark_target", "arrow_storm", "Placeholder kit. Best from a distance.");
+			"multishot", "mark_target", "arrow_storm", "Bows, crossbows, guns and blades. Best from a distance.");
 
 	public final String label, description;
 	public final int color;

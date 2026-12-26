@@ -134,7 +134,7 @@ final class Whirlseed {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "whirlseed", "school", "nature", "slot", "Left click", "dur", (Object) (3.7), "cz", (Object) CZ, "hits", (Fn) a362 -> {
+		Kit.ABIL.push(J.obj("id", "whirlseed", "school", "nature", "slot", "Left click", "dur", (Object) (3.7), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "fly", "label", "Flight", "list", Arr.all(Arr.all("skim", "Skims flat"), Arr.all("drop", "Drops from above"), Arr.all("curl", "Curls in"))), J.obj("id", "plant", "label", "Plant", "list", Arr.all(Arr.all("daisy", "Daisy"), Arr.all("fern", "Fern"), Arr.all("puffball", "Puffball")))), "hits", (Fn) a362 -> {
 			double k22g = J.dbl(a362, 0);
 			Arr F22h = ((Arr) (J.arg(a362, 1)));
 			return F22h.map((Fn) a361 -> {
@@ -162,7 +162,7 @@ final class Whirlseed {
 			Arr R22u = Kit.pal("nature");
 			double S22v = Math.sqrt(J.SZ);
 			Arr A22w = Kit.tipOf(CZ);
-			SHOT.forEach((Fn) a364 -> {
+			J.shots(SHOT, (Fn) a364 -> {
 				double s22x = J.dbl(a364, 0);
 				double n22y = J.dbl(a364, 1);
 				{

@@ -57,7 +57,7 @@ final class FlameDance {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "flame-dance", "icon", "dance", "slot", "Z", "dur", (Object) (4.4), "cz", (Object) CZ, "hits", (Fn) a76 -> {
+		Kit.ABIL.push(J.obj("id", "flame-dance", "icon", "dance", "slot", "Z", "dur", (Object) (4.4), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "dance", "label", "Dance", "list", Arr.all(Arr.all("weave", "Weave"), Arr.all("chase", "Follow the leader"), Arr.all("crown", "Crown, dive from above")))), "hits", (Fn) a76 -> {
 			double knj = J.dbl(a76, 0);
 			Arr Fnk = ((Arr) (J.arg(a76, 1)));
 			Obj onl = ((Obj) (J.arg(a76, 2)));

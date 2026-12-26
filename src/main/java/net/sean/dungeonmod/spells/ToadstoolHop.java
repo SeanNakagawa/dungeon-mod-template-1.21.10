@@ -86,7 +86,7 @@ final class ToadstoolHop {
 			Obj o2f6 = ((Obj) (J.arg(a443, 0)));
 			double k2f7 = J.dbl(a443, 1);
 			return from(o2f6, k2f7);
-		}, "hits", (Fn) a445 -> {
+		}, "opts", Arr.all(J.obj("id", "keys", "label", "Keys held", "list", Arr.all(Arr.all("w", "Forward"), Arr.all("wd", "Forward + right"), Arr.all("d", "Right"), Arr.all("sd", "Back + right"), Arr.all("s", "Back"), Arr.all("a", "Left"))), J.obj("id", "cap", "label", "Mushroom", "list", Arr.all(Arr.all("cap", "Spotted"), Arr.all("bell", "Glowing bell"), Arr.all("puff", "Puffball"))), J.obj("id", "air", "label", "In the air", "list", Arr.all(Arr.all("tuck", "Straight jump"), Arr.all("flip", "Somersault"), Arr.all("float", "Hang from a leaf")))), "hits", (Fn) a445 -> {
 			double k2f8 = J.dbl(a445, 0);
 			Arr F2f9 = ((Arr) (J.arg(a445, 1)));
 			return F2f9.map((Fn) a444 -> {

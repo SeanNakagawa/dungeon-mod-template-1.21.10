@@ -14,7 +14,7 @@ final class Siphon {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "siphon", "school", "blood", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "hits", (Fn) a741 -> {
+		Kit.ABIL.push(J.obj("id", "siphon", "school", "blood", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "keep", "label", "You keep", "list", Arr.all(Arr.all("ring", "Rings of drops"), Arr.all("spears", "Spears, thrown back"), Arr.all("wings", "Wings"))), J.obj("id", "line", "label", "Ribbons", "list", Arr.all(Arr.all("twist", "Twisted"), Arr.all("beads", "Strings of beads"), Arr.all("barb", "With hooks")))), "hits", (Fn) a741 -> {
 			double k3vv = J.dbl(a741, 0);
 			Arr F3vw = ((Arr) (J.arg(a741, 1)));
 			Obj o3vx = ((Obj) (J.arg(a741, 2)));

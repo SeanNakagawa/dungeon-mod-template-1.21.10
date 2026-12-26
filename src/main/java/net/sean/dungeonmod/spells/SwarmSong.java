@@ -55,7 +55,7 @@ final class SwarmSong {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "swarm-song", "slot", "Z", "dur", (Object) (4.5), "cz", (Object) CZ, "hits", (Fn) a164 -> {
+		Kit.ABIL.push(J.obj("id", "swarm-song", "slot", "Z", "dur", (Object) (4.5), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "kind", "label", "Creature", "list", Arr.all(Arr.all("bee", "Bees"), Arr.all("firefly", "Fireflies"), Arr.all("butterfly", "Butterflies"))), J.obj("id", "form", "label", "They fly as", "list", Arr.all(Arr.all("cloud", "A cloud"), Arr.all("ring", "A ring"), Arr.all("arrow", "An arrowhead")))), "hits", (Fn) a164 -> {
 			double k13l = J.dbl(a164, 0);
 			Arr F13m = ((Arr) (J.arg(a164, 1)));
 			return F13m.map((Fn) a163 -> {

@@ -13,7 +13,7 @@ final class Ward {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "ward", "icon", "ward", "slot", "Alt", "dur", (Object) (5.3), "cz", (Object) CZ, "hits", (Fn) a108 -> {
+		Kit.ABIL.push(J.obj("id", "ward", "icon", "ward", "slot", "Alt", "dur", (Object) (5.3), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "school", "label", "School", "list", Arr.all(Arr.all("arcane", "Arcane"), Arr.all("fire", "Fire"), Arr.all("water", "Water"), Arr.all("nature", "Nature"), Arr.all("storm", "Storm"), Arr.all("dark", "Dark"), Arr.all("gravity", "Gravity"), Arr.all("time", "Time"), Arr.all("cosmic", "Cosmic"), Arr.all("void", "Void"), Arr.all("blood", "Blood"))), J.obj("id", "film", "label", "Film", "list", Arr.all(Arr.all("swirl", "Swirl"), Arr.all("ripple", "Ripples"), Arr.all("scales", "Scales")))), "hits", (Fn) a108 -> {
 			double ksg = J.dbl(a108, 0);
 			Arr Fsh = ((Arr) (J.arg(a108, 1)));
 			return Fsh.map((Fn) a107 -> {

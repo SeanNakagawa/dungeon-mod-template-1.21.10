@@ -90,6 +90,15 @@ public final class ModItems {
 	public static final Item SOUL_LANTERN = magic("soul_lantern", WeaponType.CATALYST, 15, School.DARK, "siphon", StatBlock.of(Stat.DARK_ARCANA, 8));
 	public static final Item RUNEWEAVER = magic("runeweaver", WeaponType.WAND, 34, School.ARCANE, "runes", StatBlock.of(Stat.RUNE_ARCANA, 8));
 	public static final Item STORMCALLER = magic("stormcaller", WeaponType.WAND, 27, School.STORM, "bolt", StatBlock.of(Stat.STORM_ARCANA, 8));
+	// Left and right click are both spells from the spells package. Their looks get richer with the weapon's rarity.
+	public static final Item KINDLEWICK = magic("kindlewick_wand", WeaponType.WAND, 27, School.FIRE, "cinder-flick", StatBlock.of(Stat.FIRE_ARCANA, 5, Stat.WATER_ARCANA, 5));
+	public static final Item SPROUTSPINDLE = magic("sproutspindle_staff", WeaponType.STAFF, 52, School.NATURE, "whirlseed", StatBlock.of(Stat.NATURE_ARCANA, 8));
+	public static final Item DUSKHOOK = magic("duskhook_staff", WeaponType.STAFF, 56, School.DARK, "dusk-crescent", StatBlock.of(Stat.DARK_ARCANA, 8));
+	public static final Item SCRIVENER = magic("scriveners_wand", WeaponType.WAND, 27, School.ARCANE, "glyphdart", StatBlock.of(Stat.RUNE_ARCANA, 8));
+	public static final Item TANGLESPARK = magic("tanglespark_wand", WeaponType.WAND, 25, School.STORM, "static-lash", StatBlock.of(Stat.STORM_ARCANA, 8));
+	public static final Item MOONWEIGHT = magic("moonweight_tome", WeaponType.TOME, 125, School.GRAVITY, "pocket-moon", StatBlock.of(Stat.MANA, 25));
+	public static final Item SKIPSTONE = magic("skipstone_staff", WeaponType.STAFF, 56, School.COSMIC, "comet-skip", StatBlock.of(Stat.MANA_REGEN, 1));
+	public static final Item NULLNEEDLE = magic("nullneedle_wand", WeaponType.WAND, 27, School.VOID, "rip", StatBlock.of(Stat.THRIFT, 5));
 	public static final Item SINGULARITY = strange("singularity", WeaponType.TOME, 120, School.GRAVITY, "well", StatBlock.of(Stat.MANA, 40), "It was heavier yesterday.");
 	public static final Item HOURGLASS = strange("borrowed_hourglass", WeaponType.WAND, 30, School.TIME, "echo", StatBlock.of(Stat.COOLDOWN, 6), "Whoever lent it wants it back.");
 	public static final Item STARFALL_CODEX = strange("starfall_codex", WeaponType.TOME, 135, School.COSMIC, "stars", StatBlock.of(Stat.MANA_REGEN, 1.5), "The pages are warm at night.");
@@ -188,7 +197,7 @@ public final class ModItems {
 
 	/** Every type of weapon, then equipment, then armor. Loot and the creative menu read this. */
 	public static final List<Item> WEAPONS = List.of(BERSERKER_AXE, LONGSWORD, SHORTSWORD, DAGGER, HAMMER, SPEAR, CHAIN_WHIP,
-			TRAINING_STAFF, WAND, TOME, EMBERWAKE, TIDECALLER, THORNROOT, SOUL_LANTERN, RUNEWEAVER, STORMCALLER, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
+			TRAINING_STAFF, WAND, TOME, EMBERWAKE, TIDECALLER, THORNROOT, SOUL_LANTERN, RUNEWEAVER, STORMCALLER, KINDLEWICK, SPROUTSPINDLE, DUSKHOOK, SCRIVENER, TANGLESPARK, MOONWEIGHT, SKIPSTONE, NULLNEEDLE, MENDING_ORB, WARDING_ORB, STINGING_ORB, RING_ORB,
 			TRAINING_BOW, SEEKER_BOW, LONGBOW, CROSSBOW, REPEATER, HANDBOWS, BALLISTA, PISTOL, RIFLE, HANDCANNON, KNIFE, TOMAHAWK, JAVELIN, CHAKRAM);
 	public static final List<Item> EQUIPMENT = List.of(CIRCLET, NECKLACE, GAUNTLETS, BRACELET, COPPER_RING, BLOOD_RING, BELT, LANTERN);
 	public static final List<Item> ARMOR = java.util.stream.Stream.concat(java.util.stream.Stream.of(BERSERKER_HELMET, BERSERKER_CHESTPLATE, BERSERKER_LEGGINGS, BERSERKER_BOOTS), SETS.stream()).toList();

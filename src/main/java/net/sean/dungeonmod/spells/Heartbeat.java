@@ -55,7 +55,7 @@ final class Heartbeat {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "heartbeat", "school", "blood", "slot", "Z", "dur", (Object) (3.9), "cz", (Object) CZ, "hits", (Fn) a755 -> {
+		Kit.ABIL.push(J.obj("id", "heartbeat", "school", "blood", "slot", "Z", "dur", (Object) (3.9), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "pace", "label", "Beats", "list", Arr.all(Arr.all("slow", "Three heavy ones"), Arr.all("fast", "Five quick ones"))), J.obj("id", "place", "label", "Heart", "list", Arr.all(Arr.all("mid", "Above the enemies"), Arr.all("you", "Above you"), Arr.all("split", "One in each enemy")))), "hits", (Fn) a755 -> {
 			double k3yt = J.dbl(a755, 0);
 			Arr F3yu = ((Arr) (J.arg(a755, 1)));
 			Obj o3yv = ((Obj) (J.arg(a755, 2)));

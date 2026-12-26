@@ -118,7 +118,7 @@ final class LoosePages {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "loose-pages", "school", "arcane", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "mark", (Object) (0.7), "cast", (Fn) a496 -> {
+		Kit.ABIL.push(J.obj("id", "loose-pages", "school", "arcane", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "mark", (Object) (0.7), "opts", Arr.all(J.obj("id", "fold", "label", "Projectile", "list", Arr.all(Arr.all("crane", "Paper bird"), Arr.all("dart", "Paper dart"), Arr.all("whirl", "Whirl of pages"))), J.obj("id", "sign", "label", "Over the enemy", "list", Arr.all(Arr.all("letters", "Letters"), Arr.all("seal", "Round seal"), Arr.all("page", "Open page"))), J.obj("id", "slam", "label", "They slam down", "list", Arr.all(Arr.all("each", "One after another"), Arr.all("all", "All together")))), "cast", (Fn) a496 -> {
 			Cuboids g2mf = ((Cuboids) (J.arg(a496, 0)));
 			double t2mg = J.dbl(a496, 1);
 			Obj env2mh = ((Obj) (J.arg(a496, 2)));

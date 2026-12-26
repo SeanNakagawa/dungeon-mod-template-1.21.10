@@ -30,7 +30,7 @@ final class Thunderhead {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "thunderhead", "slot", "Z", "dur", (Object) (4.3), "cz", (Object) CZ, "hits", (Fn) a182 -> {
+		Kit.ABIL.push(J.obj("id", "thunderhead", "slot", "Z", "dur", (Object) (4.3), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "weather", "label", "Weather", "list", Arr.all(Arr.all("thunder", "Thunder"), Arr.all("hail", "Hail"), Arr.all("snow", "Blizzard"))), J.obj("id", "moves", "label", "Cloud", "list", Arr.all(Arr.all("stay", "Stays put"), Arr.all("roam", "Wanders")))), "hits", (Fn) a182 -> {
 			double k17a = J.dbl(a182, 0);
 			Arr F17b = ((Arr) (J.arg(a182, 1)));
 			Obj o17c = ((Obj) (J.arg(a182, 2)));

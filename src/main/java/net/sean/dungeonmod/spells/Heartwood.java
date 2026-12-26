@@ -97,7 +97,7 @@ final class Heartwood {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "heartwood", "school", "nature", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (8.2), "cz", (Object) CZ, "hits", (Fn) a378 -> {
+		Kit.ABIL.push(J.obj("id", "heartwood", "school", "nature", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (8.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "season", "label", "Season", "list", Arr.all(Arr.all("blossom", "Spring"), Arr.all("leaf", "Summer"), Arr.all("autumn", "Autumn"))), J.obj("id", "sticks", "label", "Sticks", "list", Arr.all(Arr.all("fly", "Shoot out of the trunk"), Arr.all("rise", "Shoot up from the floor"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("whirl", "Leaves whirl out"), Arr.all("rain", "Golden rain")))), "hits", (Fn) a378 -> {
 			double k24r = J.dbl(a378, 0);
 			Arr F24s = ((Arr) (J.arg(a378, 1)));
 			Obj o24t = ((Obj) (J.arg(a378, 2)));

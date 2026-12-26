@@ -19,7 +19,7 @@ final class Worldpull {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "worldpull", "school", "gravity", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.0), "cz", (Object) CZ, "cast", (Fn) a584 -> {
+		Kit.ABIL.push(J.obj("id", "worldpull", "school", "gravity", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "core", "label", "Core", "list", Arr.all(Arr.all("disc", "Burning ring"), Arr.all("twin", "Two cores"), Arr.all("cage", "Spinning cage"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("burst", "Bursts out"), Arr.all("press", "Presses flat"), Arr.all("fling", "Flings them up")))), "cast", (Fn) a584 -> {
 			Cuboids g345 = ((Cuboids) (J.arg(a584, 0)));
 			double t346 = J.dbl(a584, 1);
 			Obj env347 = ((Obj) (J.arg(a584, 2)));

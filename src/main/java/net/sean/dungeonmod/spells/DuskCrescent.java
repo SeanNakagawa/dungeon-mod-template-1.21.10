@@ -78,14 +78,14 @@ final class DuskCrescent {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "dusk-crescent", "school", "dark", "slot", "Left click", "dur", (Object) (3.1), "cz", (Object) CZ, "hits", (Fn) a418 -> {
+		Kit.ABIL.push(J.obj("id", "dusk-crescent", "school", "dark", "slot", "Left click", "dur", (Object) (3.1), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "blade", "label", "Blade", "list", Arr.all(Arr.all("crescent", "Crescent"), Arr.all("feather", "Feathers"), Arr.all("ring", "Ring"))), J.obj("id", "way", "label", "Flight", "list", Arr.all(Arr.all("return", "Out and back"), Arr.all("cross", "Figure eight"), Arr.all("spin", "Circles them")))), "hits", (Fn) a418 -> {
 			double k2av = J.dbl(a418, 0);
 			Arr F2aw = ((Arr) (J.arg(a418, 1)));
 			Obj o2ax = ((Obj) (J.arg(a418, 2)));
 			Arr H2ay = F2aw.map((Fn) a412 -> {
 				return new Arr();
 			});
-			SHOT.forEach((Fn) a415 -> {
+			J.shots(SHOT, (Fn) a415 -> {
 				double s2az = J.dbl(a415, 0);
 				double n2b0 = J.dbl(a415, 1);
 				{
@@ -126,7 +126,7 @@ final class DuskCrescent {
 			Arr F2bf = ((Arr) (J.arg(a425, 5)));
 			Arr R2bg = Kit.pal("dark");
 			double s2bh = (1.15 + (k2bd * 0.16)) * Math.sqrt(J.SZ);
-			SHOT.forEach((Fn) a419 -> {
+			J.shots(SHOT, (Fn) a419 -> {
 				double s02bi = J.dbl(a419, 0);
 				double n2bj = J.dbl(a419, 1);
 				{

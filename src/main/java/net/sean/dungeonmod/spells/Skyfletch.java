@@ -37,7 +37,7 @@ final class Skyfletch {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "skyfletch", "icon", "skyfletch", "slot", "Right click", "dur", (Object) (3.4), "cz", (Object) CZ, "hits", (Fn) a95 -> {
+		Kit.ABIL.push(J.obj("id", "skyfletch", "icon", "skyfletch", "slot", "Right click", "dur", (Object) (3.4), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "rain", "label", "Arrows land in", "list", Arr.all(Arr.all("cluster", "Cluster"), Arr.all("ring", "Ring"), Arr.all("line", "Line")))), "hits", (Fn) a95 -> {
 			double kqv = J.dbl(a95, 0);
 			Arr Fqw = ((Arr) (J.arg(a95, 1)));
 			Obj oqx = ((Obj) (J.arg(a95, 2)));

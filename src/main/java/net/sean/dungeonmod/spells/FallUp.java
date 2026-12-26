@@ -16,7 +16,7 @@ final class FallUp {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "fall-up", "school", "gravity", "slot", "G", "dur", (Object) (4.3), "cz", (Object) CZ, "cast", (Fn) a567 -> {
+		Kit.ABIL.push(J.obj("id", "fall-up", "school", "gravity", "slot", "G", "dur", (Object) (4.3), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "drop", "label", "Then", "list", Arr.all(Arr.all("slam", "They slam down"), Arr.all("side", "They fall sideways"), Arr.all("yoyo", "Up and down twice"))), J.obj("id", "edge", "label", "Edge", "list", Arr.all(Arr.all("rings", "Rings"), Arr.all("threads", "Rising threads"), Arr.all("lens", "Bent light")))), "cast", (Fn) a567 -> {
 			Cuboids g32f = ((Cuboids) (J.arg(a567, 0)));
 			double t32g = J.dbl(a567, 1);
 			Obj env32h = ((Obj) (J.arg(a567, 2)));

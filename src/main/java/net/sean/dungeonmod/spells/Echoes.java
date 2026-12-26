@@ -92,7 +92,7 @@ final class Echoes {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "echoes", "school", "time", "slot", "Z", "dur", (Object) (6.2), "cz", (Object) CZ, "hits", (Fn) a612 -> {
+		Kit.ABIL.push(J.obj("id", "echoes", "school", "time", "slot", "Z", "dur", (Object) (6.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "stand", "label", "Echoes stand", "list", Arr.all(Arr.all("row", "Beside you"), Arr.all("ring", "Round the enemies"), Arr.all("behind", "Behind you"))), J.obj("id", "hit", "label", "They cast", "list", Arr.all(Arr.all("bolt", "Sand bolts"), Arr.all("blade", "Sand blades"), Arr.all("glass", "Hourglasses"))), J.obj("id", "walk", "label", "Meanwhile you", "list", Arr.all(Arr.all("round", "Walk about"), Arr.all("side", "Go round the side"), Arr.all("away", "Back off")))), "hits", (Fn) a612 -> {
 			double k3a7 = J.dbl(a612, 0);
 			Arr F3a8 = ((Arr) (J.arg(a612, 1)));
 			Obj o3a9 = ((Obj) (J.arg(a612, 2)));

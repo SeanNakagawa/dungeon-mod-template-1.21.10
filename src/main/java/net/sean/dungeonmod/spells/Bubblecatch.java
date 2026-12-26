@@ -33,7 +33,7 @@ final class Bubblecatch {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "bubblecatch", "school", "water", "slot", "Right click", "dur", (Object) (4.0), "cz", (Object) CZ, "cast", (Fn) a274 -> {
+		Kit.ABIL.push(J.obj("id", "bubblecatch", "school", "water", "slot", "Right click", "dur", (Object) (4.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "skin", "label", "Bubble", "list", Arr.all(Arr.all("clear", "Clear"), Arr.all("fizzy", "Fizzy"), Arr.all("frost", "Frozen"))), J.obj("id", "go", "label", "Then they", "list", Arr.all(Arr.all("float", "Float"), Arr.all("bounce", "Bounce"), Arr.all("merge", "Join into one")))), "cast", (Fn) a274 -> {
 			Cuboids g1oq = ((Cuboids) (J.arg(a274, 0)));
 			double t1or = J.dbl(a274, 1);
 			Obj env1os = ((Obj) (J.arg(a274, 2)));

@@ -14,7 +14,7 @@ final class Frostbloom {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "frostbloom", "slot", "G", "dur", (Object) (3.6), "cz", (Object) CZ, "hits", (Fn) a171 -> {
+		Kit.ABIL.push(J.obj("id", "frostbloom", "slot", "G", "dur", (Object) (3.6), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "petal", "label", "Petals", "list", Arr.all(Arr.all("lotus", "Lotus"), Arr.all("star", "Star"), Arr.all("tulip", "Tulip"))), J.obj("id", "end", "label", "Ends in", "list", Arr.all(Arr.all("shatter", "Shatter"), Arr.all("snow", "Melt into snow"), Arr.all("spin", "Spin away")))), "hits", (Fn) a171 -> {
 			double k150 = J.dbl(a171, 0);
 			Arr F151 = ((Arr) (J.arg(a171, 1)));
 			return F151.map((Fn) a170 -> {

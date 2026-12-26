@@ -90,7 +90,7 @@ final class HighTide {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "high-tide", "icon", "tide", "slot", "Q, ultimate", "ult", (Object) true, "dur", (Object) (5.9), "cz", (Object) CZ, "cast", (Fn) a139 -> {
+		Kit.ABIL.push(J.obj("id", "high-tide", "icon", "tide", "slot", "Q, ultimate", "ult", (Object) true, "dur", (Object) (5.9), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "stance", "label", "Stance", "list", Arr.all(Arr.all("ocean", "Ocean"), Arr.all("frost", "Frost"))), J.obj("id", "finish", "label", "Legendary finish", "list", Arr.all(Arr.all("whale", "Water whale"), Arr.all("spout", "Waterspout")))), "cast", (Fn) a139 -> {
 			Cuboids gvy = ((Cuboids) (J.arg(a139, 0)));
 			double tvz = J.dbl(a139, 1);
 			Obj envw0 = ((Obj) (J.arg(a139, 2)));

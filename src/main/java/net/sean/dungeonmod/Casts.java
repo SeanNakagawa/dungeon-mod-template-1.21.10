@@ -31,14 +31,25 @@ public final class Casts {
 		int cast(Hero hero, Gear.Weapon weapon, int step);
 	}
 
-	public record Cast(String id, String description, Primary primary) {
+	/** secondary is the ability right click has with it, or null. */
+	public record Cast(String id, String description, Primary primary, String secondary) {
 	}
 
 	private static final Map<String, Cast> ALL = new LinkedHashMap<>();
 	private static final Map<Hero, List<Vec3>> RUNES = new WeakHashMap<>();
 
 	private static void add(String id, String description, Primary primary) {
-		ALL.put(id, new Cast(id, description, primary));
+		add(id, description, primary, null);
+	}
+
+	static void add(String id, String description, Primary primary, String secondary) {
+		ALL.put(id, new Cast(id, description, primary, secondary));
+	}
+
+	/** What right click does with this weapon, if it has something of its own. */
+	static String secondary(Gear.Weapon weapon) {
+		Cast cast = get(weapon.cast());
+		return cast == null ? null : cast.secondary();
 	}
 
 	/** Null for an empty id. */

@@ -735,6 +735,10 @@ public class Hero {
 					}
 				}
 				if (slot == Slot.SECONDARY) {
+					if (Casts.secondary(Gear.held(player)) != null) { // a magic weapon with a spell on it
+						cast(equipped(slot));
+						return;
+					}
 					if (shots.secondary()) {
 						hush(slot); // the same press comes a few times
 						return;
@@ -988,6 +992,14 @@ public class Hero {
 	public Vec3 ahead() {
 		double yaw = Math.toRadians(player.getYRot());
 		return new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+	}
+
+	/** The way they're walking, flat, or where they look while they stand still. */
+	public Vec3 heading() {
+		net.minecraft.world.entity.player.Input keys = player.getLastClientInput();
+		Vec3 ahead = ahead(), right = new Vec3(-ahead.z, 0, ahead.x);
+		Vec3 way = ahead.scale((keys.forward() ? 1 : 0) - (keys.backward() ? 1 : 0)).add(right.scale((keys.right() ? 1 : 0) - (keys.left() ? 1 : 0)));
+		return way.lengthSqr() < 0.1 ? ahead : way.normalize();
 	}
 
 	/** About where their main hand is. */

@@ -400,10 +400,14 @@ public final class Abilities {
 	static final int REND_TICKS = 100;
 	static final double REND_STRENGTH = 0.45, REEL_RANGE = 30;
 
+	static {
+		Magic.register();
+	}
+
 	private Abilities() {
 	}
 
-	private static Ability add(Ability ability) {
+	static Ability add(Ability ability) {
 		ALL.put(ability.id(), ability);
 		return ability;
 	}
@@ -418,6 +422,9 @@ public final class Abilities {
 
 	/** Right click with this weapon, or null. Only the main hand decides. */
 	public static Ability secondary(Gear.Weapon weapon) {
+		if (Casts.secondary(weapon) != null) {
+			return ALL.get(Casts.secondary(weapon));
+		}
 		return switch (weapon.type()) {
 			case SHORTSWORD -> ALL.get(FLURRY);
 			case DAGGER -> ALL.get(RUSH);

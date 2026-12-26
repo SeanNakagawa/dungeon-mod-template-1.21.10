@@ -32,7 +32,7 @@ final class BrokenSky {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "broken-sky", "school", "void", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.4), "cz", (Object) CZ, "cast", (Fn) a739 -> {
+		Kit.ABIL.push(J.obj("id", "broken-sky", "school", "void", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.4), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "behind", "label", "Behind it", "list", Arr.all(Arr.all("eye", "An eye"), Arr.all("stars", "Wrong stars"), Arr.all("mirror", "You, upside down"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("swallow", "It swallows them"), Arr.all("shards", "All the glass falls"), Arr.all("blink", "Everything blinks out")))), "cast", (Fn) a739 -> {
 			Cuboids g3ri = ((Cuboids) (J.arg(a739, 0)));
 			double t3rj = J.dbl(a739, 1);
 			Obj env3rk = ((Obj) (J.arg(a739, 2)));

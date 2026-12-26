@@ -9,6 +9,10 @@ final class J {
 	/** Sliders from the look test. 1 is as designed. AMOUNT and TRAIL thin a spell out. */
 	static double SIZE = 1, AMOUNT = 1, CHUNK = 1, TRAIL = 1, VEIL = 1, EXTRA = 1, SPEED = 1, SZ = 1;
 	static final String COLOR = null;
+	/** Which of a basic attack's shots to draw, or -1 for all of them. */
+	static int only = -1;
+	/** The way something bounces around for real, instead of between the look test's walls. */
+	static Obj flight;
 
 	static final Arr HURT = Arr.of(1.2, .6, .55);
 	private static java.util.Map<String, Obj> all;
@@ -110,7 +114,11 @@ final class J {
 		if (in instanceof Arr arr) {
 			arr.set((int) num(key), value);
 		} else {
-			((Obj) in).put(key instanceof Double d ? str(d) : (String) key, value);
+			Obj obj = (Obj) in;
+			if (obj.count > 200) { // only things that are remembered to save time grow like that
+				obj.count = 0;
+			}
+			obj.put(key instanceof Double d ? str(d) : (String) key, value);
 		}
 		return value;
 	}
@@ -168,6 +176,15 @@ final class J {
 			out[i] = Arr.all(obj.keys[i], obj.values[i]);
 		}
 		return Arr.all(out);
+	}
+
+	/** Goes through a basic attack's shots, or picks out the one that's being fired. */
+	static void shots(Arr all, Fn f) {
+		if (only >= 0) {
+			f.call(all.at(only), (double) only);
+		} else {
+			all.forEach(f);
+		}
 	}
 
 	static double max(Object... a) {

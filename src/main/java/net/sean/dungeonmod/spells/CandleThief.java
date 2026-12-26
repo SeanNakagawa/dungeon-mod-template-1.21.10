@@ -17,7 +17,7 @@ final class CandleThief {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "candle-thief", "school", "dark", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "cast", (Fn) a465 -> {
+		Kit.ABIL.push(J.obj("id", "candle-thief", "school", "dark", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "light", "label", "Stolen light", "list", Arr.all(Arr.all("flame", "Candle flames"), Arr.all("wisp", "Little ghosts"), Arr.all("star", "Sparks"))), J.obj("id", "then", "label", "Then", "list", Arr.all(Arr.all("bite", "The dark bites"), Arr.all("burn", "They burn violet"), Arr.all("back", "Thrown back as cold fire")))), "cast", (Fn) a465 -> {
 			Cuboids g2ha = ((Cuboids) (J.arg(a465, 0)));
 			double t2hb = J.dbl(a465, 1);
 			Obj env2hc = ((Obj) (J.arg(a465, 2)));

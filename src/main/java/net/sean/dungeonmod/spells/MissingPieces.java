@@ -33,7 +33,7 @@ final class MissingPieces {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "missing-pieces", "school", "void", "slot", "Z", "dur", (Object) (3.7), "cz", (Object) CZ, "cast", (Fn) a720 -> {
+		Kit.ABIL.push(J.obj("id", "missing-pieces", "school", "void", "slot", "Z", "dur", (Object) (3.7), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "shape", "label", "Gaps", "list", Arr.all(Arr.all("cube", "Cubes"), Arr.all("slice", "Slices"), Arr.all("stairs", "Stacks"))), J.obj("id", "back", "label", "Snap back", "list", Arr.all(Arr.all("slam", "All at once"), Arr.all("turns", "One by one"), Arr.all("swap", "Enemies swapped round")))), "cast", (Fn) a720 -> {
 			Cuboids g3pb = ((Cuboids) (J.arg(a720, 0)));
 			double t3pc = J.dbl(a720, 1);
 			Obj env3pd = ((Obj) (J.arg(a720, 2)));

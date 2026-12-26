@@ -20,7 +20,7 @@ final class StaticLash {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "static-lash", "slot", "Left click", "dur", (Object) (2.5), "cz", (Object) CZ, "hits", (Fn) a143 -> {
+		Kit.ABIL.push(J.obj("id", "static-lash", "slot", "Left click", "dur", (Object) (2.5), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "route", "label", "Route", "list", Arr.all(Arr.all("jump", "Jumps along"), Arr.all("fan", "Splits from the staff"), Arr.all("sky", "Falls from above"))), J.obj("id", "bolt", "label", "Bolt", "list", Arr.all(Arr.all("plain", "Jagged"), Arr.all("fork", "Branching"), Arr.all("coil", "Coiled")))), "hits", (Fn) a143 -> {
 			double ky7 = J.dbl(a143, 0);
 			Arr Fy8 = ((Arr) (J.arg(a143, 1)));
 			Obj oy9 = ((Obj) (J.arg(a143, 2)));
@@ -45,7 +45,7 @@ final class StaticLash {
 			double wym = Kit.pick(kyh, Arr.of(0.07, 0.08, 0.09, 0.11)) * Math.sqrt(J.SZ);
 			boolean coilyn = J.same(((String) (oyi.get("bolt"))), "coil");
 			double fkyo = (coilyn ? 0.0 : (J.same(((String) (oyi.get("bolt"))), "fork") ? 0.85 : (kyh > 1.0 ? 0.22 : 0.0)));
-			S0.forEach((Fn) a145 -> {
+			J.shots(S0, (Fn) a145 -> {
 				double syp = J.dbl(a145, 0);
 				double nyq = J.dbl(a145, 1);
 				Arr Lyr = order(Fyj, nyq).slice(0.0, J_.n(kyh));

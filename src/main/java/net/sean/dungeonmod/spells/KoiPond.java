@@ -98,7 +98,7 @@ final class KoiPond {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "koi-pond", "school", "water", "slot", "Z", "dur", (Object) (5.2), "cz", (Object) CZ, "hits", (Fn) a283 -> {
+		Kit.ABIL.push(J.obj("id", "koi-pond", "school", "water", "slot", "Z", "dur", (Object) (5.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "fish", "label", "Fish", "list", Arr.all(Arr.all("koi", "Koi"), Arr.all("ray", "Rays"), Arr.all("eel", "Eels"))), J.obj("id", "leap", "label", "They leap", "list", Arr.all(Arr.all("arc", "One by one"), Arr.all("cross", "Crossing"), Arr.all("spiral", "In a spiral")))), "hits", (Fn) a283 -> {
 			double k1r4 = J.dbl(a283, 0);
 			Arr F1r5 = ((Arr) (J.arg(a283, 1)));
 			Obj o1r6 = ((Obj) (J.arg(a283, 2)));

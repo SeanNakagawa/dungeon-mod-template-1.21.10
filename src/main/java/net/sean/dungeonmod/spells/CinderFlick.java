@@ -10,7 +10,7 @@ final class CinderFlick {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "cinder-flick", "icon", "cinder", "slot", "Left click", "dur", (Object) (2.6), "cz", (Object) CZ, "hits", (Fn) a60 -> {
+		Kit.ABIL.push(J.obj("id", "cinder-flick", "icon", "cinder", "slot", "Left click", "dur", (Object) (2.6), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "flight", "label", "Flight", "list", Arr.all(Arr.all("toss", "Toss"), Arr.all("curve", "Curveball"), Arr.all("skip", "Skip off the floor")))), "hits", (Fn) a60 -> {
 			double klq = J.dbl(a60, 0);
 			Arr Flr = ((Arr) (J.arg(a60, 1)));
 			return Flr.map((Fn) a59 -> {
@@ -35,7 +35,7 @@ final class CinderFlick {
 			Arr Rm3 = Kit.pal("fire");
 			double sm4 = Kit.pick(km0, Arr.of(0.24, 0.28, 0.32, 0.4)) * J.SZ;
 			double tailm5 = Kit.pick(km0, Arr.of(6.0, 9.0, 11.0, 16.0));
-			SHOT.forEach((Fn) a65 -> {
+			J.shots(SHOT, (Fn) a65 -> {
 				double s0m6 = J.dbl(a65, 0);
 				double nm7 = J.dbl(a65, 1);
 				{

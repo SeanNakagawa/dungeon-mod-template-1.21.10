@@ -49,6 +49,38 @@ public final class SkillTree {
 		stat("blood_pact", "Blood Pact", "drop", 0, -1, 5, 5, StatBlock.of(Stat.BLOOD_ARCANA, 8, Stat.MAX_HEALTH, -3), "focus");
 		ability("crimson", 0, -2, 12, Slot.ULTIMATE, "blood_beam", "blood_pact");
 
+		// The spells, one branch for each school. They all hang from Spellcraft.
+		stat("spellcraft", "Spellcraft", "rune", 0, 3, 3, 2, StatBlock.of(Stat.ARCANA, 3), "wards", "quick_hands");
+		ability("flame-dance", -5, 4, 2, Slot.ABILITY_1, "flame-dance", "spellcraft");
+		ability("salamander", -5, 5, 5, Slot.ABILITY_2, "salamander", "flame-dance");
+		ability("firebird", -5, 6, 10, Slot.ULTIMATE, "firebird", "salamander");
+		ability("koi-pond", -4, 4, 3, Slot.ABILITY_1, "koi-pond", "spellcraft");
+		ability("frostbloom", -4, 5, 5, Slot.ABILITY_2, "frostbloom", "koi-pond");
+		ability("high-tide", -4, 6, 10, Slot.ULTIMATE, "high-tide", "frostbloom");
+		ability("white-silence", -4, 7, 14, Slot.ULTIMATE, "white-silence", "high-tide");
+		ability("swarm-song", -3, 4, 2, Slot.ABILITY_1, "swarm-song", "spellcraft");
+		ability("ember-dandelion", -3, 5, 4, Slot.ABILITY_1, "ember-dandelion", "swarm-song");
+		ability("toadstool-hop", -3, 6, 5, Slot.ABILITY_2, "toadstool-hop", "ember-dandelion");
+		ability("heartwood", -3, 7, 11, Slot.ULTIMATE, "heartwood", "toadstool-hop");
+		ability("puppet-strings", -2, 4, 4, Slot.ABILITY_2, "puppet-strings", "spellcraft");
+		ability("nightstep", -2, 5, 6, Slot.ABILITY_2, "nightstep", "puppet-strings");
+		ability("long-night", -2, 6, 11, Slot.ULTIMATE, "long-night", "nightstep");
+		ability("runewheel", -1, 4, 3, Slot.ABILITY_1, "runewheel", "spellcraft");
+		ability("ward", -1, 5, 5, Slot.ABILITY_2, "ward", "runewheel");
+		ability("grand-seal", -1, 6, 12, Slot.ULTIMATE, "grand-seal", "ward");
+		ability("thunderhead", 0, 4, 4, Slot.ABILITY_1, "thunderhead", "spellcraft");
+		ability("eye-of-the-storm", 0, 5, 12, Slot.ULTIMATE, "eye-of-the-storm", "thunderhead");
+		ability("fall-up", 1, 4, 5, Slot.ABILITY_2, "fall-up", "spellcraft");
+		ability("worldpull", 1, 5, 13, Slot.ULTIMATE, "worldpull", "fall-up");
+		ability("echoes", 2, 4, 6, Slot.ABILITY_1, "echoes", "spellcraft");
+		ability("twelve-strikes", 2, 5, 13, Slot.ULTIMATE, "twelve-strikes", "echoes");
+		ability("constellation", 3, 4, 5, Slot.ABILITY_2, "constellation", "spellcraft");
+		ability("pocket-galaxy", 3, 5, 13, Slot.ULTIMATE, "pocket-galaxy", "constellation");
+		ability("missing-pieces", 4, 4, 6, Slot.ABILITY_1, "missing-pieces", "spellcraft");
+		ability("broken-sky", 4, 5, 14, Slot.ULTIMATE, "broken-sky", "missing-pieces");
+		ability("heartbeat", 5, 4, 5, Slot.ABILITY_1, "heartbeat", "spellcraft");
+		ability("red-harvest", 5, 5, 14, Slot.ULTIMATE, "red-harvest", "heartbeat");
+
 		start(HeroClass.MARKSMAN);
 		stat("steady", "Steady Aim", "eye", 0, 0, 5, 1, StatBlock.of(Stat.DEADEYE, 5));
 		stat("far_sight", "Far Sight", "eye", -1, 0, 5, 1, StatBlock.of(Stat.LONGSHOT, 6), "steady");

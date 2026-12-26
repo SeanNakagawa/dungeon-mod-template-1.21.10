@@ -37,7 +37,7 @@ final class CometSkip {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "comet-skip", "school", "cosmic", "slot", "Left click", "dur", (Object) (3.4), "cz", (Object) CZ, "hits", (Fn) a650 -> {
+		Kit.ABIL.push(J.obj("id", "comet-skip", "school", "cosmic", "slot", "Left click", "dur", (Object) (3.4), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "what", "label", "Comet", "list", Arr.all(Arr.all("star", "Star"), Arr.all("planet", "Tiny planet"), Arr.all("ice", "Ice and dust"))), J.obj("id", "path", "label", "Path", "list", Arr.all(Arr.all("skip", "Skips"), Arr.all("curve", "Skips in a curve"), Arr.all("rain", "Falls from the sky")))), "hits", (Fn) a650 -> {
 			double k3fz = J.dbl(a650, 0);
 			Arr F3g0 = ((Arr) (J.arg(a650, 1)));
 			return F3g0.map((Fn) a649 -> {
@@ -58,7 +58,7 @@ final class CometSkip {
 			Arr R3ga = Kit.pal("cosmic");
 			Arr I3gb = (J.same(((String) (o3g8.get("what"))), "ice") ? Kit.pal("frost") : R3ga);
 			double S3gc = Math.sqrt(J.SZ);
-			SHOT.forEach((Fn) a656 -> {
+			J.shots(SHOT, (Fn) a656 -> {
 				double s3gd = J.dbl(a656, 0);
 				double n3ge = J.dbl(a656, 1);
 				{

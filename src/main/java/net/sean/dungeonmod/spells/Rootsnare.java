@@ -52,7 +52,7 @@ final class Rootsnare {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "rootsnare", "slot", "Right click", "dur", (Object) (3.7), "cz", (Object) CZ, "hits", (Fn) a154 -> {
+		Kit.ABIL.push(J.obj("id", "rootsnare", "slot", "Right click", "dur", (Object) (3.7), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "plant", "label", "Plant", "list", Arr.all(Arr.all("vine", "Vines"), Arr.all("bramble", "Brambles"), Arr.all("shroom", "Mushrooms"))), J.obj("id", "bloom", "label", "Ends in", "list", Arr.all(Arr.all("petals", "Petals"), Arr.all("spores", "Spores"), Arr.all("fireflies", "Fireflies")))), "hits", (Fn) a154 -> {
 			double k10g = J.dbl(a154, 0);
 			Arr F10h = ((Arr) (J.arg(a154, 1)));
 			return F10h.map((Fn) a153 -> {

@@ -26,7 +26,7 @@ final class Salamander {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "salamander", "school", "fire", "slot", "G", "dur", (Object) (4.6), "cz", (Object) CZ, "hits", (Fn) a225 -> {
+		Kit.ABIL.push(J.obj("id", "salamander", "school", "fire", "slot", "G", "dur", (Object) (4.6), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "beast", "label", "Beast", "list", Arr.all(Arr.all("hare", "Hare"), Arr.all("fox", "Fox"), Arr.all("lizard", "Salamander"))), J.obj("id", "way", "label", "Runs", "list", Arr.all(Arr.all("ring", "Round them"), Arr.all("weave", "Between them"), Arr.all("dash", "Straight at them")))), "hits", (Fn) a225 -> {
 			double k1f3 = J.dbl(a225, 0);
 			Arr F1f4 = ((Arr) (J.arg(a225, 1)));
 			Obj o1f5 = ((Obj) (J.arg(a225, 2)));

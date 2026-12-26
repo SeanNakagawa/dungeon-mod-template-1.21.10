@@ -19,7 +19,7 @@ final class Nightstep {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "nightstep", "school", "dark", "slot", "Alt", "dur", (Object) (4.5), "cz", (Object) CZ, "mark", (Object) (0.7), "scratch", (Fn) a428 -> {
+		Kit.ABIL.push(J.obj("id", "nightstep", "school", "dark", "slot", "Alt", "dur", (Object) (4.5), "cz", (Object) CZ, "mark", (Object) (0.7), "opts", Arr.all(J.obj("id", "shadow", "label", "Shadow", "list", Arr.all(Arr.all("cat", "Cat"), Arr.all("crow", "Crow"), Arr.all("fish", "Fish"))), J.obj("id", "rise", "label", "Come out", "list", Arr.all(Arr.all("climb", "Climb out"), Arr.all("pounce", "Leap out"), Arr.all("swirl", "Swirl")))), "scratch", (Fn) a428 -> {
 			double k2c6 = J.dbl(a428, 0);
 			Arr F2c7 = ((Arr) (J.arg(a428, 1)));
 			Arr u2ca = Kit.passes((Fn) a426 -> {

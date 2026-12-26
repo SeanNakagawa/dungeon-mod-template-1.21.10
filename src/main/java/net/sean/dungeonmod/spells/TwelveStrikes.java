@@ -11,7 +11,7 @@ final class TwelveStrikes {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "twelve-strikes", "school", "time", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "cast", (Fn) a646 -> {
+		Kit.ABIL.push(J.obj("id", "twelve-strikes", "school", "time", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "clock", "label", "Clock", "list", Arr.all(Arr.all("wall", "Upright"), Arr.all("floor", "Under them"), Arr.all("globe", "Star globe"))), J.obj("id", "end", "label", "At twelve", "list", Arr.all(Arr.all("strike", "All blows land"), Arr.all("rewind", "Time runs back"), Arr.all("glass", "The glass breaks")))), "cast", (Fn) a646 -> {
 			Cuboids g3cd = ((Cuboids) (J.arg(a646, 0)));
 			double t3ce = J.dbl(a646, 1);
 			Obj env3cf = ((Obj) (J.arg(a646, 2)));

@@ -20,7 +20,7 @@ final class EyeOfTheStorm {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "eye-of-the-storm", "school", "storm", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "cast", (Fn) a558 -> {
+		Kit.ABIL.push(J.obj("id", "eye-of-the-storm", "school", "storm", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (7.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "storm", "label", "Storm", "list", Arr.all(Arr.all("funnel", "One twister"), Arr.all("dragon", "Storm dragon"), Arr.all("three", "Three twisters"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("strike", "One huge strike"), Arr.all("eye", "The eye opens"), Arr.all("burst", "Blown apart")))), "cast", (Fn) a558 -> {
 			Cuboids g2wh = ((Cuboids) (J.arg(a558, 0)));
 			double t2wi = J.dbl(a558, 1);
 			Obj env2wj = ((Obj) (J.arg(a558, 2)));

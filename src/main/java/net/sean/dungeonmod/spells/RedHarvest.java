@@ -50,7 +50,7 @@ final class RedHarvest {
 		Kit.ABIL.push(J.obj("id", "red-harvest", "school", "blood", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (8.2), "cz", (Object) CZ, "len", (Fn) a774 -> {
 			Object o41n = J.arg(a774, 0);
 			return (Object) ((won(((Obj) (o41n))) ? 8.2 : 6.0));
-		}, "hits", (Fn) a780 -> {
+		}, "opts", Arr.all(J.obj("id", "blade", "label", "What rises", "list", Arr.all(Arr.all("scythe", "A great blade"), Arr.all("swords", "Seven swords"), Arr.all("jaws", "Jaws"))), J.obj("id", "wing", "label", "Wings", "list", Arr.all(Arr.all("feather", "Feathers"), Arr.all("blade", "Blades"), Arr.all("veil", "Dripping veil"))), J.obj("id", "now", "label", "This time it", "list", Arr.all(Arr.all("hits", "Hits enemies"), Arr.all("misses", "Hits nobody")))), "hits", (Fn) a780 -> {
 			double k41o = J.dbl(a780, 0);
 			Arr F41p = ((Arr) (J.arg(a780, 1)));
 			Obj o41q = ((Obj) (J.arg(a780, 2)));

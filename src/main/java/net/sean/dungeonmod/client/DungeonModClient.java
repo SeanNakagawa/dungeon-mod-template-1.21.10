@@ -133,6 +133,7 @@ public class DungeonModClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Chain.TYPE, (payload, context) -> Chains.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Cast.TYPE, (payload, context) -> SpellView.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Held.TYPE, (payload, context) -> Carried.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Fell.TYPE, (payload, context) -> Carried.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Sash.TYPE, (payload, context) -> Swings.add(payload));
@@ -176,6 +177,7 @@ public class DungeonModClient implements ClientModInitializer {
 			Chains.clear();
 			Carried.clear();
 			Swings.clear();
+			SpellView.clear();
 			Ride.stop();
 			GuardView.stop();
 			Sights.stop();
@@ -199,6 +201,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Props.register();
 		Chains.register();
 		Swings.register();
+		SpellView.register();
 		Sights.register();
 		EquipmentPanel.register();
 		LootFilter.register();
@@ -326,6 +329,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Props.tick();
 		Chains.tick();
 		Swings.tick();
+		SpellView.tick(client);
 		Ride.tick(client, player);
 		lean(player);
 		Carried.tick(client);

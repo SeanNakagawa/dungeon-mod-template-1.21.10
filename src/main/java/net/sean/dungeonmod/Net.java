@@ -84,6 +84,59 @@ public final class Net {
 		}
 	}
 
+	/**
+	 * A spell from the spells package, see client/SpellView. from and until are seconds of it to show, dist and rise are where it's aimed
+	 * from the caster's feet, shot picks one of a basic attack's three or is -1, and path is where something that bounces goes.
+	 */
+	public record Cast(int entity, String id, int rarity, int shot, float from, float until, double x, double y, double z, float yaw, float dist, float rise, int flags,
+			List<Integer> mobs, List<Float> path, String choices) implements CustomPacketPayload {
+		/** FREE: drawn exactly as designed, without fitting it to the aim. STAYS: doesn't go along with the caster. FROZEN: or with the enemies. */
+		public static final int FREE = 1, STAYS = 2, FROZEN = 4, AGAIN = 8, FLOATS = 16, TURNS = 32;
+		public static final Type<Cast> TYPE = new Type<>(DungeonMod.id("cast"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Cast> CODEC = StreamCodec.of((buf, c) -> {
+			buf.writeVarInt(c.entity);
+			buf.writeUtf(c.id);
+			buf.writeVarInt(c.rarity);
+			buf.writeVarInt(c.shot + 1);
+			buf.writeFloat(c.from);
+			buf.writeFloat(c.until);
+			buf.writeDouble(c.x);
+			buf.writeDouble(c.y);
+			buf.writeDouble(c.z);
+			buf.writeFloat(c.yaw);
+			buf.writeFloat(c.dist);
+			buf.writeFloat(c.rise);
+			buf.writeVarInt(c.flags);
+			buf.writeVarInt(c.mobs.size());
+			c.mobs.forEach(buf::writeVarInt);
+			buf.writeVarInt(c.path.size());
+			c.path.forEach(buf::writeFloat);
+			buf.writeUtf(c.choices);
+		}, buf -> {
+			int entity = buf.readVarInt();
+			String id = buf.readUtf();
+			int rarity = buf.readVarInt(), shot = buf.readVarInt() - 1;
+			float from = buf.readFloat(), until = buf.readFloat();
+			double x = buf.readDouble(), y = buf.readDouble(), z = buf.readDouble();
+			float yaw = buf.readFloat(), dist = buf.readFloat(), rise = buf.readFloat();
+			int flags = buf.readVarInt();
+			List<Integer> mobs = new java.util.ArrayList<>();
+			for (int i = buf.readVarInt(); i > 0; i--) {
+				mobs.add(buf.readVarInt());
+			}
+			List<Float> path = new java.util.ArrayList<>();
+			for (int i = buf.readVarInt(); i > 0; i--) {
+				path.add(buf.readFloat());
+			}
+			return new Cast(entity, id, rarity, shot, from, until, x, y, z, yaw, dist, rise, flags, mobs, path, buf.readUtf());
+		});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Who someone is holding on to, and how, see Grip. An empty list lets go. */
 	public record Held(int owner, int how, List<Integer> mobs) implements CustomPacketPayload {
 		public static final Type<Held> TYPE = new Type<>(DungeonMod.id("held"));
@@ -318,6 +371,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Play.TYPE, Play.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Form.TYPE, Form.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Held.TYPE, Held.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Cast.TYPE, Cast.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Fell.TYPE, Fell.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Sash.TYPE, Sash.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Crack.TYPE, Crack.CODEC);
@@ -532,6 +586,10 @@ public final class Net {
 
 	static void form(ServerPlayer player, Motion motion, float ticks, float start) {
 		around(player, new Form(player.getId(), motion == null ? 0 : motion.ordinal() + 1, ticks, start));
+	}
+
+	static void cast(ServerPlayer player, Cast cast) {
+		around(player, cast);
 	}
 
 	static void grip(ServerPlayer player, int how, List<Integer> mobs) {

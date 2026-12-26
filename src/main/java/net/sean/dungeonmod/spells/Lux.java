@@ -27,7 +27,7 @@ final class Lux {
 			Arr F47z = ((Arr) (J.arg(a818, 5)));
 			Arr R480 = Kit.pal("fire");
 			double S481 = Math.sqrt(J.SZ);
-			Arr.of(0.3, 0.85, 1.4).forEach((Fn) a817 -> {
+			J.shots(Arr.of(0.3, 0.85, 1.4), (Fn) a817 -> {
 				double s482 = J.dbl(a817, 0);
 				double n483 = J.dbl(a817, 1);
 				{
@@ -682,7 +682,7 @@ final class Lux {
 			Arr R4el = Kit.pal("storm");
 			double f04em = Math.floor(t4eg * 24.0);
 			double c4en = Kit.xc(1.0);
-			Arr.of(0.28, 0.86, 1.44).forEach((Fn) a847 -> {
+			J.shots(Arr.of(0.28, 0.86, 1.44), (Fn) a847 -> {
 				double s4eo = J.dbl(a847, 0);
 				double n4ep = J.dbl(a847, 1);
 				double q4eq = t4eg - s4eo;

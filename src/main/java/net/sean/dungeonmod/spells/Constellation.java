@@ -11,7 +11,7 @@ final class Constellation {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "constellation", "school", "cosmic", "slot", "G", "dur", (Object) (4.2), "cz", (Object) CZ, "hits", (Fn) a662 -> {
+		Kit.ABIL.push(J.obj("id", "constellation", "school", "cosmic", "slot", "G", "dur", (Object) (4.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "sign", "label", "Picture", "list", Arr.all(Arr.all("swan", "Swan"), Arr.all("crown", "Crown"), Arr.all("fish", "Fish"))), J.obj("id", "end", "label", "Then", "list", Arr.all(Arr.all("net", "Falls as a net"), Arr.all("shots", "Every star shoots"), Arr.all("dive", "Dives through them")))), "hits", (Fn) a662 -> {
 			double k3ha = J.dbl(a662, 0);
 			Arr F3hb = ((Arr) (J.arg(a662, 1)));
 			Obj o3hc = ((Obj) (J.arg(a662, 2)));

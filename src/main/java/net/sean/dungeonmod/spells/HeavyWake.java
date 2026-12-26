@@ -32,7 +32,7 @@ final class HeavyWake {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "heavy-wake", "icon", "wake", "slot", "Right click", "dur", (Object) (2.9), "cz", (Object) CZ, "hits", (Fn) a83 -> {
+		Kit.ABIL.push(J.obj("id", "heavy-wake", "icon", "wake", "slot", "Right click", "dur", (Object) (2.9), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "shape", "label", "Shape", "list", Arr.all(Arr.all("crescent", "Crescent"), Arr.all("cross", "Crossed"), Arr.all("twin", "Twin")))), "hits", (Fn) a83 -> {
 			double kp2 = J.dbl(a83, 0);
 			Arr Fp3 = ((Arr) (J.arg(a83, 1)));
 			return Fp3.map((Fn) a82 -> {

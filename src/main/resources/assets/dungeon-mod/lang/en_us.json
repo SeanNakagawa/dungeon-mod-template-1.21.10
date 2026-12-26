@@ -105,5 +105,13 @@
   "item.dungeon-mod.heavy_bolt": "Heavy Bolt",
   "item.dungeon-mod.ballista_bolt": "Ballista Bolt",
   "item.dungeon-mod.rivet_grenade": "Rivet Grenade",
-  "key.dungeon-mod.abilities": "Abilities: change what each button does"
+  "key.dungeon-mod.abilities": "Abilities: change what each button does",
+  "item.dungeon-mod.kindlewick_wand": "Kindlewick Wand",
+  "item.dungeon-mod.sproutspindle_staff": "Sproutspindle Staff",
+  "item.dungeon-mod.duskhook_staff": "Duskhook Staff",
+  "item.dungeon-mod.scriveners_wand": "Scrivener's Wand",
+  "item.dungeon-mod.tanglespark_wand": "Tanglespark Wand",
+  "item.dungeon-mod.moonweight_tome": "Moonweight Tome",
+  "item.dungeon-mod.skipstone_staff": "Skipstone Staff",
+  "item.dungeon-mod.nullneedle_wand": "Nullneedle Wand"
 }

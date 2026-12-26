@@ -79,7 +79,7 @@ final class LongNight {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "long-night", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.4), "cz", (Object) CZ, "cast", (Fn) a214 -> {
+		Kit.ABIL.push(J.obj("id", "long-night", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.4), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "swarm", "label", "They gather in", "list", Arr.all(Arr.all("cloud", "One big cloud"), Arr.all("wheel", "A turning wheel"), Arr.all("pillar", "A tall pillar"))), J.obj("id", "slam", "label", "They slam down", "list", Arr.all(Arr.all("all", "All at once"), Arr.all("waves", "In three waves"), Arr.all("rain", "Bit by bit")))), "cast", (Fn) a214 -> {
 			Cuboids g1d9 = ((Cuboids) (J.arg(a214, 0)));
 			double t1da = J.dbl(a214, 1);
 			Obj env1db = ((Obj) (J.arg(a214, 2)));

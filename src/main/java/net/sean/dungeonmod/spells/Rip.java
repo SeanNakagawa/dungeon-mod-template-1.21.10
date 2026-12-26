@@ -23,7 +23,7 @@ final class Rip {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "rip", "school", "void", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "hits", (Fn) a685 -> {
+		Kit.ABIL.push(J.obj("id", "rip", "school", "void", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "shot", "label", "Projectile", "list", Arr.all(Arr.all("orb", "Dark ball"), Arr.all("slit", "Flying crack"), Arr.all("shard", "Splinters"))), J.obj("id", "cut", "label", "Tear", "list", Arr.all(Arr.all("slash", "Slanted"), Arr.all("claw", "Claw marks"), Arr.all("mouth", "Opens like a mouth"))), J.obj("id", "shut", "label", "It closes", "list", Arr.all(Arr.all("snap", "With a snap"), Arr.all("drip", "Dripping"), Arr.all("shard", "Into splinters")))), "hits", (Fn) a685 -> {
 			double k3mq = J.dbl(a685, 0);
 			Arr F3mr = ((Arr) (J.arg(a685, 1)));
 			return F3mr.map((Fn) a684 -> {
@@ -45,7 +45,7 @@ final class Rip {
 			Arr R3n2 = Kit.pal("void");
 			double S3n3 = Math.sqrt(J.SZ);
 			double L3n4 = LN.n(k3mz) * S3n3;
-			SHOT.forEach((Fn) a694 -> {
+			J.shots(SHOT, (Fn) a694 -> {
 				double s3n5 = J.dbl(a694, 0);
 				double n3n6 = J.dbl(a694, 1);
 				double h3n7 = hit(n3n6, F3n1);
@@ -244,7 +244,7 @@ final class Rip {
 			});
 			double[] th3ox = {0.0};
 			double[] sd3oy = {1.0};
-			SHOT.forEach((Fn) a695 -> {
+			J.shots(SHOT, (Fn) a695 -> {
 				double s3oz = J.dbl(a695, 0);
 				double n3p0 = J.dbl(a695, 1);
 				double q3p1 = t3mx - s3oz;

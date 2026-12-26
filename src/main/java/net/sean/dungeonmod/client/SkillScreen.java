@@ -46,7 +46,7 @@ public class SkillScreen extends Screen {
 		int left = nodes.stream().mapToInt(SkillTree.Node::x).min().orElse(0), right = nodes.stream().mapToInt(SkillTree.Node::x).max().orElse(0);
 		int top = nodes.stream().mapToInt(SkillTree.Node::y).min().orElse(0), bottom = nodes.stream().mapToInt(SkillTree.Node::y).max().orElse(0);
 		double wide = (right - left) * ACROSS + NODE * 4, high = (bottom - top) * DOWN + NODE * 4;
-		zoom = Math.max(0.5, Math.min(1.3, Math.min((width - 20) / wide, (height - 38) / high)));
+		zoom = Math.max(0.3, Math.min(1.3, Math.min((width - 20) / wide, (height - 38) / high)));
 		panX = -(left + right) / 2.0 * ACROSS * zoom;
 		panY = 17 - (top + bottom) / 2.0 * DOWN * zoom; // 17 for the header
 		fitted = hero();
@@ -295,8 +295,8 @@ public class SkillScreen extends Screen {
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (dragged || Math.hypot(event.x() - pressX, event.y() - pressY) > 4) {
 			dragged = true;
-			panX = Math.max(-300, Math.min(300, panX + dx));
-			panY = Math.max(-260, Math.min(260, panY + dy));
+			panX = Math.max(-600, Math.min(600, panX + dx));
+			panY = Math.max(-600, Math.min(600, panY + dy));
 		}
 		return true;
 	}
@@ -335,7 +335,7 @@ public class SkillScreen extends Screen {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double sideways, double amount) {
 		double before = zoom;
-		zoom = Math.max(0.5, Math.min(1.8, zoom * (amount > 0 ? 1.12 : 1 / 1.12)));
+		zoom = Math.max(0.3, Math.min(1.8, zoom * (amount > 0 ? 1.12 : 1 / 1.12)));
 		// Keeps whatever's under the mouse in place.
 		panX = (panX - (mouseX - width / 2.0)) * zoom / before + mouseX - width / 2.0;
 		panY = (panY - (mouseY - height / 2.0)) * zoom / before + mouseY - height / 2.0;

@@ -95,7 +95,7 @@ final class EmberDandelion {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "ember-dandelion", "school", "nature", "slot", "Z", "dur", (Object) (4.3), "cz", (Object) CZ, "mark", (Object) (1.0), "hits", (Fn) a343 -> {
+		Kit.ABIL.push(J.obj("id", "ember-dandelion", "school", "nature", "slot", "Z", "dur", (Object) (4.3), "cz", (Object) CZ, "mark", (Object) (1.0), "opts", Arr.all(J.obj("id", "wind", "label", "Petals fly", "list", Arr.all(Arr.all("drift", "In a fan"), Arr.all("spiral", "In a spiral"), Arr.all("march", "In a line"))), J.obj("id", "land", "label", "Where they land", "list", Arr.all(Arr.all("root", "Take root and heal"), Arr.all("pop", "Just pop"), Arr.all("chain", "Tie together with light")))), "hits", (Fn) a343 -> {
 			double k1yr = J.dbl(a343, 0);
 			Arr F1ys = ((Arr) (J.arg(a343, 1)));
 			return F1ys.map((Fn) a342 -> {

@@ -219,6 +219,18 @@ public final class Foe {
 		took = System.nanoTime() - start;
 	}
 
+	private Vec3 lure;
+	private int luredUntil;
+
+	/** Goes there instead of after anyone, for this many ticks. Bosses aren't fooled. */
+	public static void lure(Mob mob, Vec3 to, int ticks) {
+		Foe foe = ALL.get(mob);
+		if (foe != null && !foe.special) {
+			foe.lure = to;
+			foe.luredUntil = now + ticks;
+		}
+	}
+
 	private void tick() {
 		if (now % 20 == mob.getId() % 20) {
 			second();
@@ -234,6 +246,19 @@ public final class Foe {
 		}
 		if (dodgeChance() > 0 && now >= dodgeReady) {
 			watchForShots();
+		}
+		if (now < luredUntil && !brain.isAttacking()) {
+			mob.getLookControl().setLookAt(lure.x, lure.y + 1.4, lure.z);
+			mob.setTarget(null);
+			if (now % 8 == 0) {
+				if (mob.position().distanceTo(lure) > 1.8) {
+					mob.getNavigation().moveTo(lure.x, lure.y, lure.z, 1.15);
+				} else {
+					mob.getNavigation().stop();
+					mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+				}
+			}
+			return;
 		}
 		if (target != null) {
 			mob.getLookControl().setLookAt(target, 30, 30);

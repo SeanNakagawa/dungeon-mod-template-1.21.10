@@ -15,7 +15,7 @@ final class Glyphdart {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "glyphdart", "school", "arcane", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "hits", (Fn) a472 -> {
+		Kit.ABIL.push(J.obj("id", "glyphdart", "school", "arcane", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "write", "label", "Written", "list", Arr.all(Arr.all("fan", "Side by side"), Arr.all("stack", "In a column"), Arr.all("orbit", "Round the staff"))), J.obj("id", "stamp", "label", "On hit", "list", Arr.all(Arr.all("pop", "Pop"), Arr.all("brand", "Stay, then burst"), Arr.all("spin", "Spin into the floor")))), "hits", (Fn) a472 -> {
 			double k2ji = J.dbl(a472, 0);
 			Arr F2jj = ((Arr) (J.arg(a472, 1)));
 			Obj o2jk = ((Obj) (J.arg(a472, 2)));
@@ -54,7 +54,7 @@ final class Glyphdart {
 			double S2k3 = Math.sqrt(J.SZ);
 			double n02k4 = NB.n(k2jy);
 			double cs2k5 = (0.085 + (k2jy * 0.006)) * S2k3;
-			SHOT.forEach((Fn) a475 -> {
+			J.shots(SHOT, (Fn) a475 -> {
 				double s2k6 = J.dbl(a475, 0);
 				double n2k7 = J.dbl(a475, 1);
 				{

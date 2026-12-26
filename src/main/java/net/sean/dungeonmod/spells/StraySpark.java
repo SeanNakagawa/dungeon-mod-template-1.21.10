@@ -53,7 +53,7 @@ final class StraySpark {
 	}
 
 	static Arr at(double t2t6, Obj o2t7, double b2t8) {
-		Arr P2t9 = ((Arr) (((Obj) (FLY.at(b2t8))).get("P")));
+		Arr P2t9 = ((Arr) (((Obj) (J.flight != null ? J.flight : FLY.at(b2t8))).get("P")));
 		double s2ta = Kit.c01((t2t6 - T0) / LIFE) * (P2t9.size() - 1.0);
 		double i2tb = Math.min(P2t9.size() - 2.0, Math.floor(s2ta));
 		Arr p2tc = Arr.of(Kit.lerp(((Arr) (P2t9.at(i2tb))).n(0.0), ((Arr) (P2t9.at(i2tb + 1.0))).n(0.0), s2ta - i2tb), 0.0, Kit.lerp(((Arr) (P2t9.at(i2tb))).n(1.0), ((Arr) (P2t9.at(i2tb + 1.0))).n(1.0), s2ta - i2tb));
@@ -107,7 +107,7 @@ final class StraySpark {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "stray-spark", "school", "storm", "slot", "Right click", "dur", (Object) (6.1), "cz", (Object) CZ, "mark", (Object) (0.9), "hits", (Fn) a517 -> {
+		Kit.ABIL.push(J.obj("id", "stray-spark", "school", "storm", "slot", "Right click", "dur", (Object) (6.1), "cz", (Object) CZ, "mark", (Object) (0.9), "opts", Arr.all(J.obj("id", "ball", "label", "Spark", "list", Arr.all(Arr.all("one", "One"), Arr.all("three", "Three small ones"), Arr.all("jelly", "Trailing threads"))), J.obj("id", "move", "label", "Moves", "list", Arr.all(Arr.all("float", "Floats"), Arr.all("bounce", "Bounces off the floor too"), Arr.all("roll", "Rolls")))), "hits", (Fn) a517 -> {
 			double k2tx = J.dbl(a517, 0);
 			Arr F2ty = ((Arr) (J.arg(a517, 1)));
 			Obj o2tz = ((Obj) (J.arg(a517, 2)));
@@ -158,7 +158,7 @@ final class StraySpark {
 				if ((dt2ub < 0.0 && t2u1 > 0.08)) {
 					double sq2uo = 1.0;
 					double nz2up = 0.0;
-					Arr q523 = ((Arr) (((Obj) (FLY.at(b2uh))).get("B")));
+					Arr q523 = ((Arr) (((Obj) (J.flight != null ? J.flight : FLY.at(b2uh))).get("B")));
 					for (int i524 = 0; i524 < q523.size(); i524++) {
 						Obj c2uq = ((Obj) (q523.at(i524)));
 						double d2ur = Math.abs(t2u1 - c2uq.n("t"));
@@ -271,7 +271,7 @@ final class StraySpark {
 						}
 					}
 				}
-				((Arr) (((Obj) (FLY.at(b2uh))).get("B"))).forEach((Fn) a530 -> {
+				((Arr) (((Obj) (J.flight != null ? J.flight : FLY.at(b2uh))).get("B"))).forEach((Fn) a530 -> {
 				Obj c2vp = ((Obj) (J.arg(a530, 0)));
 				double i2vq = J.dbl(a530, 1);
 				double a2vr = t2u1 - c2vp.n("t");

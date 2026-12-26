@@ -32,7 +32,7 @@ final class PocketMoon {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "pocket-moon", "school", "gravity", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "cast", (Fn) a565 -> {
+		Kit.ABIL.push(J.obj("id", "pocket-moon", "school", "gravity", "slot", "Left click", "dur", (Object) (3.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "moon", "label", "Moon", "list", Arr.all(Arr.all("moon", "Moon"), Arr.all("stone", "Cracked stone"), Arr.all("hole", "Dark bead"))), J.obj("id", "sling", "label", "Path", "list", Arr.all(Arr.all("swing", "Swings wide"), Arr.all("straight", "Straight"), Arr.all("drop", "Falls from above")))), "cast", (Fn) a565 -> {
 			Cuboids g315 = ((Cuboids) (J.arg(a565, 0)));
 			double t316 = J.dbl(a565, 1);
 			Obj env317 = ((Obj) (J.arg(a565, 2)));
@@ -48,7 +48,7 @@ final class PocketMoon {
 			};
 			Arr[] where31g = {((Arr) (J.call(home31f, (Object) t316)))};
 			double[] flying31h = {0.0};
-			SHOT.forEach((Fn) a562 -> {
+			J.shots(SHOT, (Fn) a562 -> {
 				double s31i = J.dbl(a562, 0);
 				double n31j = J.dbl(a562, 1);
 				Arr f31k = ((Arr) (F31a.at(n31j % F31a.size())));

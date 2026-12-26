@@ -11,7 +11,7 @@ final class Runewheel {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "runewheel", "school", "arcane", "slot", "Z", "dur", (Object) (4.2), "cz", (Object) CZ, "hits", (Fn) a498 -> {
+		Kit.ABIL.push(J.obj("id", "runewheel", "school", "arcane", "slot", "Z", "dur", (Object) (4.2), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "star", "label", "Star", "list", Arr.all(Arr.all("seven", "Seven points"), Arr.all("five", "Five"), Arr.all("six", "Six"), Arr.all("eight", "Eight"))), J.obj("id", "end", "label", "Ends in", "list", Arr.all(Arr.all("pillars", "Pillars"), Arr.all("dome", "Dome"), Arr.all("fold", "Folds shut")))), "hits", (Fn) a498 -> {
 			double k2ob = J.dbl(a498, 0);
 			Arr F2oc = ((Arr) (J.arg(a498, 1)));
 			return F2oc.map((Fn) a497 -> {

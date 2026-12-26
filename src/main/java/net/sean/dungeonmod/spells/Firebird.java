@@ -242,7 +242,7 @@ final class Firebird {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "firebird", "school", "fire", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.8), "cz", (Object) CZ, "hits", (Fn) a260 -> {
+		Kit.ABIL.push(J.obj("id", "firebird", "school", "fire", "ult", (Object) true, "slot", "Q, ultimate", "dur", (Object) (6.8), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "shape", "label", "Bird", "list", Arr.all(Arr.all("phoenix", "Long-tailed"), Arr.all("crane", "Crane"), Arr.all("rooster", "Rooster"))), J.obj("id", "end", "label", "Finish", "list", Arr.all(Arr.all("ring", "Closing ring"), Arr.all("dive", "Dive"), Arr.all("feathers", "Rain of feathers")))), "hits", (Fn) a260 -> {
 			double k1kr = J.dbl(a260, 0);
 			Arr F1ks = ((Arr) (J.arg(a260, 1)));
 			Obj o1kt = ((Obj) (J.arg(a260, 2)));

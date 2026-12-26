@@ -25,7 +25,7 @@ final class SecondHand {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "second-hand", "school", "time", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "hits", (Fn) a590 -> {
+		Kit.ABIL.push(J.obj("id", "second-hand", "school", "time", "slot", "Right click", "dur", (Object) (3.5), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "dial", "label", "Dial", "list", Arr.all(Arr.all("clock", "Clock"), Arr.all("sun", "Sundial"), Arr.all("moons", "Moon phases"))), J.obj("id", "go", "label", "Hand", "list", Arr.all(Arr.all("sweep", "Sweeps"), Arr.all("tick", "Ticks"), Arr.all("both", "Two hands, two ways")))), "hits", (Fn) a590 -> {
 			double k377 = J.dbl(a590, 0);
 			Arr F378 = ((Arr) (J.arg(a590, 1)));
 			Obj o379 = ((Obj) (J.arg(a590, 2)));

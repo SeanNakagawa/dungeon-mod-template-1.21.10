@@ -5,6 +5,6 @@
 	"name": "Dungeon Mod test",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": ["net.sean.dungeonmod.test.MarksmanTest"]
+		"fabric-client-gametest": ["net.sean.dungeonmod.test.SpellTest", "net.sean.dungeonmod.test.MarksmanTest"]
 	}
 }

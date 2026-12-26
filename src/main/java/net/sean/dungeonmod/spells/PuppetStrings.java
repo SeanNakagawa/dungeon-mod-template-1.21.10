@@ -57,7 +57,7 @@ final class PuppetStrings {
 	}
 
 	static void add() {
-		Kit.ABIL.push(J.obj("id", "puppet-strings", "slot", "G", "dur", (Object) (4.0), "cz", (Object) CZ, "cast", (Fn) a204 -> {
+		Kit.ABIL.push(J.obj("id", "puppet-strings", "slot", "G", "dur", (Object) (4.0), "cz", (Object) CZ, "opts", Arr.all(J.obj("id", "act", "label", "The show", "list", Arr.all(Arr.all("slam", "Dance and slam"), Arr.all("spin", "Spin"), Arr.all("clash", "Crash together"))), J.obj("id", "hold", "label", "Threads", "list", Arr.all(Arr.all("taut", "Straight"), Arr.all("wave", "Wavy"), Arr.all("web", "Web")))), "cast", (Fn) a204 -> {
 			Cuboids g1a2 = ((Cuboids) (J.arg(a204, 0)));
 			double t1a3 = J.dbl(a204, 1);
 			Obj env1a4 = ((Obj) (J.arg(a204, 2)));
