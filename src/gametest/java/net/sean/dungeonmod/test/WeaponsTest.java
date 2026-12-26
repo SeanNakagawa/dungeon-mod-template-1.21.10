@@ -66,7 +66,7 @@ public class WeaponsTest extends SystemsTest {
 			step("orbit", this::orbit);
 			step("slingshot", this::sling);
 			step("shoulder throw", this::slam);
-			step("button rules", this::rules);
+			step("button rules", this::buttons);
 			step("first person", this::eyes);
 		}
 		if (!problems.isEmpty()) {
@@ -580,7 +580,7 @@ public class WeaponsTest extends SystemsTest {
 		check(Math.abs(ask(server -> hero(server).arms.hookMeter()) - 5) < 1.1, "it costs 95");
 	}
 
-	private void rules() {
+	private void buttons() {
 		ready(ModItems.HOOK_SWORDS, -10);
 		Mob mob = target(2, 0);
 		// Left click while listening is never an attack, and it has to come up before it's one again.
