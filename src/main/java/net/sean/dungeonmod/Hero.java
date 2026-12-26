@@ -1040,7 +1040,7 @@ public class Hero {
 			return;
 		}
 		jumped = now;
-		double power = 1.35 * (1 - 0.55 * far / radius);
+		double power = 0.95 * (1 - 0.45 * far / radius);
 		Vec3 away = body.subtract(at).normalize(), speed = player.getDeltaMovement().scale(0.4).add(away.scale(power));
 		push(new Vec3(speed.x, Math.max(speed.y, power * 0.72), speed.z));
 		noFallFor(120);

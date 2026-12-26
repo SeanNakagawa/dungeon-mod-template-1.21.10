@@ -136,7 +136,7 @@ public class AltarScreen extends Screen {
 		}
 		Reveal one = REVEALS.getFirst();
 		float age = now - revealed, in = Math.min(1, age / 220), out = Math.max(0, Math.min(1, (age - SHOWN + 300) / 300));
-		float scale = Math.min(0.95F, (graphics.guiHeight() - 96) / (float) HIGH) * (1 + 0.5F * (1 - in) * (1 - in)), x = graphics.guiWidth() / 2F, y = graphics.guiHeight() / 2F - 8 - out * graphics.guiHeight();
+		float scale = Math.min(0.95F, (graphics.guiHeight() - 92) / (float) HIGH) * (1 + 0.5F * (1 - in) * (1 - in)), x = graphics.guiWidth() / 2F, y = graphics.guiHeight() / 2F - 14 - out * graphics.guiHeight();
 		if (age < 260) {
 			graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (90 * (1 - age / 260)) << 24 | one.card.color());
 		}

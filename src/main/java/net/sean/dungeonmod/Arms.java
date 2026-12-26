@@ -432,6 +432,8 @@ public final class Arms {
 				}
 			}
 			if (tick == ticks && (home || player.position().distanceTo(to) > 0.4)) {
+				Net.tell(player, "dash", "0 0 0 0"); // stop first, or they'd drift on from there
+				player.setDeltaMovement(Vec3.ZERO);
 				player.teleportTo(to.x, to.y, to.z);
 			}
 		});

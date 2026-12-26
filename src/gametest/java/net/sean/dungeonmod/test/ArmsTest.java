@@ -148,6 +148,10 @@ public class ArmsTest extends SystemsTest {
 		for (boolean pair : new boolean[] {true, false}) {
 			hold(ModItems.SHORTSWORD);
 			offHand(pair ? ModItems.SHORTSWORD : null);
+			server(server -> {
+				hero(server).startFresh();
+				hero(server).recharge();
+			});
 			at(0, -10, 0);
 			Mob mob = target(1.8, 0);
 			context.waitTicks(3);
@@ -328,7 +332,7 @@ public class ArmsTest extends SystemsTest {
 	private void guard() {
 		hold(ModItems.LONGSWORD);
 		at(0, -10, 0);
-		Mob front = target(3, 0), behind = target(-3, 0);
+		Mob front = target(3, 0), behind = target(-6, 0);
 		server(server -> hero(server).arms.setGuard(100));
 		float full = ask(server -> player(server).getHealth());
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
@@ -336,6 +340,9 @@ public class ArmsTest extends SystemsTest {
 		check(ask(server -> Arms.isBlocking(player(server))), "right click should raise it");
 		check(context.computeOnClient(client -> Arms.isBlocking(client.player)), "the player's own game doesn't know");
 		shot("a13-guard");
+		camera(CameraType.THIRD_PERSON_FRONT);
+		shot("a13-guard-front");
+		camera(CameraType.THIRD_PERSON_BACK);
 		server(server -> Combat.strike(front, player(server), 40));
 		context.waitTicks(3);
 		float after = ask(server -> player(server).getHealth()), left = ask(server -> hero(server).arms.guard());
@@ -418,7 +425,7 @@ public class ArmsTest extends SystemsTest {
 		}
 		float lost = full - ask(server -> player(server).getHealth());
 		System.out.println("POWER rocket jump " + (top - from) + " blocks for " + lost * Formulas.SHOWN);
-		check(top - from > 2, "only went up " + (top - from));
+		check(top - from > 2 && top - from < 6.5, "it went up " + (top - from));
 		check(lost > 0 && lost < full * 0.1F, "it should sting a little: " + lost);
 		context.getInput().lookAt(0, 1);
 		context.waitTicks(20);
@@ -451,6 +458,7 @@ public class ArmsTest extends SystemsTest {
 		});
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.FIGHT, 400, "the run never started");
 		context.waitTicks(20);
+		sturdy(true);
 		// Loot: yours is yours, except the really good things.
 		server(server -> {
 			var level = player(server).level();

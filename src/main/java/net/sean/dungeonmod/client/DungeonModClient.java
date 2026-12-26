@@ -242,8 +242,8 @@ public class DungeonModClient implements ClientModInitializer {
 				flat = true;
 				if (client.player != null) {
 					client.player.setDeltaMovement(push);
-					pushTicks--;
-					stopping = true;
+					stopping = pushTicks > 0;
+					pushTicks = Math.max(0, pushTicks - 1);
 				}
 			}
 			case "notice" -> { // words, smaller words, and maybe a color

@@ -100,7 +100,6 @@ final class Overlay {
 		LocalPlayer player = client.player;
 		pings(graphics, font, client, partial);
 		fallen(graphics, font, client, player, partial);
-		AltarScreen.drawReveal(graphics, font);
 		toasts(graphics, font);
 		if (player.isSpectator()) {
 			party(graphics, font, player);

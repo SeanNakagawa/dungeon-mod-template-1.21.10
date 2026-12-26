@@ -245,21 +245,21 @@ public class CombatAnimation implements IAnimation {
 				.at(15, TORSO, 8, 30, 0, RIGHT_ARM, -65, 25, 0, LEFT_ARM, -65, 45, 0));
 		// The sword held across the body. The crouch itself is the game's own.
 		CLIPS.put(Move.GUARD, new Clip()
-				.at(0, TORSO, 10, 0, 0, RIGHT_ARM, -60, -15, 0, LEFT_ARM, -50, 15, 0)
-				.at(3, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0)
-				.at(400, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0));
+				.at(0, TORSO, 10, 0, 0, RIGHT_ARM, -60, -15, 20, LEFT_ARM, -50, 15, 0)
+				.at(3, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0)
+				.at(400, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0));
 		CLIPS.put(Move.COUNTER_RIGHT, new Clip()
-				.at(0, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0, TORSO, 10, 0, 0)
+				.at(0, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0, TORSO, 10, 0, 0)
 				.at(3, TORSO, 12, 58, 0, RIGHT_ARM, -85, 78, 0, LEFT_ARM, -80, 95, 0)
 				.at(6, TORSO, 22, -55, 0, RIGHT_ARM, -78, -55, 0, LEFT_ARM, -74, -20, 0)
 				.at(9, TORSO, 18, -48, 0, RIGHT_ARM, -72, -50, 0, LEFT_ARM, -70, -15, 0)
-				.at(13, TORSO, 10, 0, 0, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0));
+				.at(13, TORSO, 10, 0, 0, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0));
 		CLIPS.put(Move.COUNTER_LEFT, new Clip()
-				.at(0, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0, TORSO, 10, 0, 0)
+				.at(0, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0, TORSO, 10, 0, 0)
 				.at(3, TORSO, 12, -58, 0, RIGHT_ARM, -85, -90, 0, LEFT_ARM, -90, -65, 0)
 				.at(6, TORSO, 22, 55, 0, RIGHT_ARM, -74, 40, 0, LEFT_ARM, -78, 65, 0)
 				.at(9, TORSO, 18, 48, 0, RIGHT_ARM, -70, 35, 0, LEFT_ARM, -72, 60, 0)
-				.at(13, TORSO, 10, 0, 0, RIGHT_ARM, -78, -42, 0, LEFT_ARM, -88, 34, 0));
+				.at(13, TORSO, 10, 0, 0, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0));
 		CLIPS.put(Move.LAND, new Clip()
 				.at(0, RIGHT_ARM, -60, 0, -5, LEFT_ARM, -60, 0, 5, TORSO, 25, 0, 0, RIGHT_LEG, 40, 0, 6, LEFT_LEG, -55, 0, -6)
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));

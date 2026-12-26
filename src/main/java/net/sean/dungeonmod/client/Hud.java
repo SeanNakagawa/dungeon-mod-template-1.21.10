@@ -74,6 +74,11 @@ public final class Hud {
 			return;
 		}
 		int middle = graphics.guiWidth() / 2, bottom = graphics.guiHeight();
+		if (AltarScreen.isRevealing()) { // the card has the middle of the screen to itself
+			Overlay.draw(graphics, client.font, delta.getGameTimeDeltaPartialTick(true));
+			AltarScreen.drawReveal(graphics, client.font);
+			return;
+		}
 		status(graphics, client.font, middle);
 		if (ClientState.get(Field.PHASE) > 0) {
 			Overlay.draw(graphics, client.font, delta.getGameTimeDeltaPartialTick(true));
