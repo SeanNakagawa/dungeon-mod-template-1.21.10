@@ -204,6 +204,7 @@ public final class SpellView {
 			shown.drift = Vec3.ZERO;
 		}
 		float[] f = PIECES.f, p = new float[12];
+		boolean first = client.options.getCameraType().isFirstPerson();
 		double bx = feet.x - camera.x, by = feet.y - camera.y, bz = feet.z - camera.z;
 		for (int i = 0; i < PIECES.n; i++) {
 			int[] sides = SIDES.get(PIECES.mats[i].name());
@@ -213,6 +214,10 @@ public final class SpellView {
 			int k = i * Cuboids.STRIDE;
 			float sx = f[k + 12], sy = f[k + 13], sz = f[k + 14];
 			double reach = Math.max(sx * len(f, k, 0), Math.max(sy * len(f, k, 1), sz * len(f, k, 2)));
+			double wx = bx + rx * f[k + 3] - fx * f[k + 11], wy = by + f[k + 7], wz = bz + rz * f[k + 3] - fz * f[k + 11], clear = Math.min(1.1, 0.45 + reach * 0.8);
+			if (first && wx * wx + wy * wy + wz * wz < clear * clear) {
+				continue; // right in their face
+			}
 			boolean bends = reach > 1.6; // a long one reaches from one end to the other
 			double midZ = f[k + 11], mid = frame.world(midZ) - midZ, near = frame.near(midZ);
 			int level = Math.max(1, Math.min(16, Math.round(f[k + 15] * 16)));

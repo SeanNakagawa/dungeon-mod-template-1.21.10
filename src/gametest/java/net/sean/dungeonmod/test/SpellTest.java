@@ -18,6 +18,7 @@ import net.sean.dungeonmod.Bolt;
 import net.sean.dungeonmod.Dungeon;
 import net.sean.dungeonmod.Foe;
 import net.sean.dungeonmod.Formulas;
+import net.sean.dungeonmod.Downed;
 import net.sean.dungeonmod.Gear;
 import net.sean.dungeonmod.HeroClass;
 import net.sean.dungeonmod.Magic;
@@ -315,7 +316,7 @@ public class SpellTest extends SystemsTest {
 			wield(ModItems.TRAINING_STAFF, "epic");
 			at(0, -10, 0);
 			context.getInput().lookAt(0, 12);
-			foe(Archetype.BRUISER, 0, -4);
+			target(4, 0);
 			server(server -> Abilities.get(id).cast().accept(hero(server)));
 			for (int i = 1; i <= 4; i++) {
 				context.waitTicks(28);
@@ -338,7 +339,10 @@ public class SpellTest extends SystemsTest {
 				context.waitTicks(2);
 			}
 			server(server -> player(server).teleportTo(player(server).getX(), PIT.y, PIT.z - 10 + (id.equals("heartwood") ? 8 : 5)));
-			context.waitTicks(56);
+			for (int i = 0; i < 7; i++) {
+				context.waitTicks(8);
+				System.out.println("POWER " + id + " " + ask(server -> player(server).getHealth() + " " + player(server).position().subtract(PIT) + " " + player(server).isAlive() + " " + Downed.is(player(server))));
+			}
 			float now = ask(server -> player(server).getHealth());
 			check(now > 7, id + " only healed to " + now);
 			at(0, -10, 0);
