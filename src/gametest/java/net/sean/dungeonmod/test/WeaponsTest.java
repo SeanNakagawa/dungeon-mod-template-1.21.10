@@ -238,7 +238,7 @@ public class WeaponsTest extends SystemsTest {
 
 	private void release() {
 		List<Mob> line = charge(2, -14);
-		Mob side = target(8, 0.58);
+		Mob side = target(6.6, 0.62);
 		caught(2);
 		context.waitTicks(3);
 		shot("w14-carried");
