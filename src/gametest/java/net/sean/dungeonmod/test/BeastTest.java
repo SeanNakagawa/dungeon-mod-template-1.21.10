@@ -48,15 +48,15 @@ public class BeastTest extends SystemsTest {
 			sturdy(true);
 			camera(CameraType.FIRST_PERSON);
 			if (!Boolean.getBoolean("dungeon.bosses")) {
-				if (false) step("gallery", this::gallery);
+				step("gallery", this::gallery);
 			}
 			for (Beasts.Kind kind : Beasts.all()) {
-				if (kind.id.equals("choir")) {
+				if (!BOSSES.contains(kind.id)) {
 					step(kind.id, () -> fights(kind));
 				}
 			}
 			step("wandering", this::wandering);
-			for (int floor : new int[] {5, 9}) {
+			for (int floor : new int[] {1, 5, 9}) {
 				step("boss of floor " + floor, () -> boss(floor));
 			}
 		}
