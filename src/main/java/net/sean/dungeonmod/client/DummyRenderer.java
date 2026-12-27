@@ -50,7 +50,7 @@ final class DummyRenderer extends EntityRenderer<Dummy, DummyRenderer.State> {
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		super.submit(state, poses, collector, camera);
 		poses.pushPose();
-		poses.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+		poses.rotate(Axis.YP.rotationDegrees(180 - state.yaw));
 		// Its front is -z, so leaning forward is a turn below zero.
 		float[] lean = state.lean;
 		Sculpt.Pose pose = new Sculpt.Pose(Map.of("body", new Vector3f(-lean[0], 0, -lean[1]), "head", new Vector3f(-lean[2] * 1.4F, 0, -lean[3] * 1.4F)));

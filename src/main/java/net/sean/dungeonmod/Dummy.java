@@ -85,7 +85,7 @@ public class Dummy extends Mob {
 				BlockPos ground = new BlockPos(x, Places.FLOOR - 1, z);
 				if (Math.hypot(x, z) < 25 && level.getBlockState(ground).is(Blocks.GRASS_BLOCK) && Math.hypot(x - 8.5, z + 18.5) + random.nextFloat() < 5) {
 					level.setBlock(ground, Places.pick(random, Blocks.COARSE_DIRT, Blocks.COARSE_DIRT, Blocks.DIRT_PATH, Blocks.GRAVEL).defaultBlockState(), 2);
-					if (!level.getBlockState(ground.above()).blocksMotion()) {
+					if (level.getBlockState(ground.above()).getCollisionShape(level, ground.above()).isEmpty()) {
 						level.setBlock(ground.above(), Blocks.AIR.defaultBlockState(), 2);
 					}
 				}
@@ -258,10 +258,14 @@ public class Dummy extends Mob {
 			this.look = look;
 		}
 
+		private static boolean isFree(Level level, BlockPos at) {
+			return level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+		}
+
 		@Override
 		public InteractionResult useOn(UseOnContext context) {
 			BlockPos at = context.getClickedPos().relative(context.getClickedFace());
-			if (context.getLevel().getBlockState(at).blocksMotion() || context.getLevel().getBlockState(at.above()).blocksMotion()) {
+			if (!isFree(context.getLevel(), at) || !isFree(context.getLevel(), at.above())) {
 				return InteractionResult.FAIL;
 			}
 			if (context.getLevel() instanceof ServerLevel level) {
