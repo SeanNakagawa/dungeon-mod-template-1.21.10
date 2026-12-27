@@ -133,7 +133,7 @@ public class SystemsTest extends PlaythroughTest {
 	/** Everything that isn't the player, gone. */
 	protected static void calm(MinecraftServer server) {
 		ServerLevel level = player(server).level();
-		level.getEntitiesOfClass(Mob.class, player(server).getBoundingBox().inflate(80)).stream().filter(mob -> net.sean.dungeonmod.Npc.of(mob) == null).forEach(Mob::discard);
+		level.getEntitiesOfClass(Mob.class, player(server).getBoundingBox().inflate(80)).stream().filter(mob -> net.sean.dungeonmod.Npc.of(mob) == null && !(mob instanceof net.sean.dungeonmod.Dummy)).forEach(Mob::discard);
 		Bolt.clearAll();
 		Status.clearAll();
 		Hero hero = hero(server);
