@@ -18,6 +18,7 @@ public enum Npc {
 	SMITH("dungeon_smith", "Blacksmith", VillagerProfession.WEAPONSMITH, Smith.SPOT, 90),
 	MERCHANT("dungeon_merchant", "Upgrade Merchant", VillagerProfession.CARTOGRAPHER, new Vec3(-8.5, Places.FLOOR, 9.5), -90),
 	KEEPER("dungeon_keeper", "Keeper of Paths", VillagerProfession.LIBRARIAN, new Vec3(-8.5, Places.FLOOR, -9.5), -90),
+	TRAINER("dungeon_trainer", "Class Trainer", VillagerProfession.FLETCHER, new Vec3(8.5, Places.FLOOR, -9.5), 90),
 	PEDDLER("dungeon_peddler", "Wandering Peddler", VillagerProfession.LEATHERWORKER, null, 0),
 	HERMIT("dungeon_hermit", "Hermit", VillagerProfession.CLERIC, null, 0);
 
@@ -82,6 +83,7 @@ public enum Npc {
 		switch (of(entity)) {
 			case SMITH -> Net.tell(hero.player, "smith", "salvage");
 			case MERCHANT, PEDDLER, HERMIT -> Merchant.open(hero, entity);
+			case TRAINER -> Net.tell(hero.player, "class", "");
 			case KEEPER -> Net.tell(hero.player, "character", "rewards");
 			case null -> {
 			}

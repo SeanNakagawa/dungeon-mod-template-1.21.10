@@ -34,7 +34,7 @@ public class SkillScreen extends Screen {
 	private final Map<String, Long> learned = new HashMap<>(); // for the burst when you buy one
 	private double pressX, pressY;
 	private boolean dragged;
-	private Button reset, change, abilities;
+	private Button reset, abilities;
 
 	public SkillScreen() {
 		super(Component.literal("Skill tree"));
@@ -58,9 +58,7 @@ public class SkillScreen extends Screen {
 			fit();
 		}
 		reset = addRenderableWidget(Button.builder(Component.literal("Reset skills"), button -> act("reset", "")).bounds(width - 84, height - 30, 76, 20).build());
-		change = addRenderableWidget(Button.builder(Component.literal("Change class"), button -> minecraft.gui.setScreen(new ClassScreen(this)))
-				.bounds(width - 164, height - 30, 76, 20).build());
-		abilities = addRenderableWidget(Button.builder(Component.literal("Abilities"), button -> minecraft.gui.setScreen(new AbilityScreen())).bounds(width - 244, height - 30, 76, 20).build());
+		abilities = addRenderableWidget(Button.builder(Component.literal("Abilities"), button -> minecraft.gui.setScreen(new AbilityScreen())).bounds(width - 164, height - 30, 76, 20).build());
 		tick();
 	}
 
@@ -68,7 +66,6 @@ public class SkillScreen extends Screen {
 	public void tick() {
 		boolean running = ClientState.get(Field.READY) == 2;
 		reset.active = !running && !track().nodes.isEmpty();
-		change.active = !running;
 	}
 
 	private static void act(String what, String which) {

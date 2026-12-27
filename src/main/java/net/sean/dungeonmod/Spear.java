@@ -60,6 +60,13 @@ final class Spear {
 			if (id != turn) {
 				return;
 			}
+			stab(weapon);
+		});
+		return ticks;
+	}
+
+	/** Everyone on a line as long as the spear, the first one the hardest. */
+	private void stab(Gear.Weapon weapon) {
 			ServerPlayer player = hero.player;
 			Vec3 eye = player.getEyePosition().add(0, -0.15, 0), end = eye.add(hero.look().scale(hero.reach(weapon.type().reach)));
 			HitResult wall = hero.world().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -80,8 +87,6 @@ final class Spear {
 				}
 			}
 			Crates.sweep(player, 2.5);
-		});
-		return ticks;
 	}
 
 	// ---- Lance Dash ----
@@ -132,6 +137,7 @@ final class Spear {
 			return;
 		}
 		hero.busyFor(2);
+		hero.quietBuff("lance", StatBlock.of(Stat.TOUGHNESS, config().lanceGuard), 3);
 		Vec3 at = hero.player.position(), ahead = hero.ahead(), side = new Vec3(-ahead.z, 0, ahead.x);
 		int time = now - from;
 		if (now - held > SILENT || time >= config().lanceTicks) {
@@ -157,7 +163,7 @@ final class Spear {
 			}
 			Vec3 to = mob.position().subtract(at);
 			double half = mob.getBbWidth() / 2, along = to.dot(ahead), across = to.dot(side);
-			if (along < -0.5 || along > HEAD + 1.2 || Math.abs(to.y) > 2.2) {
+			if (along < -0.5 || along > HEAD + 1.6 || Math.abs(to.y) > 2.2) {
 				continue;
 			}
 			Vec3 aside = side.scale(across < 0 ? -1 : 1).add(ahead.scale(0.3)).normalize();
@@ -175,10 +181,10 @@ final class Spear {
 				}
 				continue;
 			}
-			boolean head = Math.abs(across) < config().lanceWidth / 2 + Math.max(0.12, half - 0.18) && along < HEAD + 0.35 && (along > HEAD - 1 || time < 6 && along > 0.4);
+			boolean head = Math.abs(across) < config().lanceWidth / 2 + Math.max(0.12, half - 0.18) && along < HEAD + 0.6 + half && (along > HEAD - 1.6 || time < 8 && along > 0.2);
 			if (head && caught.size() < config().lanceMost) {
 				catchIt(mob);
-			} else if ((head || Math.abs(across) < 0.35 + half && along < HEAD - 0.3) && bump(mob, 8)) {
+			} else if ((head || Math.abs(across) < config().lanceWidth / 2 + 0.35 + half && along < HEAD + 0.4 && along > 0) && bump(mob, 8)) {
 				Combat.hit(hero, mob, Hit.melee(config().lanceBump).using(weapon).push(aside.scale(head ? 0.75 : 0.55).add(0, 0.12, 0)));
 				hero.sound(SoundEvents.PLAYER_ATTACK_WEAK, 0.7F, 0.8F);
 			}
@@ -202,6 +208,10 @@ final class Spear {
 	}
 
 	private void catchIt(Mob mob) {
+		Combat.hit(hero, mob, Hit.melee(config().lanceCatch).using(Gear.held(hero.player)).push(Vec3.ZERO)); // before it's held, or nothing could touch it
+		if (!mob.isAlive()) {
+			return;
+		}
 		Grip.take(mob, hero);
 		caught.add(mob);
 		show(Grip.LANCE);
@@ -269,6 +279,9 @@ final class Spear {
 				return;
 			}
 			Vec3 at = hero.player.position(), ahead = hero.ahead(), side = side();
+			if (caught.isEmpty()) { // a plain stab at whoever is right in front
+				stab(weapon);
+			}
 			if (!caught.isEmpty()) {
 				hero.sound(SoundEvents.SPEAR_HIT.value(), 1, 0.7F);
 				hero.sound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1, 0.8F);
@@ -301,17 +314,14 @@ final class Spear {
 		hero.arms.act(Arms.FREE);
 	}
 
-	/** Left click: with nobody caught the charge just ends, with a few they're ripped back into a cut, and with four or five it's the vault. */
+	/** Left click: with nobody caught it ends in a stab, with a few they're ripped back into a cut, and with four or five it's the vault. */
 	private void finish() {
-		stop();
 		int many = caught.size();
-		if (many == 0) {
-			hero.form(null, 0);
-			hero.arms.act(Arms.FREE);
-			Net.tell(hero.player, "ride", "stop");
-			hero.restPrimary(8);
+		if (many == 0) { // nobody on it: the same stab as letting go
+			release();
 			return;
 		}
+		stop();
 		hero.arms.act(Arms.FINISHING);
 		if (many < 4) {
 			reversal();

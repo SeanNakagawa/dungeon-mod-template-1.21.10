@@ -89,7 +89,7 @@ public final class Arms {
 
 	/** Weapons where right click is something you hold down. */
 	public static boolean isHeld(WeaponType type) {
-		return type == WeaponType.CHAIN || type == WeaponType.LONGSWORD || type == WeaponType.SPEAR || type == WeaponType.HOOKS;
+		return type == WeaponType.CHAIN || type == WeaponType.LONGSWORD || type == WeaponType.SPEAR || type == WeaponType.HOOKS || type == WeaponType.HANDBOWS;
 	}
 
 	// ---- Every tick ----
@@ -101,7 +101,7 @@ public final class Arms {
 			momentumUntil = now + config().momentumFade;
 		}
 		if (back != null && now >= backUntil) {
-			back = null;
+			endRush();
 		}
 		boolean helpless = Status.isHelpless(hero.player) || Downed.is(hero.player);
 		hammer.tick();
@@ -111,6 +111,7 @@ public final class Arms {
 			if (helpless) {
 				woundAt = -1;
 				Net.play(hero.player, null);
+				hero.form(null, 0);
 			} else {
 				wind();
 			}
@@ -128,7 +129,9 @@ public final class Arms {
 	/** Puts everything away: another weapon came out, they went down, or a run starts or ends. Guard Integrity stays as it is. */
 	void reset() {
 		momentum = landed = 0;
-		back = null;
+		if (back != null) {
+			endRush();
+		}
 		hero.endBuff("phantom_rush");
 		woundAt = -1;
 		held = -99;
@@ -147,6 +150,9 @@ public final class Arms {
 
 	/** Right click with whatever's in the main hand. For the ones you hold, this comes every tick. */
 	void secondary() {
+		if (!Gear.isWeapon(hero.player.getMainHandItem())) {
+			return;
+		}
 		switch (Gear.held(hero.player).type()) {
 			case SHORTSWORD -> {
 				if (hero.isReady(Abilities.FLURRY)) {
@@ -167,6 +173,7 @@ public final class Arms {
 				if (woundAt < 0 && flail == null && hero.isReady(Abilities.CYCLONE)) {
 					woundAt = now;
 					hero.play(Move.SPIN);
+					hero.form(Motion.FLAIL_SPIN, 20);
 					hero.sound(SoundEvents.CHAIN_PLACE, 1, 0.7F);
 				}
 			}
@@ -189,6 +196,7 @@ public final class Arms {
 		held = -99;
 		spear.letGo();
 		hooks.letGo(how.isEmpty());
+		hero.shots.letGo();
 	}
 
 	/** Left click while the right one is doing something. Returns whether it was for us. */
@@ -347,10 +355,8 @@ public final class Arms {
 			if (!last) {
 				hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.25F + beat * 0.06F);
 			}
-			if (hits > 0) {
+			if (hits > 0) { // a miss costs nothing, it only fades when nobody has been hit for a while
 				gain();
-			} else {
-				momentum = Math.max(0, momentum - 1);
 			}
 			shine();
 		});
@@ -452,6 +458,12 @@ public final class Arms {
 		return beat(each * 4.3);
 	}
 
+	/** The way back is gone, taken or not. Only now does Phantom Rush start to rest. */
+	private void endRush() {
+		back = null;
+		hero.cool(Abilities.RUSH, config().rushCooldown);
+	}
+
 	private void rush() {
 		ServerPlayer player = hero.player;
 		Input keys = player.getLastClientInput();
@@ -468,7 +480,6 @@ public final class Arms {
 			to = from.add(way.scale(far));
 		}
 		int ticks = Math.max(1, (int) Math.round(config().rushTicks * from.distanceTo(to) / config().rushDistance));
-		hero.cool(Abilities.RUSH, config().rushCooldown);
 		dash(to, ticks, false);
 		back = from;
 		backFrom = now + Math.max(ticks + 1, 5); // the first press may still be on its way
@@ -483,7 +494,7 @@ public final class Arms {
 		Gear.Weapon weapon = Gear.held(player);
 		Vec3 from = player.position(), each = to.subtract(from).scale(1.0 / ticks);
 		if (home) {
-			back = null;
+			endRush();
 			hero.endBuff("phantom_rush");
 		}
 		hero.safeFor(home ? config().returnSafe : config().rushSafe);
@@ -528,6 +539,7 @@ public final class Arms {
 		}
 		side = step % 2 == 0 ? 1 : -1;
 		hero.play(side > 0 ? Move.LASH_RIGHT : Move.LASH_LEFT);
+		hero.form(side > 0 ? Motion.FLAIL_LASH_RIGHT : Motion.FLAIL_LASH_LEFT, 10);
 		boolean razor = Gear.has(hero.player.getMainHandItem(), Trait.RAZOR);
 		flail = new Flail(weapon, razor ? State.CIRCLE : State.OUT, 0);
 		return 200;
@@ -571,6 +583,7 @@ public final class Arms {
 		side = -side;
 		hero.cool(Abilities.CYCLONE, config().cycloneCooldown);
 		hero.play(side > 0 ? Move.SWEEP_RIGHT : Move.SWEEP_LEFT);
+		hero.form(side > 0 ? Motion.FLAIL_SWEEP_RIGHT : Motion.FLAIL_SWEEP_LEFT, 15);
 		hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 0.55F);
 		hero.sound(SoundEvents.CHAIN_BREAK, 1.2F, 0.7F);
 		hero.sound(SoundEvents.MACE_SMASH_AIR, 0.6F + charge * 0.5F, 0.8F);

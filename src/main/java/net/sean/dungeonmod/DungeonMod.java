@@ -51,6 +51,7 @@ public class DungeonMod implements ModInitializer {
 			Bolt.tickAll();
 			Thrown.tickAll();
 			Disc.tickAll();
+		Harpoon.tickAll();
 			Magic.tickAll();
 			Status.tickAll();
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -67,6 +68,7 @@ public class DungeonMod implements ModInitializer {
 			Bolt.clearAll();
 			Thrown.clearAll();
 			Disc.clearAll();
+		Harpoon.clearAll();
 			Magic.clearAll();
 			Status.clearAll();
 			Grip.clearAll();

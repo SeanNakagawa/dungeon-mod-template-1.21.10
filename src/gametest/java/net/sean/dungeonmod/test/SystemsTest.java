@@ -110,7 +110,6 @@ public class SystemsTest extends PlaythroughTest {
 			step("pierce and multishot", this::pierce);
 			step("homing", this::homing);
 			step("longbow with the real button", this::draw);
-			step("rend", this::rend);
 			step("reel", this::reel);
 			orbs();
 			traits();
@@ -476,34 +475,6 @@ public class SystemsTest extends PlaythroughTest {
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(14);
 		check(mob.getHealth() < 5000, "letting go should fire");
-	}
-
-	private void rend() {
-		hold(ModItems.KNIFE);
-		at(0, -10, 0);
-		Mob mob = target(8, 0);
-		double before = far(mob);
-		server(server -> {
-			hero(server).progress.track().nodes.put("rending", 1);
-			hero(server).equip("rend");
-			hero(server).recharge();
-			hero(server).press(Slot.ABILITY_2);
-		});
-		for (int i = 0; i < 90; i++) {
-			server(server -> hero(server).press(Slot.PRIMARY));
-			context.waitTick();
-		}
-		int stuck = ask(server -> Thrown.stuck(hero(server)));
-		check(stuck > 25, "only " + stuck + " stuck in");
-		float low = mob.getHealth();
-		shot("84-rend-stuck");
-		context.waitTicks(14);
-		shot("85-rend-pull");
-		context.waitTicks(30);
-		check(low - mob.getHealth() > 40, "pulling them out should hurt: " + (low - mob.getHealth()));
-		check(ask(server -> Thrown.count()) == 0, "some never came back");
-		double after = far(mob);
-		check(after < before && after > 1.5, "the pull went from " + before + " to " + after);
 	}
 
 	private void reel() {

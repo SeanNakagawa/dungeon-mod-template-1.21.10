@@ -38,7 +38,7 @@ public final class Shots {
 	private static final AttachmentType<Integer> LOADED = AttachmentRegistry.create(DungeonMod.id("loaded"),
 			builder -> builder.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
-	private static final int BRASS = 0xE0B060, IRON = 0x5A5560;
+	private static final int BRASS = 0xE0B060;
 
 	private final Hero hero;
 	private int now;
@@ -50,6 +50,8 @@ public final class Shots {
 	private boolean piercing;
 	private int sprayed = -99;
 	private boolean spraying, left;
+	private int rendUntil, rendId; // see Thrown
+	private int fanFrom = -1, fanHeld;
 
 	Shots(Hero hero) {
 		this.hero = hero;
@@ -105,7 +107,7 @@ public final class Shots {
 
 	/** From 0 to 100, and 0 when nothing is charging. */
 	public int charge() {
-		return chargeFrom < 0 ? 0 : Math.max(1, Math.min(100, (now - chargeFrom) * 100 / time(type())));
+		return fanFrom >= 0 ? Math.max(1, (int) Math.round(tight() * 100)) : chargeFrom < 0 ? 0 : Math.max(1, Math.min(100, (now - chargeFrom) * 100 / time(type())));
 	}
 
 	/** Left click came up. */
@@ -132,6 +134,60 @@ public final class Shots {
 
 	private boolean isStillHeld() {
 		return hero.player.getMainHandItem() == charging && hero.player.getInventory().getSelectedSlot() == chargeSlot;
+	}
+
+	// ---- Rend ----
+
+	/** The number of the Rend that's going on, or 0. */
+	int rending() {
+		return rendUntil > 0 ? rendId : 0;
+	}
+
+	/** Percent of it that's left. */
+	int shownRend() {
+		return rendUntil <= 0 ? 0 : Math.max(1, (rendUntil - now) * 100 / Math.max(1, config().rendTicks));
+	}
+
+	/** Over, by itself or because they pressed again. */
+	private void pull() {
+		rendUntil = 0;
+		hero.endBuff("rend");
+		hero.cool(Abilities.RENDING, config().rendCooldown);
+		if (type() == WeaponType.KNIFE) {
+			hero.form(Motion.KNIFE_REND, 14);
+		} else {
+			hero.play(Move.PULL);
+		}
+		hero.sound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.9F, 1.4F);
+		hero.after(3, () -> Thrown.pull(hero));
+	}
+
+	// ---- Hand crossbows: crossed and pulled back for as long as they hold on ----
+
+	/** Right click, every tick it's down. Returns whether this weapon has something to hold. */
+	boolean hold() {
+		if (type() != WeaponType.HANDBOWS) {
+			return false;
+		}
+		fanHeld = now;
+		if (fanFrom < 0 && hero.isReady(Abilities.FAN)) {
+			fanFrom = now;
+			hero.form(Motion.HANDBOWS_PULL, config().fanTight);
+			hero.sound(SoundEvents.CROSSBOW_LOADING_START.value(), 0.9F, 1.2F);
+		}
+		return true;
+	}
+
+	/** Right click came up. */
+	void letGo() {
+		if (fanFrom >= 0) {
+			fan();
+		}
+	}
+
+	/** From 0 to 1, how tight the spread is. */
+	private double tight() {
+		return Math.min(1, (now - fanFrom) / (double) Math.max(1, config().fanTight));
 	}
 
 	private void letDown() {
@@ -163,6 +219,27 @@ public final class Shots {
 				} else {
 					hero.sound(SoundEvents.CROSSBOW_LOADING_END.value(), 1, type == WeaponType.BALLISTA ? 0.6F : 0.9F); // locked in
 				}
+			}
+		}
+		if (rendUntil > 0) {
+			if (now >= rendUntil || !type.isThrown()) {
+				pull();
+			} else if (now % 5 == 0) {
+				hero.world().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xFF5A4A, 0.8F), hero.player.getX(), hero.player.getY() + 1, hero.player.getZ(), 4, 0.35, 0.5, 0.35, 0);
+			}
+		}
+		if (fanFrom >= 0) {
+			slow(20);
+			int time = now - fanFrom;
+			if (Status.isHelpless(hero.player) || Downed.is(hero.player)) {
+				fanFrom = -1;
+				hero.form(null, 0);
+			} else if (time >= config().fanMost || now - fanHeld > 4) {
+				fan();
+			} else if (time == config().fanTight) {
+				hero.sound(SoundEvents.CROSSBOW_LOADING_END.value(), 1, 1.5F);
+			} else if (time < config().fanTight && time % 5 == 0) {
+				hero.sound(SoundEvents.TRIPWIRE_CLICK_ON, 0.5F, 0.8F + time * 0.02F);
 			}
 		}
 		if (aim != HIP) {
@@ -218,6 +295,7 @@ public final class Shots {
 		aim(HIP);
 		overUntil = 0;
 		piercing = spraying = false;
+		fanFrom = -1;
 	}
 
 	private void aim(int how) {
@@ -357,6 +435,12 @@ public final class Shots {
 		hero.form(Motion.REPEATER_FIRE, wait);
 		arrows(weapon, 1, 2.8, 0.8, 0, 0.8, 0, ModItems.HEAVY_BOLT, 0.7);
 		return wait;
+	}
+
+	/** Whose turn it is: returns true when it's the left hand's. */
+	boolean swap() {
+		left = !left;
+		return left;
 	}
 
 	private int alternate(Gear.Weapon weapon) {
@@ -536,7 +620,6 @@ public final class Shots {
 		hero.form(Motion.MORTAR_FIRE, Math.min(18, wait));
 		hero.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.35F, 1.7F);
 		hero.sound(SoundEvents.PISTON_EXTEND, 1, 0.7F);
-		Net.tell(hero.player, "kick", "3.5");
 		hero.quietBuff("mortar", StatBlock.of(Stat.MOVE_SPEED, -c.mortarSlow), 10);
 		Vec3 at = muzzle();
 		hero.world().sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.1, 0.1, 0.1, 0.03);
@@ -561,7 +644,7 @@ public final class Shots {
 
 	/** Something heavy in an arc. Touching an enemy always sets it off. */
 	private Bolt lob(Gear.Weapon weapon, Item look, double size, double pace, Vec3 way, Vec3 from, double bounce) {
-		return Bolt.from(hero.player).at(from).speed(pace).size(0.3).range(120).gravity(config().mortarGravity).bounce(bounce > 0 ? 99 : 0, bounce).look(look, Net.Prop.TUMBLE, size).quiet()
+		return Bolt.from(hero.player).at(from).speed(pace).size(0.3).range(120).gravity(config().mortarGravity).bounce(bounce > 0 ? 99 : 0, bounce).look(look, Net.Prop.FLOAT, size).quiet()
 				.onHit((mob, far) -> {
 				});
 	}
@@ -588,9 +671,13 @@ public final class Shots {
 		}
 		if (type == WeaponType.CHAKRAM) {
 			Disc disc = Disc.of(hero);
-			if (disc != null) {
+			if (disc != null && disc.isReady()) {
 				disc.recall();
 			}
+			return true;
+		}
+		if (rendUntil > 0 && type.isThrown()) {
+			pull(); // again before it's over: everything comes back now
 			return true;
 		}
 		if (!hero.isReady(ability.id())) {
@@ -627,17 +714,15 @@ public final class Shots {
 				hero.restPrimary(0);
 				yield c.overloadCooldown;
 			}
-			case HANDBOWS -> fan(weapon);
 			case BALLISTA -> anchor(weapon);
 			case KNIFE, TOMAHAWK, JAVELIN -> {
-				if (Thrown.stuck(hero) == 0) {
-					hero.sound(SoundEvents.DISPENSER_FAIL, 0.5F, 1.4F);
-					yield 0;
-				}
-				hero.form(Motion.KNIFE_REND, 12);
-				hero.sound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.7F, 1.5F);
-				hero.after(3, () -> Thrown.pull(hero));
-				yield c.rendCooldown;
+				rendUntil = now + c.rendTicks;
+				rendId++;
+				hero.buff("rend", StatBlock.of(Stat.ATTACK_SPEED, c.rendSpeed), c.rendTicks);
+				hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.4F, 1.9F);
+				Spell.ripple(hero.world(), hero.player.position(), 1.6, 0xFF5A4A);
+				hero.casted(ability);
+				yield 0; // it rests once it's over
 			}
 			case BELLOWS -> backdraft(weapon);
 			case MORTAR -> {
@@ -671,64 +756,45 @@ public final class Shots {
 		return c.volleyCooldown;
 	}
 
-	/** Both hands as fast as they go, from one side to the other. */
-	private int fan(Gear.Weapon weapon) {
+	/** Every bolt at once, both arms flung wide. The longer they were held back, the closer together the bolts are. */
+	private void fan() {
 		Config.Marksman c = config();
-		hero.form(Motion.HANDBOWS_FAN, 12);
-		hero.busyFor(12);
-		for (int i = 0; i < c.fanBolts; i++) {
-			int each = i;
-			hero.after(1 + i * 9 / Math.max(1, c.fanBolts), () -> {
-				double t = c.fanBolts == 1 ? 0 : each / (c.fanBolts - 1.0) - 0.5;
-				hero.sound(SoundEvents.CROSSBOW_SHOOT, 0.6F, 1.5F + each * 0.04F);
-				for (int way : new int[] {1, -1}) {
-					if (way == 1 || each != c.fanBolts / 2) {
-						shot(weapon, c.fanStrength, 2.3, 0.012, 0, 0.8, 0.22, 0).range(20).look(ModItems.HEAVY_BOLT, Net.Prop.POINT, 0.5)
-								.fire(hero.look().yRot((float) Math.toRadians(c.fanWidth * t * way)).add(0, (each % 3 - 1) * 0.03, 0));
-					}
-				}
-			});
+		double tight = tight(), wide = c.fanWidth + (c.fanLeast - c.fanWidth) * tight;
+		fanFrom = -1;
+		if (type() != WeaponType.HANDBOWS) {
+			return;
 		}
-		return c.fanCooldown;
+		Gear.Weapon weapon = Gear.held(hero.player);
+		hero.form(Motion.HANDBOWS_FAN, 14);
+		hero.busyFor(6);
+		hero.restPrimary(8);
+		hero.sound(SoundEvents.CROSSBOW_SHOOT, 1, 1.2F);
+		hero.sound(SoundEvents.CROSSBOW_SHOOT, 0.8F, 1.7F);
+		hero.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 1.5F);
+		Net.tell(hero.player, "kick", Double.toString(1 + tight));
+		Vec3 look = hero.look();
+		var random = hero.player.getRandom();
+		for (int i = 0; i < c.fanBolts; i++) {
+			double t = c.fanBolts == 1 ? 0 : i / (c.fanBolts - 1.0) - 0.5;
+			Vec3 way = look.yRot((float) Math.toRadians(wide * t)).add(0, (i % 3 - 1) * 0.0009 * wide + (random.nextDouble() - 0.5) * 0.0006 * wide, 0);
+			shot(weapon, c.fanStrength, 2.5, 0.01, 0, 0.8, 0.22, 0).range(20 + 14 * tight).look(ModItems.HEAVY_BOLT, Net.Prop.POINT, 0.5).fire(way);
+		}
+		hero.cool(Abilities.FAN, c.fanCooldown);
+		hero.casted(Abilities.get(Abilities.FAN));
 	}
 
-	/** Bites into the first thing it reaches, waits, and lets everything out at once. More about where enemies are than how much they have left. */
+	/** See Harpoon. */
 	private int anchor(Gear.Weapon weapon) {
-		Config.Marksman c = config();
 		letDown();
 		hero.form(Motion.BALLISTA_FIRE, 16);
 		hero.busyFor(12);
-		hero.sound(SoundEvents.CROSSBOW_SHOOT, 1.1F, 0.6F);
+		hero.sound(SoundEvents.CROSSBOW_SHOOT, 1.2F, 0.5F);
+		hero.sound(SoundEvents.TRIDENT_THROW.value(), 1, 0.6F);
 		hero.sound(SoundEvents.CHAIN_PLACE, 1, 0.6F);
 		Net.tell(hero.player, "kick", "3");
-		Bolt.from(hero.player).speed(1.9).size(0.3).range(60).gravity(0.035).color(IRON).look(ModItems.BALLISTA_BOLT, Net.Prop.POINT, 1.5).quiet()
-				.only(mob -> false).onEnd(spot -> {
-					Vec3 ground = hero.world().clip(new ClipContext(spot.add(0, 0.2, 0), spot.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, hero.player)).getLocation();
-					hero.soundAt(spot, SoundEvents.ANVIL_LAND, 0.7F, 0.8F);
-					Net.mark(hero.world(), Area.circle(spot.x, spot.z, c.anchorRadius), ground.y, c.anchorDelay, Net.OWN, true);
-					Prop stake = new Prop(hero.world(), ModItems.BALLISTA_BOLT, Net.Prop.POINT).size(1.5);
-					Vec3 way = spot.subtract(hero.player.getEyePosition());
-					hero.repeat(c.anchorDelay, tick -> {
-						stake.move(spot, way);
-						if (tick % 5 == 0) {
-							hero.soundAt(spot, SoundEvents.NOTE_BLOCK_BASS.value(), 0.8F, 0.6F + tick * 0.05F);
-						}
-						if (tick == c.anchorDelay - 1) {
-							stake.remove();
-							hero.soundAt(spot, SoundEvents.WIND_CHARGE_BURST.value(), 1.4F, 0.6F);
-							hero.soundAt(spot, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.8F);
-							Net.crack(hero.world(), ground, c.anchorRadius * 0.7, 26);
-							Spell.ripple(hero.world(), ground, c.anchorRadius, 0xBFD8FF);
-							for (Mob mob : Spell.around(hero.world(), ground, c.anchorRadius)) {
-								double near = 1 - 0.5 * Math.min(1, mob.position().distanceTo(ground) / c.anchorRadius);
-								Combat.hit(hero, mob, Hit.projectile(c.anchorStrength * near, 0).using(weapon).push(Spell.away(ground, mob).scale(c.anchorPush * near).add(0, 0.35, 0)).with(Status.SLOW, c.anchorSlow));
-							}
-							Crates.around(hero.player, ground, c.anchorRadius);
-						}
-					});
-				}).fire(hero.look());
+		Harpoon.launch(hero, weapon, hero.look());
 		hero.restPrimary(14);
-		return c.anchorCooldown;
+		return config().anchorCooldown;
 	}
 
 	private int backdraft(Gear.Weapon weapon) {

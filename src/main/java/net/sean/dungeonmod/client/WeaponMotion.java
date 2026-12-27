@@ -310,11 +310,15 @@ public final class WeaponMotion implements IAnimation {
 		if (slot < 0) {
 			return;
 		}
+		boolean flail = last == WeaponType.CHAIN;
+		if (flail && !eyes) {
+			return; // from outside it stays with the moves everyone already sees
+		}
 		if (slot >= Poses.RIGHT_ITEM) {
 			item(bone, now[slot], now[slot - 4], slot == Poses.RIGHT_ITEM ? 1 : -1, INITIAL[slot - 4]);
 			return;
 		}
-		if (busy) {
+		if (busy && !flail) {
 			return;
 		}
 		float[] pose = now[slot], initial = INITIAL[slot];
@@ -353,7 +357,7 @@ public final class WeaponMotion implements IAnimation {
 
 	@Override
 	public @NotNull FirstPersonMode getFirstPersonMode() {
-		return isActive() && !busy ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
+		return isActive() && (!busy || last == WeaponType.CHAIN) ? FirstPersonMode.THIRD_PERSON_MODEL : FirstPersonMode.NONE;
 	}
 
 	@Override

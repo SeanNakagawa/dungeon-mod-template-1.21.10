@@ -59,6 +59,10 @@ final class Chains {
 	/** The end of the handle. */
 	private static Vec3 hand(Minecraft client, Player player, boolean high, float partial) {
 		Vec3 feet = player.getPosition(partial);
+		if (player == client.player && client.options.getCameraType().isFirstPerson() && WeaponMotion.of(player) != null && WeaponMotion.weapon(player) == net.sean.dungeonmod.WeaponType.CHAIN) {
+			float[] handle = WeaponMotion.of(player).at(partial, true)[Poses.RIGHT_ITEM]; // the ring at its end
+			return WeaponMotion.world(player, Poses.turn(handle).transform(new org.joml.Vector3f(0, 0.34F, 0)).add(handle[0], handle[1], handle[2]), partial, true);
+		}
 		if (high) {
 			return feet.add(0, 2.05, 0);
 		}

@@ -57,6 +57,11 @@ public final class Disc {
 	}
 
 	/** Turns it around wherever it is. */
+	/** Whether it has flown for long enough to be called back. */
+	boolean isReady() {
+		return age >= config().discWait;
+	}
+
 	void recall() {
 		if (back < 0) {
 			back = 0;
@@ -100,7 +105,7 @@ public final class Disc {
 		}
 		if (back >= 0) {
 			Vec3 home = hero.hand(), to = home.subtract(at);
-			double pace = Math.min(2.6, 0.9 + back * 0.12);
+			double pace = Math.min(2.6, 0.9 + back * 0.12) * config().discHome;
 			if (to.length() <= pace || ++back > 90) {
 				hero.shots.caught();
 				return false;
@@ -110,6 +115,7 @@ public final class Disc {
 				strike(mob, to);
 			}
 			trail(at, next, 0xFFB45A);
+			streak(at, next, 0x90FFC87A);
 			at = next;
 			prop.move(at, to);
 			return true;
@@ -125,6 +131,7 @@ public final class Disc {
 				stop = mob.getBoundingBox().inflate(0.25).clip(at, stop).orElse(at);
 			}
 			trail(at, stop, 0xBFE6FF);
+			streak(at, stop, 0x90DDF2FF);
 			double gone = at.distanceTo(stop);
 			flown += gone;
 			left -= Math.max(0.02, gone);
@@ -154,7 +161,8 @@ public final class Disc {
 		at = at.add(normal.scale(0.05));
 		bounces++;
 		hero.soundAt(at, SoundEvents.TRIDENT_HIT_GROUND, 0.7F, 1.5F + bounces * 0.05F);
-		hero.world().sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 6, 0.05, 0.05, 0.05, 0.25);
+		hero.soundAt(at, SoundEvents.ANVIL_PLACE, 0.22F, 1.9F);
+		sparks(normal);
 	}
 
 	/** Whoever it reaches, nearest first. */
@@ -175,6 +183,31 @@ public final class Disc {
 		Combat.hit(hero, mob, Hit.projectile(back >= 0 ? config().discReturn : 1, hero.player.distanceTo(mob)).using(weapon).push(way.normalize().scale(0.15)));
 		Heads.now = null;
 		hero.soundAt(at, SoundEvents.TRIDENT_HIT, 0.7F, 1.5F);
+		hero.world().sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 14, 0.1, 0.1, 0.1, 0.5);
+		hero.world().sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 10, 0.05, 0.05, 0.05, 0.5);
+	}
+
+	/** Steel on stone: a bright flash, and a spray of sparks off the wall and along the way it leaves. */
+	private void sparks(Vec3 normal) {
+		var random = hero.player.getRandom();
+		Vec3 off = speed.normalize();
+		for (int i = 0; i < 26; i++) {
+			Vec3 way = normal.scale(0.35 + random.nextDouble() * 0.5).add(off.scale(random.nextDouble() * 0.7)).add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.28));
+			hero.world().sendParticles(i % 3 == 0 ? ParticleTypes.FIREWORK : ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 0, way.x, way.y, way.z, 0.55 + random.nextDouble() * 0.5);
+		}
+		hero.world().sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 10, 0.05, 0.05, 0.05, 0.6);
+		hero.world().sendParticles(new DustParticleOptions(0xFFF3C4, 1.8F), at.x, at.y, at.z, 5, 0.06, 0.06, 0.06, 0);
+		for (int i = 0; i < 5; i++) { // a few long ones that streak away
+			Vec3 way = normal.scale(0.5).add(off.scale(0.6)).add(new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).scale(0.5)).normalize();
+			Net.line(hero.world(), 0, at, at.add(way.scale(0.7 + random.nextDouble() * 0.9)), 0.012, 0xE0FFE08A, 3);
+		}
+	}
+
+	/** The edge cutting through the air: a thin line that's gone right after. */
+	private void streak(Vec3 from, Vec3 to, int color) {
+		if (from.distanceToSqr(to) > 0.01) {
+			Net.line(hero.world(), 0, from, to, 0.03, color, 4);
+		}
 	}
 
 	private void trail(Vec3 from, Vec3 to, int color) {

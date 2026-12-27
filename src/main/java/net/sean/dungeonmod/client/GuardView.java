@@ -13,6 +13,11 @@ public final class GuardView {
 	private GuardView() {
 	}
 
+	/** Whether we put the camera behind them. */
+	public static boolean isOn() {
+		return active;
+	}
+
 	static void stop() {
 		active = false;
 		before = now = 0;

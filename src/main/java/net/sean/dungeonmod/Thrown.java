@@ -37,7 +37,7 @@ public final class Thrown {
 		this.rend = rend;
 		offset = in == null ? Vec3.ZERO : at.subtract(in.position());
 		facing = in == null ? 0 : in.yBodyRot;
-		strength = rend ? Abilities.REND_STRENGTH : Config.get().marksman.rendStrength;
+		strength = Config.get().marksman.rendStrength;
 		prop = new Prop(hero.world(), item, Net.Prop.POINT).size(size(weapon.type()));
 		prop.move(at, way);
 		ALL.add(this);
@@ -69,6 +69,7 @@ public final class Thrown {
 	/** One throw. It stays wherever it ends up. */
 	static void launch(Hero hero, Gear.Weapon weapon, Item item, Vec3 direction, int pierce) {
 		WeaponType type = weapon.type();
+		int rend = hero.shots.rending(); // which Rend it belongs to, or 0
 		Mob[] last = new Mob[1];
 		Vec3[] entry = new Vec3[1];
 		Bolt bolt = Bolt.from(hero.player);
@@ -82,38 +83,25 @@ public final class Thrown {
 				.onEnd(at -> {
 					Config.Marksman c = Config.get().marksman;
 					boolean live = last[0] != null && last[0].isAlive() && last[0].getBoundingBox().inflate(0.6).contains(at);
-					new Thrown(hero, weapon, item, live ? entry[0] : at, direction, live ? last[0] : null, live ? c.enemyTicks : c.wallTicks, false);
+					Thrown thrown = new Thrown(hero, weapon, item, live ? entry[0] : at, direction, live ? last[0] : null, rend > 0 ? c.rendTicks + 100 : live ? c.enemyTicks : c.wallTicks, rend > 0);
+					if (rend > 0 && hero.shots.rending() != rend) {
+						thrown.pulled = true; // it was still in the air when the others were pulled
+					}
 				}).fire(direction);
 	}
 
-	/** One throw during Rend. It stays in until the pull. */
-	static void rend(Hero hero, Gear.Weapon weapon, Item item, Vec3 direction, int ticks) {
-		Mob[] last = new Mob[1];
-		Bolt.from(hero.player).speed(2.6).size(0.3).range(36).color(0xFF6A5A).look(item, spin(weapon.type()), size(weapon.type())).quiet()
-				.onHit((mob, far) -> {
-					last[0] = (Mob) mob;
-					Combat.hit(hero, (Mob) mob, Hit.projectile(Abilities.REND_STRENGTH, far));
-				})
-				.onEnd(at -> {
-					Mob in = last[0];
-					// A little off center, so a lot of them don't sit in the same spot.
-					Vec3 spot = in == null ? at : in.getBoundingBox().getCenter().subtract(direction.scale(in.getBbWidth() * 0.6))
-							.add((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * in.getBbHeight() * 0.6, (Math.random() - 0.5) * 0.5);
-					new Thrown(hero, weapon, item, spot, direction, in, Math.max(1, ticks), true);
-				}).fire(direction);
-	}
-
-	/** Pulls every one of this player's weapons out at the same moment. The more there are in one enemy, the harder each one tears. */
+	/** Rend is over: every weapon that went out during it tears loose at the same moment and comes home. The others stay where they are. */
 	static void pull(Hero hero) {
 		for (Thrown thrown : List.copyOf(ALL)) {
-			if (thrown.hero == hero && !thrown.flying) {
-				if (!thrown.rend && thrown.in != null) {
-					long many = ALL.stream().filter(one -> one.hero == hero && one.in == thrown.in && !one.flying).count();
-					thrown.strength *= 1 + Config.get().marksman.rendEach * (many - 1);
-				}
+			if (thrown.hero == hero && !thrown.flying && thrown.rend) {
 				thrown.pulled = true;
 			}
 		}
+	}
+
+	/** How many are waiting for the pull. */
+	public static int waiting(Hero hero) {
+		return (int) ALL.stream().filter(thrown -> thrown.hero == hero && thrown.rend && !thrown.flying).count();
 	}
 
 	public static int stuck(Hero hero) {
@@ -148,6 +136,9 @@ public final class Thrown {
 				at = in.position().add(offset.yRot((float) Math.toRadians(facing - in.yBodyRot)));
 			}
 			boolean due = --stuck <= 0;
+			if (rend && in != null && !in.isAlive()) {
+				pulled = true; // nothing left to hold it
+			}
 			if (!pulled && !(due && rend)) {
 				if (due || in != null && !in.isAlive()) {
 					return false; // its time is up, or whoever it was in is gone
@@ -161,7 +152,7 @@ public final class Thrown {
 			leave();
 		}
 		Vec3 home = hero.hand(), to = home.subtract(at);
-		double speed = Math.min(3.2, 0.5 + back * 0.28);
+		double speed = Math.min(3.2, 0.5 + back * 0.34);
 		if (to.length() <= speed || ++back > MOST_BACK_TICKS) {
 			hero.soundAt(home, SoundEvents.ITEM_PICKUP, 0.35F, 1.5F);
 			return false;
@@ -185,12 +176,7 @@ public final class Thrown {
 		hero.world().sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.2);
 		hero.world().sendParticles(new DustParticleOptions(0xB3122A, 1), at.x, at.y, at.z, 5, 0.15, 0.15, 0.15, 0);
 		Hit hit = Hit.projectile(strength, hero.player.distanceTo(in));
-		if (rend) {
-			Vec3 pull = Spell.away(in.position(), hero.player).scale(in.distanceTo(hero.player) > 4 ? 0.45 : 0);
-			hit.push(pull.add(0, 0.12, 0));
-		} else {
-			hit.using(weapon).push(Spell.away(in.position(), hero.player).scale(0.12));
-		}
+		hit.using(weapon).push(Spell.away(in.position(), hero.player).scale(0.15).add(0, 0.06, 0));
 		Combat.hit(hero, in, hit);
 	}
 }

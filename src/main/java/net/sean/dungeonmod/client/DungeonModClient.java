@@ -83,7 +83,12 @@ public class DungeonModClient implements ClientModInitializer {
 
 	static boolean holdsShortsword() {
 		LocalPlayer player = Minecraft.getInstance().player;
-		return player != null && Gear.isFighting(player) && Gear.held(player).type() == net.sean.dungeonmod.WeaponType.SHORTSWORD;
+		return player != null && Gear.isWeapon(player.getMainHandItem()) && Gear.held(player).type() == net.sean.dungeonmod.WeaponType.SHORTSWORD;
+	}
+
+	static boolean holdsHandbows() {
+		LocalPlayer player = Minecraft.getInstance().player;
+		return player != null && Gear.isFighting(player) && Gear.held(player).type() == net.sean.dungeonmod.WeaponType.HANDBOWS;
 	}
 
 	static boolean holdsCharged() {
@@ -121,7 +126,7 @@ public class DungeonModClient implements ClientModInitializer {
 		PING = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category), IN_DUNGEON);
 
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(WeaponMotion.LAYER, 1400, WeaponMotion::new);
-		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation());
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation(player));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
 			int before = ClientState.get(Net.Field.COINS);
 			boolean known = !ClientState.status.isEmpty();
@@ -212,7 +217,7 @@ public class DungeonModClient implements ClientModInitializer {
 				return;
 			}
 			LocalPlayer player = Minecraft.getInstance().player;
-			lines.set(0, Gear.name(stack));
+			lines.set(0, Gear.title(stack));
 			lines.addAll(1, Gear.describe(stack, player == null ? net.minecraft.world.item.ItemStack.EMPTY : Equipment.wornInstead(player, stack)));
 			lines.addAll(Gear.describeSet(stack, player));
 			lines.add(Gear.bottom(stack));
@@ -289,6 +294,7 @@ public class DungeonModClient implements ClientModInitializer {
 				String[] parts = text.split("\\|");
 				Popups.banner(parts[0], parts.length > 1 ? parts[1] : "", parts.length > 2 ? Integer.parseInt(parts[2]) : 0xFFFFFF);
 			}
+			case "class" -> client.gui.setScreen(new ClassScreen(null));
 			case "smith" -> client.gui.setScreen(new SmithScreen(text));
 			case "title" -> Popups.banner(text, "", 0xFFFFFF);
 			case "blessed" -> Popups.banner("Heavenblessed", "Not today", 0xFFF1B8);

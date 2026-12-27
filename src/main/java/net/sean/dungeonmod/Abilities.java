@@ -51,23 +51,23 @@ public final class Abilities {
 
 	static {
 		add(Ability.of(FLURRY, "Blade Flurry", "sword", 0xFF6A5A, 0, 160, "A burst of strikes that carries you forward and ends with both blades. Every two that land add a stack of Momentum.", hero -> hero.arms.secondary()));
-		add(Ability.of(RUSH, "Phantom Rush", "dash", 0xB79CFF, 0, 100, "Dash the way you're moving, through everyone. They bleed. Again right away takes you back where you were.", hero -> hero.arms.secondary()));
+		add(Ability.of(RUSH, "Phantom Rush", "dash", 0xB79CFF, 0, 140, "Dash the way you're moving, through everyone. They bleed. Again within a second takes you back where you were. It only starts to recharge after that.", hero -> hero.arms.secondary()));
 		add(Ability.of(CYCLONE, "Chain Cyclone", "cyclone", 0xE9EDF5, 0, 120, "Hold to spin it up, let go for a wide sweep. The longer you hold, the wider and further.", hero -> hero.arms.secondary()));
 		add(Ability.of(STANCE, "Defensive Stance", "shield", 0xBFD8FF, 0, 0, "Hold to block what comes from the front, for as long as your Guard Integrity lasts. Left click while blocking hits back.", hero -> hero.arms.secondary()));
 		add(Ability.of(FOCUS, "Eagle's Focus", "eye", 0xFFE9B8, 0, 200, "Aim for 5 seconds: the view closes in, weak points light up, your shots don't stray and headshots do a little more. You're slower. Right click again to stop.", hero -> hero.shots.secondary()));
 		add(Ability.of(VOLLEY, "Volley", "arrows", 0xD9E8C8, 0, 100, "A quick fan of nine arrows. Each one finds its own target.", hero -> hero.shots.secondary()));
 		add(Ability.of(PIERCING, "Piercing Bolt", "bolt", 0x7FD4FF, 0, 160, "Loads a special bolt. Your next shot hits harder, ignores most armor and goes through everyone in line.", hero -> hero.shots.secondary()));
 		add(Ability.of(OVERLOAD, "Overload", "clock", 0xFF9A4A, 0, 280, "4 seconds of firing faster and faster, with extra bolts. Then it has to cool down for a moment.", hero -> hero.shots.secondary()));
-		add(Ability.of(FAN, "Fan of Bolts", "arrows", 0xFFC46A, 0, 120, "Both crossbows as fast as they go, all across the space in front of you.", hero -> hero.shots.secondary()));
-		add(Ability.of(ANCHOR, "Anchor Shot", "ring", 0xBFD8FF, 0, 240, "A bolt that bites into a wall or the floor. After a second it lets out a shockwave that throws everyone back and slows them.", hero -> hero.shots.secondary()));
+		add(Ability.of(FAN, "Fan of Bolts", "arrows", 0xFFC46A, 0, 120, "Hold to cross them and pull back, let go to fling a wall of bolts. The longer you hold, the tighter the spread. It's tightest after 1.5 seconds, and fires by itself after 3.", hero -> hero.shots.secondary()));
+		add(Ability.of(ANCHOR, "Anchor Shot", "ring", 0xBFD8FF, 0, 240, "A huge bolt that flies on with up to three enemies stuck on it and knocks everyone else aside. It blows up when it's full, meets a wall or a boss, or after 5 seconds.", hero -> hero.shots.secondary()));
 		add(Ability.of(SCOPE, "Scope", "target", 0xE9EDF5, 0, 0, "Right click to look through the scope, and again to stop. Shots go exactly where the reticle is.", hero -> hero.shots.secondary()));
 		add(Ability.of(SIGHTS, "Iron Sights", "target", 0xD9C9A8, 0, 0, "Right click to aim down the pistol's own sights, and again to stop.", hero -> hero.shots.secondary()));
-		add(Ability.of(RENDING, "Rend", "charge", 0xFF6A5A, 0, 50, "Rips every weapon you've thrown back out. Each one cuts whoever it was in again, harder for every other one beside it.", hero -> hero.shots.secondary()));
-		add(Ability.of(RECALL, "Recall", "ring", 0xBFE6FF, 0, 0, "Turns the chakram around wherever it is. Everyone on its way back gets cut again.", hero -> hero.shots.secondary()));
+		add(Ability.of(RENDING, "Rend", "charge", 0xFF6A5A, 0, 160, "For 5 seconds you throw 15% faster, and everything you throw stays in. Then it all rips back out to you and hits just as hard a second time. Right click again to pull early.", hero -> hero.shots.secondary()));
+		add(Ability.of(RECALL, "Recall", "ring", 0xBFE6FF, 0, 0, "Calls the chakram back from wherever it is, a little faster than it left. Everyone on the way gets cut again.", hero -> hero.shots.secondary()));
 		add(Ability.of(BACKDRAFT, "Backdraft", "flame", 0xFF7A2A, 0, 150, "One big burst of fire. It throws enemies back and leaves the ground burning.", hero -> hero.shots.secondary()));
 		add(Ability.of(CLUSTER, "Cluster Payload", "meteor", 0xFF8A3A, 0, 180, "A grenade that splits into six smaller ones just before it goes off.", hero -> hero.shots.secondary()));
 		add(Ability.of(SHATTER, "Earthshatter", "meteor", 0xFFB03A, 0, 80, "Slam the ground. It uses up all your Momentum, and every stage makes it wider and harder.", hero -> hero.arms.secondary()));
-		add(Ability.of(LANCE, "Lance Dash", "charge", 0xE9D3A8, 0, 120, "Hold to charge. A and D steer. The tip catches up to five enemies. Let go to throw them off bleeding, or left click to finish: a few are ripped back into a cut, four or five are a vault.", hero -> hero.arms.secondary()));
+		add(Ability.of(LANCE, "Lance Dash", "charge", 0xE9D3A8, 0, 120, "Hold to charge. A and D steer. The tip cuts and catches up to five enemies, and you take 20% less damage. Let go to throw them off bleeding, or left click to finish: a few are ripped back into a cut, four or five are a vault. With nobody on it, either one is a stab.", hero -> hero.arms.secondary()));
 		add(Ability.of(HOOKS, "Hook Arts", "cyclone", 0xFF6A5A, 0, 0, "Hold, then: let go to guard (65%). Left click links the swords and spins (75%). Ability 1 throws them as a grapple, let go of it to launch (90%). Ability 2 throws an enemy over your shoulder (95%). Your left click hits fill the meter.", hero -> hero.arms.secondary()));
 	}
 
@@ -273,11 +273,6 @@ public final class Abilities {
 			hero.buff("dead_calm", StatBlock.of(Stat.CRIT_CHANCE, 75, Stat.CRIT_DAMAGE, 50, Stat.DEADEYE, 100, Stat.ATTACK_SPEED, 40), 160);
 		}));
 
-		add(Ability.of("rend", "Rend", "arrows", RED, 30, 360, "5 seconds of throwing weapons as fast as you can click. They stay in, then all tear out at once.", hero -> {
-			hero.sound(SoundEvents.TRIDENT_THUNDER.value(), 0.5F, 1.8F);
-			Spell.ripple(hero.world(), hero.player.position(), 2, RED);
-			hero.startRend(Abilities.REND_TICKS);
-		}));
 		add(Ability.of("deadmans_reel", "Deadman's Reel", "charge", GOLD, 35, 280, "A harpoon that drags everyone it hits to you, straight into a handcannon.", Abilities::reel));
 
 		// ---- Picking someone first ----
@@ -397,8 +392,7 @@ public final class Abilities {
 		hero.noFallFor(60);
 	}
 
-	static final int REND_TICKS = 100;
-	static final double REND_STRENGTH = 0.45, REEL_RANGE = 30;
+	static final double REEL_RANGE = 30;
 
 	static {
 		Magic.register();
@@ -422,6 +416,9 @@ public final class Abilities {
 
 	/** Right click with this weapon, or null. Only the main hand decides. */
 	public static Ability secondary(Gear.Weapon weapon) {
+		if (weapon == Gear.FISTS) {
+			return null; // bare hands beside an orb
+		}
 		if (Casts.secondary(weapon) != null) {
 			return ALL.get(Casts.secondary(weapon));
 		}

@@ -87,7 +87,6 @@ public class Hero {
 	private int combo, comboEnds, nextPrimary, busyUntil;
 	private int safeUntil, noFallUntil, lastHurt, blessedReady;
 	private int leapStart = -1, leapMost;
-	private int rendUntil;
 	private boolean stood; // Final Stand, once a dungeon
 	private int helpedAt = -999; // the last time they healed or shielded someone else
 	public final Orbs orbs = new Orbs(this);
@@ -523,7 +522,6 @@ public class Hero {
 		aiming = null;
 		landed = null;
 		leapStart = -1;
-		rendUntil = 0;
 		shield = 0;
 		orbs.callBack();
 		arms.reset();
@@ -539,7 +537,6 @@ public class Hero {
 		aiming = null;
 		resting.clear();
 		counting.clear();
-		rendUntil = 0;
 		orbs.callBack();
 		arms.reset();
 		shots.reset();
@@ -646,14 +643,8 @@ public class Hero {
 			arms.reset();
 		shots.reset();
 			if (holding.has(Gear.ORB)) {
-				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Put this in your off hand to use it, beside any weapon"));
+				player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("Put this in your off hand to use it, with a weapon or with nothing in the other"));
 			}
-		}
-		if (rendUntil > 0 && now >= rendUntil) {
-			rendUntil = 0;
-			play(Move.PULL);
-			sound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.8F, 1.3F);
-			after(2, () -> Thrown.pull(this));
 		}
 		if (!stood && player.isAlive() && !Downed.is(player) && player.getHealth() < player.getMaxHealth() * 0.2F && Dungeon.isFighting(player) && Gear.has(player, Trait.FINAL_STAND)) {
 			finalStand();
@@ -704,13 +695,6 @@ public class Hero {
 						combo = 0;
 					}
 					Gear.Weapon weapon = Gear.held(player);
-					if (rendUntil > 0) {
-						play(Move.THROW);
-						sound(SoundEvents.TRIDENT_THROW.value(), 0.6F, 1.8F);
-						Thrown.rend(this, weapon, player.getMainHandItem().getItem(), aim(0.8), rendUntil - now + 40);
-						nextPrimary = now + 2;
-						return;
-					}
 					if (shots.primary()) { // charging until release()
 						return;
 					}
@@ -737,6 +721,9 @@ public class Hero {
 				if (slot == Slot.SECONDARY) {
 					if (Casts.secondary(Gear.held(player)) != null) { // a magic weapon with a spell on it
 						cast(equipped(slot));
+						return;
+					}
+					if (shots.hold()) { // comes every tick while it's down
 						return;
 					}
 					if (shots.secondary()) {
@@ -786,12 +773,6 @@ public class Hero {
 	/** How far the bow is drawn, from 0 to 100. */
 	public int drawn() {
 		return shots.charge();
-	}
-
-	/** Every main attack is a throw until it ends. */
-	void startRend(int ticks) {
-		rendUntil = now + ticks;
-		nextPrimary = now;
 	}
 
 	/** Whether it could be used right now. */

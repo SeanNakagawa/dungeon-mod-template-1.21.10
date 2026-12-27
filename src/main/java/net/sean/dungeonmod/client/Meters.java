@@ -32,7 +32,7 @@ final class Meters {
 		}
 		int draw = ClientState.get(Field.DRAW);
 		if (draw > 0) {
-			if (DungeonModClient.holdsCharged()) {
+			if (DungeonModClient.holdsCharged() || DungeonModClient.holdsHandbows()) {
 				Config.Marksman c = Config.get().marksman;
 				drawn(graphics, middle, y, draw, now, c.chargeBar);
 			} else {
@@ -50,8 +50,11 @@ final class Meters {
 			Ui.small(graphics, font, back ? "Coming back" : key(net.sean.dungeonmod.Slot.SECONDARY) + " Recall", middle, y + 7, 0.75F, back ? 0xFFC9C4BC : 0xFFFFFFFF);
 			return;
 		}
-		if (stuck > 0) {
-			Ui.small(graphics, font, stuck + " in  " + key(net.sean.dungeonmod.Slot.SECONDARY) + " Rend", middle, y + 2, 0.75F, 0xFFFFB0A0);
+		int rend = ClientState.get(Field.REND);
+		if (rend > 0) { // the time that's left, and what's waiting to be pulled
+			graphics.fill(middle - 21, y, middle + 21, y + 5, EDGE);
+			graphics.fill(middle - 20 * rend / 100, y + 1, middle + 20 * rend / 100, y + 4, rend < 25 && now / 90 % 2 == 0 ? 0xFFFFFFFF : 0xFFFF6A5A);
+			Ui.small(graphics, font, key(net.sean.dungeonmod.Slot.SECONDARY) + " Pull  " + stuck, middle, y + 7, 0.75F, 0xFFFFB0A0);
 			return;
 		}
 		int loaded = net.minecraft.client.Minecraft.getInstance().player == null ? 0 : net.sean.dungeonmod.Shots.loaded(net.minecraft.client.Minecraft.getInstance().player);
@@ -149,7 +152,7 @@ final class Meters {
 		}
 		graphics.fill(middle - 28, y + 8, middle + 28, y + 11, EDGE);
 		graphics.fill(middle - 27, y + 9, middle - 27 + 54 * left / 100, y + 10, left < 25 ? 0xFFE5262B : 0xFFFFFFFF);
-		String attack = key(net.sean.dungeonmod.Slot.PRIMARY) + (caught == 0 ? " Stop" : caught < 4 ? " Reversal" : " Vault");
+		String attack = key(net.sean.dungeonmod.Slot.PRIMARY) + (caught == 0 ? " Thrust" : caught < 4 ? " Reversal" : " Vault");
 		Ui.small(graphics, font, attack, middle, y + 14, 0.75F, caught >= 4 ? 0xFFFFD08A : 0xFFFFFFFF);
 		Ui.small(graphics, font, "Let go " + (caught == 0 ? "Thrust" : "Release"), middle, y + 22, 0.75F, 0xFFC9C4BC);
 	}

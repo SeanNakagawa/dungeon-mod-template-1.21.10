@@ -186,7 +186,12 @@ public final class Gear {
 
 	/** Holding a weapon turns on your class: its keys, its bars and its attacks. */
 	public static boolean isFighting(Player player) {
-		return isWeapon(player.getMainHandItem());
+		return isWeapon(player.getMainHandItem()) || isBareWithOrb(player);
+	}
+
+	/** Nothing in the main hand, and an orb in the other. That's enough to fight with. */
+	public static boolean isBareWithOrb(Player player) {
+		return player.getMainHandItem().isEmpty() && player.getOffhandItem().has(ORB);
 	}
 
 	public static Weapon held(Player player) {
@@ -199,9 +204,9 @@ public final class Gear {
 		return off != null && isWeapon(player.getMainHandItem()) && off.type.hold == WeaponType.Hold.DUAL && held(player).type.hold == WeaponType.Hold.DUAL ? off : null;
 	}
 
-	/** The orb floating around this player, or null. Any weapon will do, they float by themselves. */
+	/** The orb floating around this player, or null. Any weapon will do, and so do empty hands: they float by themselves. */
 	public static OrbKind orb(Player player) {
-		return isWeapon(player.getMainHandItem()) && held(player).type.hold != WeaponType.Hold.PAIR ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
+		return (isWeapon(player.getMainHandItem()) || player.getMainHandItem().isEmpty()) && held(player).type.hold != WeaponType.Hold.PAIR ? OrbKind.byId(player.getOffhandItem().getOrDefault(ORB, "")) : null;
 	}
 
 	/** Everything that's on and counts: armor, equipment, and what's in your hands. */
@@ -297,6 +302,36 @@ public final class Gear {
 		return Component.literal(reforge == null ? name : reforge.name() + " " + name).withStyle(style -> style.withColor(rarity(stack).color).withItalic(false));
 	}
 
+	private static final net.minecraft.network.chat.FontDescription ICONS = new net.minecraft.network.chat.FontDescription.Resource(DungeonMod.id("icons"));
+
+	/** The class this is best for: a sword, an arrow or a spark of magic. Null when it's for everyone. */
+	public static HeroClass bestFor(ItemStack stack) {
+		Weapon weapon = stack.get(WEAPON);
+		if (weapon != null) {
+			return weapon.type.classes().getFirst();
+		}
+		return switch (stack.getOrDefault(SET, "")) {
+			case "bloodsworn", "gravekeeper" -> HeroClass.BERSERKER;
+			case "infernal", "verdant", "astral" -> HeroClass.MAGE;
+			default -> null;
+		};
+	}
+
+	/** That class's picture as a letter, so it can stand in any line of text. */
+	public static Component icon(HeroClass hero) {
+		return Component.literal(switch (hero) {
+			case BERSERKER -> "\uE001";
+			case MARKSMAN -> "\uE002";
+			case MAGE -> "\uE003";
+		}).withStyle(style -> style.withFont(ICONS).withColor(0xFFFFFF).withItalic(false).withBold(false));
+	}
+
+	/** The name with the icon of the class it's best for in front of it. */
+	public static Component title(ItemStack stack) {
+		HeroClass hero = bestFor(stack);
+		return hero == null ? name(stack) : Component.empty().append(icon(hero)).append(Component.literal(" ")).append(name(stack));
+	}
+
 	/** Under the name. against is what you're wearing in the same place, or empty: every number then shows the difference. */
 	public static List<Component> describe(ItemStack stack, ItemStack against) {
 		List<Component> lines = new ArrayList<>();
@@ -306,7 +341,7 @@ public final class Gear {
 					.append(Component.literal(Integer.toString(Math.round(weapon.damage))).withStyle(ChatFormatting.WHITE)));
 			if (weapon.type.swing > 0) {
 				String rate = weapon.type.charges() ? "Full charge: " : weapon.type == WeaponType.TOME ? "Cast time: " : "Speed: ";
-				String value = weapon.type.charges() || weapon.type == WeaponType.TOME ? Stat.LUCK.show(weapon.type.swing / 2 / 10F) + "s"
+				String value = weapon.type.charges() || weapon.type == WeaponType.TOME ? new java.math.BigDecimal(weapon.type.swing * 5).movePointLeft(2).stripTrailingZeros().toPlainString() + "s"
 						: Stat.LUCK.show(Math.round(200F / weapon.type.swing) / 10F) + " a second";
 				lines.add(Component.literal(rate).withStyle(ChatFormatting.GRAY).append(Component.literal(value).withStyle(ChatFormatting.WHITE)));
 			}
@@ -357,7 +392,15 @@ public final class Gear {
 		Casts.Cast cast = weapon == null ? null : Casts.get(weapon.cast);
 		if (cast != null) {
 			lines.add(Component.literal(weapon.school.label + " magic").withStyle(style -> style.withColor(weapon.school.color)));
-			wrap(lines, cast.description());
+		}
+		if (weapon != null) { // how it works, for someone who has never held one
+			lines.add(Component.literal(weapon.type == WeaponType.ORB ? "Floating" : "Left Click").withStyle(ChatFormatting.YELLOW));
+			wrap(lines, cast != null ? cast.description() : weapon.type.primary());
+			Ability right = weapon.type == WeaponType.ORB ? null : Abilities.secondary(weapon);
+			if (right != null) {
+				lines.add(Component.literal("Right Click: ").withStyle(ChatFormatting.YELLOW).append(Component.literal(right.name()).withStyle(ChatFormatting.GOLD)));
+				wrap(lines, right.description());
+			}
 		}
 		Evolution evolution = Evolution.of(stack);
 		if (evolution != null && Evolution.taken(stack) == null) {
@@ -374,8 +417,7 @@ public final class Gear {
 			wrap(lines, stack.get(UNIQUE), ChatFormatting.DARK_PURPLE);
 		}
 		if (weapon != null) {
-			wrap(lines, weapon.type.hold.description, ChatFormatting.DARK_GRAY);
-			lines.add(Component.literal("Best for: " + String.join(", ", weapon.type.classes().stream().map(hero -> hero.label).toList())).withStyle(ChatFormatting.DARK_GRAY));
+			lines.add(Component.literal(weapon.type.hold.description).withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return lines;
 	}
@@ -398,7 +440,7 @@ public final class Gear {
 	private static void wrap(List<Component> lines, String text, ChatFormatting color) {
 		StringBuilder line = new StringBuilder();
 		for (String word : text.split(" ")) {
-			if (line.length() + word.length() > 34) {
+			if (line.length() + word.length() > 40) {
 				lines.add(Component.literal(line.toString().trim()).withStyle(color));
 				line.setLength(0);
 			}
@@ -426,6 +468,6 @@ public final class Gear {
 	/** Legendary Wand. Goes at the very bottom. */
 	public static Component bottom(ItemStack stack) {
 		Rarity rarity = rarity(stack);
-		return Component.literal((rarity.label + (isUnique(stack) ? " Unique " : " ") + typeName(stack)).trim() + (stack.has(ITEM_LEVEL) ? "  Lv " + itemLevel(stack) : "") + (isLocked(stack) ? "  Locked" : "")).withStyle(style -> style.withColor(rarity.color).withBold(true).withItalic(false));
+		return Component.literal((isUnique(stack) ? stack.has(WEAPON) ? "Unique Weapon" : "Unique " + typeName(stack) : rarity.label + " " + typeName(stack)).trim() + (stack.has(ITEM_LEVEL) ? "  Lv " + itemLevel(stack) : "") + (isLocked(stack) ? "  Locked" : "")).withStyle(style -> style.withColor(rarity.color).withBold(true).withItalic(false));
 	}
 }

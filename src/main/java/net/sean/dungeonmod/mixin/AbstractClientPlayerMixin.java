@@ -13,7 +13,9 @@ public class AbstractClientPlayerMixin {
 	// Aiming zooms in, on top of whatever the game does.
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
 	private void dungeon$zoom(boolean first, float scale, CallbackInfoReturnable<Float> info) {
-		if ((Object) this instanceof LocalPlayer && Sights.zoom(1) > 1.001F) {
+		if ((Object) this instanceof LocalPlayer player && net.sean.dungeonmod.Gear.held(player).type() == net.sean.dungeonmod.WeaponType.MORTAR) {
+			info.setReturnValue(1F); // it slows you down, and that must not look like zooming in
+		} else if ((Object) this instanceof LocalPlayer && Sights.zoom(1) > 1.001F) {
 			info.setReturnValue(info.getReturnValue() / Sights.zoom(1));
 		}
 	}

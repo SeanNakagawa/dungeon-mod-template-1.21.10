@@ -58,7 +58,7 @@ final class Aimed {
 
 	static boolean is(WeaponType type) {
 		return switch (type) {
-			case LONGBOW, SHORTBOW, CROSSBOW, REPEATER, HANDBOWS, BALLISTA, PISTOL, RIFLE, KNIFE, CHAKRAM, BELLOWS, MORTAR -> true;
+			case LONGBOW, SHORTBOW, CROSSBOW, REPEATER, HANDBOWS, BALLISTA, PISTOL, RIFLE, KNIFE, CHAKRAM, BELLOWS, MORTAR, CHAIN -> true;
 			default -> false;
 		};
 	}
@@ -113,12 +113,17 @@ final class Aimed {
 
 	/** Which side of the hand crossbows has just fired. */
 	static boolean isFired(Motion playing, float part, boolean left) {
-		return playing == Motion.HANDBOWS_FAN ? (int) (part * 10) % 2 == (left ? 1 : 0) : playing == (left ? Motion.HANDBOWS_LEFT : Motion.HANDBOWS_RIGHT) && part < 0.75F;
+		return playing == Motion.HANDBOWS_FAN ? part < 0.8F : playing == (left ? Motion.HANDBOWS_LEFT : Motion.HANDBOWS_RIGHT) && part < 0.75F;
 	}
 
 	/** Whether the thing they throw is in their hand. */
 	static boolean isInHand(Player player, WeaponType type, Motion playing, float part) {
-		return type == WeaponType.CHAKRAM ? !Shots.isEmptyHanded(player) : type != WeaponType.KNIFE || playing != Motion.KNIFE_THROW && playing != Motion.KNIFE_REND || part > 0.72F;
+		return type == WeaponType.CHAKRAM ? !Shots.isEmptyHanded(player) : type != WeaponType.KNIFE || hasKnife(playing, part, false);
+	}
+
+	/** Whether that hand has a knife right now: gone the moment it's thrown, and drawn again while the other hand throws. */
+	static boolean hasKnife(Motion playing, float part, boolean left) {
+		return playing == Motion.KNIFE_REND ? part > 0.72F : playing == (left ? Motion.KNIFE_LEFT : Motion.KNIFE_THROW) ? part < 0.14F : playing != (left ? Motion.KNIFE_THROW : Motion.KNIFE_LEFT) || part > 0.3F;
 	}
 
 	/** Fills in every slot. clock counts up while nothing happens, aim goes from 0 to 1, pitch is where they look in degrees, up is above. */
@@ -130,7 +135,9 @@ final class Aimed {
 			case BALLISTA -> ballista(motion, part, clock, eyes);
 			case RIFLE -> rifle(motion, part, aim, eyes);
 			case PISTOL -> pistol(motion, part, aim, eyes);
-			case KNIFE, CHAKRAM -> thrown(player, type, motion, part, eyes);
+			case KNIFE -> knives(motion, part, eyes);
+			case CHAKRAM -> thrown(player, type, motion, part, eyes);
+			case CHAIN -> flail(motion, part, clock);
 			case BELLOWS -> bellows(motion, part, clock, eyes);
 			default -> mortar(motion, part, eyes);
 		};
@@ -311,20 +318,34 @@ final class Aimed {
 			way.y += 0.38F * hit;
 			other.z -= 0.05F * hump(0, 1, part); // that one is already on its way
 			rig.turn = (left ? -7 : 7) * hit;
-		} else if (motion == Motion.HANDBOWS_FAN) { // crossed, then all the way out
-			float open = smooth(0.02F, 0.85F, part), back = smooth(0.85F, 1, part), shake = (float) Math.sin(part * 40) * 0.05F * (1 - back);
-			double angle = Math.toRadians(-32 + 74 * open) * (1 - back);
-			rig.way.set((float) Math.sin(angle), 0.03F + shake, (float) -Math.cos(angle));
-			rig.way2.set((float) -Math.sin(angle), 0.03F - shake, (float) -Math.cos(angle));
-			rig.at.x += (-0.2F + 0.42F * open) * (1 - back);
-			rig.at2.x -= (-0.2F + 0.42F * open) * (1 - back);
-			rig.at.y += 0.06F * (1 - open);
-			rig.at2.y -= 0.06F * (1 - open);
-			rig.lean = 8 * (1 - back);
+		} else if (motion == Motion.HANDBOWS_PULL) { // across the chest in an X, and back over the shoulders
+			crossed(rig, smooth(0, 0.85F, part), eyes, (float) Math.sin(part * 90) * 0.006F * part);
+		} else if (motion == Motion.HANDBOWS_FAN) { // flung wide in one go
+			float fling = smooth(0, 0.16F, part), home = smooth(0.62F, 1, part), hit = jolt(part);
+			Rig wide = new Rig();
+			wide.at.set(eyes ? 0.56F : 0.62F, y + 0.04F + 0.05F * hit, z + 0.1F * hit);
+			wide.at2.set(eyes ? -0.56F : -0.62F, y + 0.04F + 0.05F * hit, z + 0.1F * hit);
+			wide.way.set(0.42F, 0.06F + 0.25F * hit, -0.85F);
+			wide.way2.set(-0.42F, 0.06F + 0.25F * hit, -0.85F);
+			wide.lean = 12;
+			Rig rest = new Rig().mix(rig, 1);
+			crossed(rig, 1, eyes, 0);
+			rig.mix(wide, fling).mix(rest, home);
 		}
 		rig.right.set(rig.at).add(0, -0.04F, 0);
 		rig.left.set(rig.at2).add(0, -0.04F, 0);
 		return rig;
+	}
+
+	/** k is how far across they are. The right one goes over the left. */
+	private static void crossed(Rig rig, float k, boolean eyes, float shake) {
+		Rig x = new Rig();
+		x.at.set(eyes ? -0.17F : -0.2F, (eyes ? 1.56F : 1.5F) + shake, eyes ? -0.6F : -0.36F);
+		x.at2.set(eyes ? 0.17F : 0.2F, (eyes ? 1.44F : 1.38F) - shake, eyes ? -0.68F : -0.44F);
+		x.way.set(-0.5F, 0.5F, -0.72F);
+		x.way2.set(0.5F, 0.5F, -0.72F);
+		x.lean = -9;
+		rig.mix(x, k);
 	}
 
 	private static Rig ballista(Motion motion, float part, float clock, boolean eyes) {
@@ -388,7 +409,7 @@ final class Aimed {
 			rig.at.set(0.27F, 1.44F, -0.72F);
 			rig.way.set(-0.07F, 0.04F, -1);
 			rig.left.set(-0.5F, 1, -0.2F);
-			up.at.set(0.055F, EYE - 0.125F, -1.02F);
+			up.at.set(0, EYE - 0.105F, -1.02F); // the tip of the front post is right on the crosshair
 		} else {
 			rig.at.set(0.22F, 1.36F, -0.55F);
 			rig.way.set(-0.05F, 0, -1);
@@ -407,6 +428,103 @@ final class Aimed {
 		return rig;
 	}
 
+	/**
+	 * A knife in each hand. One throws while the other reaches back for the next one, so with the button held down they never stop:
+	 * from behind the ear, over and across the body, down to the belt, and up again with a flick.
+	 */
+	private static Rig knives(Motion motion, float part, boolean eyes) {
+		Rig rig = new Rig();
+		rig.right.set(eyes ? 0.34F : 0.34F, eyes ? 1.36F : 1.12F, eyes ? -0.64F : -0.42F);
+		rig.left.set(eyes ? -0.36F : -0.34F, eyes ? 1.3F : 1.06F, eyes ? -0.6F : -0.36F);
+		rig.way.set(-0.25F, 0.5F, -0.8F);
+		rig.way2.set(0.25F, 0.45F, -0.8F);
+		rig.pitch = eyes ? 1 : 0.6F;
+		if (motion == Motion.KNIFE_THROW || motion == Motion.KNIFE_LEFT) {
+			int side = motion == Motion.KNIFE_THROW ? 1 : -1;
+			Vector3f cocked = eyes ? new Vector3f(0.5F, 1.8F, -0.5F) : new Vector3f(0.44F, 1.74F, 0.06F), out = eyes ? new Vector3f(0.13F, 1.62F, -1.02F) : new Vector3f(0.12F, 1.5F, -0.82F),
+					across = eyes ? new Vector3f(-0.1F, 1.3F, -0.78F) : new Vector3f(-0.12F, 1.12F, -0.56F), belt = eyes ? new Vector3f(0.46F, 1.02F, -0.42F) : new Vector3f(0.36F, 0.84F, 0.02F);
+			Vector3f thrower = new Vector3f(cocked).lerp(out, smooth(0, 0.17F, part)).lerp(across, smooth(0.17F, 0.42F, part)).lerp(belt, smooth(0.45F, 0.95F, part));
+			Vector3f drawer = new Vector3f(belt).lerp(new Vector3f(rig.right).add(0.06F, 0.05F, 0), smooth(0.12F, 0.5F, part)).lerp(cocked, smooth(0.5F, 1, part));
+			Vector3f gone = new Vector3f(0.1F, 0.7F, 0.65F).lerp(new Vector3f(-0.05F, 0.05F, -1), smooth(0, 0.15F, part));
+			double flick = Math.PI * 2 * smooth(0.3F, 0.75F, part) + 0.6; // the new one spins once around the finger
+			Vector3f fresh = new Vector3f(0.1F, (float) Math.sin(flick), (float) -Math.cos(flick)).lerp(new Vector3f(0.1F, 0.7F, 0.65F), smooth(0.72F, 1, part));
+			mirror(thrower, side);
+			mirror(gone, side);
+			mirror(drawer, -side);
+			mirror(fresh, -side);
+			rig.right.set(side > 0 ? thrower : drawer);
+			rig.left.set(side > 0 ? drawer : thrower);
+			rig.way.set(side > 0 ? gone : fresh);
+			rig.way2.set(side > 0 ? fresh : gone);
+			float over = smooth(0, 0.22F, part), settle = smooth(0.4F, 1, part);
+			rig.turn = side * (-24 + 52 * over - 4 * settle); // the shoulder goes with it, and winds up for the other one
+			rig.lean = -4 + 13 * over - 9 * settle;
+			rig.pitch = 1;
+		} else if (motion == Motion.KNIFE_REND) { // both hands out, closed, and torn back
+			float reach = smooth(0, 0.2F, part) * (1 - smooth(0.24F, 0.4F, part)), tear = smooth(0.24F, 0.4F, part) * (1 - smooth(0.72F, 1, part));
+			rig.right.lerp(new Vector3f(0.2F, 1.54F, -0.92F), reach).lerp(new Vector3f(0.56F, 1.46F, 0.02F), tear);
+			rig.left.lerp(new Vector3f(-0.2F, 1.54F, -0.92F), reach).lerp(new Vector3f(-0.56F, 1.46F, 0.02F), tear);
+			rig.lean = 10 * reach - 13 * tear;
+			rig.pitch = 1;
+		}
+		rig.at.set(rig.right);
+		rig.at2.set(rig.left);
+		return rig;
+	}
+
+	private static void mirror(Vector3f spot, int side) {
+		spot.x *= side;
+	}
+
+	/** The handle only, and only as your own eyes see it. The chain and the head are drawn by Chains and Props. */
+	private static Rig flail(Motion motion, float part, float clock) {
+		Rig rig = new Rig();
+		rig.at.set(0.36F, 1.3F, -0.68F);
+		rig.way.set(-0.2F, 0.85F, -0.5F);
+		rig.left.set(-0.55F, 0.95F, -0.3F);
+		if (motion == Motion.FLAIL_LASH_RIGHT || motion == Motion.FLAIL_LASH_LEFT) {
+			int side = motion == Motion.FLAIL_LASH_RIGHT ? 1 : -1;
+			float back = 1 - smooth(0.12F, 0.32F, part), home = smooth(0.55F, 1, part);
+			Rig whip = new Rig(), wound = new Rig();
+			wound.at.set(side > 0 ? 0.56F : -0.22F, 1.86F, -0.55F);
+			wound.way.set(0.35F * side, 0.62F, 0.7F);
+			whip.at.set(side > 0 ? 0.08F : 0.3F, 1.5F, -1);
+			whip.way.set(-0.12F * side, 0.12F, -1);
+			whip.at.y -= 0.12F * smooth(0.3F, 0.55F, part);
+			Rig rest = new Rig().mix(rig, 1);
+			rig.mix(whip, 1).mix(wound, back).mix(rest, home);
+			rig.left.set(-0.5F, 1.1F, -0.4F);
+		} else if (motion == Motion.FLAIL_SPIN) { // the wrist draws circles, faster and faster
+			float up = smooth(0, 0.25F, part);
+			double a = clock * 0.75;
+			Rig high = new Rig();
+			high.at.set(0.2F + (float) Math.cos(a) * 0.07F, 1.98F, -0.78F + (float) Math.sin(a) * 0.07F);
+			high.way.set((float) Math.cos(a) * 0.55F, 0.8F, (float) Math.sin(a) * 0.55F);
+			rig.mix(high, up);
+			rig.left.lerp(new Vector3f(-0.34F, 1.4F, -0.7F), up);
+			return hand(rig, false);
+		} else if (motion == Motion.FLAIL_SWEEP_RIGHT || motion == Motion.FLAIL_SWEEP_LEFT) { // both hands, all the way across
+			int side = motion == Motion.FLAIL_SWEEP_RIGHT ? 1 : -1;
+			float over = smooth(0.02F, 0.5F, part), home = smooth(0.68F, 1, part);
+			double angle = Math.toRadians((62 - 124 * over) * side);
+			Rig sweep = new Rig();
+			sweep.at.set((float) Math.sin(angle) * 0.62F, 1.52F - 0.12F * hump(0, 0.6F, part), (float) -Math.cos(angle) * 0.5F - 0.42F);
+			sweep.way.set((float) Math.sin(angle), 0.12F, (float) -Math.cos(angle));
+			Rig rest = new Rig().mix(rig, 1);
+			rig.mix(sweep, 1).mix(rest, home);
+			return hand(rig, home < 0.5F);
+		}
+		return hand(rig, false);
+	}
+
+	private static Rig hand(Rig rig, boolean both) {
+		rig.right.set(rig.on(-0.01F, 0.02F, 0));
+		if (both) {
+			rig.left.set(rig.on(-0.01F, -0.12F, 0));
+		}
+		return rig;
+	}
+
 	private static Rig thrown(Player player, WeaponType type, Motion motion, float part, boolean eyes) {
 		Rig rig = new Rig();
 		boolean disc = type == WeaponType.CHAKRAM;
@@ -416,7 +534,7 @@ final class Aimed {
 		rig.roll = disc ? 78 : 0;
 		rig.turn = -8;
 		rig.pitch = eyes ? 1 : 0.6F;
-		if (motion == Motion.KNIFE_THROW || motion == Motion.DISC_THROW) {
+		if (motion == Motion.DISC_THROW) {
 			// It has already left, so this starts with the arm out and ends with the next one ready.
 			float out = 1 - smooth(0.35F, 0.95F, part), over = smooth(0, 0.3F, part);
 			Vector3f end = disc ? new Vector3f(0.42F, 1.42F, -0.62F) : new Vector3f(0.02F, 1.34F - 0.22F * over, -0.78F);
@@ -426,13 +544,6 @@ final class Aimed {
 			rig.right.lerp(end, out);
 			rig.turn = (disc ? -28 + 62 * over : 26 - 10 * over) * out - 8 * (1 - out);
 			rig.lean = 9 * out;
-			rig.pitch = 1;
-		} else if (motion == Motion.KNIFE_REND) { // reaches out, closes the hand and tears back
-			float reach = smooth(0, 0.22F, part) * (1 - smooth(0.26F, 0.42F, part)), tear = smooth(0.26F, 0.42F, part) * (1 - smooth(0.75F, 1, part));
-			rig.right.lerp(new Vector3f(0.12F, 1.5F, -0.85F), reach);
-			rig.right.lerp(new Vector3f(0.5F, 1.42F, 0.02F), tear);
-			rig.turn = 24 * reach - 36 * tear;
-			rig.lean = 7 * reach - 7 * tear;
 			rig.pitch = 1;
 		} else if (motion == Motion.DISC_CATCH) {
 			rig.right.lerp(new Vector3f(0.24F, 1.52F, -0.7F), 1 - smooth(0.1F, 0.9F, part));

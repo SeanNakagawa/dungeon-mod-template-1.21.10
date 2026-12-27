@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.Abilities;
+import net.sean.dungeonmod.Grip;
 import net.sean.dungeonmod.Bolt;
 import net.sean.dungeonmod.Disc;
 import net.sean.dungeonmod.Dungeon;
@@ -221,9 +222,9 @@ public class MarksmanTest extends SystemsTest {
 	private void charge() {
 		ready(ModItems.LONGBOW, -12, 5);
 		Mob mob = target(8, 0);
-		hold(9);
+		hold(4);
 		int part = ask(server -> hero(server).drawn());
-		check(part > 20 && part < 80, "after 9 ticks it was at " + part);
+		check(part > 20 && part < 80, "after 4 ticks it was at " + part);
 		let();
 		context.waitTicks(12);
 		float weak = lost(mob);
@@ -236,15 +237,15 @@ public class MarksmanTest extends SystemsTest {
 		// Another one just like it in the next slot. The charge can't come along.
 		server(server -> player(server).getInventory().setItem(1, player(server).getMainHandItem().copy()));
 		context.waitTicks(3);
-		hold(16);
+		hold(8);
 		check(ask(server -> hero(server).drawn()) > 50, "it wasn't charging");
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
 		context.waitTicks(4);
-		check(ask(server -> hero(server).drawn()) < 30, "the charge came along to the other bow");
+		check(ask(server -> hero(server).drawn()) < 50, "the charge came along to the other bow");
 		context.waitTicks(2);
 		context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
 		context.waitTicks(3);
-		check(ask(server -> hero(server).drawn()) < 30, "the charge was still there when it came back");
+		check(ask(server -> hero(server).drawn()) < 60, "the charge was still there when it came back");
 		let();
 		context.waitTicks(20);
 		for (Item item : new Item[] {ModItems.CROSSBOW, ModItems.BALLISTA}) {
@@ -379,33 +380,56 @@ public class MarksmanTest extends SystemsTest {
 	}
 
 	private void fan() {
+		int[] far = new int[2];
+		for (int round = 0; round < 2; round++) { // let go right away, and after holding it all the way
+			ready(ModItems.HANDBOWS, -12, 3);
+			Mob left = target(4, 2), right = target(4, -2), middle = target(9, 0);
+			context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(round == 0 ? 3 : 34);
+			if (round == 1) {
+				shot("q0-crossed");
+			}
+			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			context.waitTicks(4);
+			shot("q0-fan-" + round);
+			context.waitTicks(16);
+			far[round] = Math.round(lost(left) + lost(right));
+			check(lost(middle) > 0, "nothing hit straight ahead, round " + round);
+			check(ask(server -> hero(server).cooldownLeft(Abilities.get(Abilities.FAN))) > 0, "no cooldown");
+		}
+		check(far[0] > 0 && far[1] == 0, "wide at first and tight at the end: " + far[0] + " and " + far[1]);
 		ready(ModItems.HANDBOWS, -12, 3);
-		Mob left = target(4, 2), right = target(4, -2);
-		right();
-		context.waitTicks(7);
-		shot("q0-fan");
-		context.waitTicks(16);
-		check(lost(left) > 0 && lost(right) > 0, "it should cover both sides: " + lost(left) + " and " + lost(right));
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(75);
+		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Abilities.FAN))) > 0, "it should fire by itself after 3 seconds");
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 	}
 
+
 	private void anchor() {
-		ready(ModItems.BALLISTA, -12, 20);
-		Mob near = target(6, 1.5);
-		Vec3 was = ask(server -> near.position());
+		ready(ModItems.BALLISTA, -14, 2);
+		Mob first = target(5, 0), second = target(8, 0), third = target(12, 0), beside = target(8, 1.7);
+		Vec3 was = ask(server -> beside.position());
 		right();
-		context.waitTicks(14);
+		for (int i = 0; i < 12 && ask(server -> net.sean.dungeonmod.Harpoon.caught(hero(server))) < 2; i++) {
+			context.waitTick();
+		}
+		check(ask(server -> net.sean.dungeonmod.Harpoon.caught(hero(server))) == 2, "it should carry two by now");
+		check(lost(first) > 0 && lost(second) > 0, "catching them should hurt");
 		shot("q1-anchor");
-		context.waitTicks(22);
-		check(lost(near) > 0, "the shockwave missed");
-		check(ask(server -> near.position().distanceTo(was)) > 1, "it should throw them back");
+		float before = lost(first);
+		context.waitTicks(14);
 		shot("q2-anchor-after");
+		check(ask(server -> net.sean.dungeonmod.Harpoon.count()) == 0 && ask(server -> !Grip.isHeld(first)), "the third one should set it off and free them");
+		check(lost(first) - before > before * 2, "the blast should be much harder: " + before + " and " + (lost(first) - before));
+		check(ask(server -> beside.position().distanceTo(was)) > 0.8, "the one beside it should be knocked away");
 		context.waitTicks(20);
 		ready(ModItems.BALLISTA, -12, 3);
 		Mob one = target(5, 0), two = target(8, 0), three = target(11, 0);
 		stat(Stat.CRIT_CHANCE, -100);
 		context.getInput().lookAt(0, 6);
 		context.waitTicks(3);
-		hold(56);
+		hold(30);
 		let();
 		context.waitTicks(3);
 		shot("q3-ballista");
@@ -460,23 +484,43 @@ public class MarksmanTest extends SystemsTest {
 	private void knives() {
 		ready(ModItems.KNIFE, -12, 4);
 		Mob mob = target(6, 0);
-		hold(50);
+		hold(20);
+		shot("r0-knives");
+		context.waitTicks(2);
+		shot("r0-knives-other");
 		let();
 		context.waitTicks(8);
-		int in = ask(server -> Thrown.stuckIn(hero(server), mob));
-		check(in > 4, "only " + in + " stayed in");
-		shot("r0-knives");
-		server(server -> mob.snapTo(mob.getX() + 2, mob.getY(), mob.getZ(), 180, 0));
-		context.waitTicks(4);
-		check(ask(server -> Thrown.stuckIn(hero(server), mob)) == in, "they should move with it");
-		float before = lost(mob);
-		right();
-		context.waitTicks(4);
+		int early = ask(server -> Thrown.stuckIn(hero(server), mob));
+		check(early > 2, "only " + early + " stayed in");
+		right(); // Rend: only what goes out from now on comes back
+		context.waitTicks(2);
+		check(ask(server -> Thrown.waiting(hero(server))) == 0, "the old ones shouldn't count");
+		hold(40);
 		shot("r1-rend");
+		let();
+		context.waitTicks(8);
+		int in = ask(server -> Thrown.waiting(hero(server)));
+		check(in > 4, "only " + in + " are waiting for the pull");
+		float before = lost(mob);
+		int all = ask(server -> Thrown.stuck(hero(server)));
+		right(); // again: pulled early
+		context.waitTicks(5);
+		shot("r1-rend-pull");
 		context.waitTicks(20);
-		check(lost(mob) - before > in * 10, "pulling out " + in + " did " + (lost(mob) - before));
-		check(ask(server -> Thrown.count()) == 0, "some never came back");
-		// Into a wall: they stay for about 8 seconds.
+		check(lost(mob) - before > in * 15, "pulling out " + in + " did " + (lost(mob) - before));
+		check(ask(server -> Thrown.waiting(hero(server))) == 0, "some never came back");
+		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Abilities.RENDING))) > 0, "no cooldown after it");
+		context.waitTicks(100);
+		check(ask(server -> Thrown.count()) == 0, "the old ones should be gone after 5 seconds");
+		// By itself after 5 seconds.
+		server(server -> hero(server).recharge());
+		right();
+		hold(12);
+		let();
+		float low = lost(mob);
+		context.waitTicks(110);
+		check(lost(mob) > low && ask(server -> Thrown.waiting(hero(server))) == 0, "it should pull by itself");
+		// Into a wall: they stay for 5 seconds.
 		server(server -> {
 			for (int x = -2; x <= 2; x++) {
 				for (int y = 0; y < 4; y++) {
@@ -491,10 +535,11 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(12);
 		check(ask(server -> Thrown.stuck(hero(server))) > 0, "none in the wall");
 		shot("r2-wall");
-		context.waitTicks(170);
+		context.waitTicks(110);
 		check(ask(server -> Thrown.count()) == 0, "they should be gone by now");
 		unwall();
 	}
+
 
 	private void unwall() {
 		server(server -> {

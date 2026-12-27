@@ -265,7 +265,13 @@ public class CombatAnimation implements IAnimation {
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));
 	}
 
+	private final net.minecraft.world.entity.player.Player player;
+	private boolean own; // through the eyes of someone with a flail, whose arms are up to WeaponMotion
 	private Move move;
+
+	CombatAnimation(net.minecraft.world.entity.player.Player player) {
+		this.player = player;
+	}
 	private int tick;
 	private float shown;
 	private final float[] pose = new float[3];
@@ -293,6 +299,7 @@ public class CombatAnimation implements IAnimation {
 	@Override
 	public void setupAnim(AnimationData state) {
 		shown = tick + state.getPartialTick();
+		own = state.isFirstPersonPass() && player != null && WeaponMotion.weapon(player) == net.sean.dungeonmod.WeaponType.CHAIN;
 	}
 
 	@Override
@@ -308,7 +315,7 @@ public class CombatAnimation implements IAnimation {
 			case "body" -> BODY;
 			default -> -1;
 		};
-		if (now == null || part < 0) {
+		if (now == null || part < 0 || own) {
 			return;
 		}
 		Clip clip = CLIPS.get(now);

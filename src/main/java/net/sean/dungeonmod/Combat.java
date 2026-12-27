@@ -44,7 +44,8 @@ public final class Combat {
 				player.getHealth() / player.getMaxHealth(), hit.distance) * Status.taken(mob) * Status.dealt(player);
 		damage *= 0.95F + player.getRandom().nextFloat() * 0.1F;
 		// A headshot is always a crit, and then Crit Chance decides whether it's more than that.
-		boolean head = hit.kind == Formulas.Kind.PROJECTILE && !hit.proc && !hit.echo && Heads.isStruck(mob), lucky = Formulas.crits(hit.kind, stats, player.getRandom().nextFloat());
+		boolean plain = hit.weapon != null && hit.weapon.type() == WeaponType.MORTAR; // bombs don't aim, so they never crit
+		boolean head = !plain && hit.kind == Formulas.Kind.PROJECTILE && !hit.proc && !hit.echo && Heads.isStruck(mob), lucky = !plain && Formulas.crits(hit.kind, stats, player.getRandom().nextFloat());
 		boolean crit = head || lucky, enhanced = head && lucky;
 		if (enhanced) {
 			damage = Formulas.enhanced(damage, stats);

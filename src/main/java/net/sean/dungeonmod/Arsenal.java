@@ -246,7 +246,7 @@ public final class Arsenal {
 	private static int thrown(Hero hero, Gear.Weapon weapon) {
 		Item item = hero.player.getMainHandItem().getItem();
 		if (weapon.type() == WeaponType.KNIFE) {
-			hero.form(Motion.KNIFE_THROW, 6);
+			hero.form(hero.shots.swap() ? Motion.KNIFE_LEFT : Motion.KNIFE_THROW, Math.max(5, swing(hero, weapon) + 2)); // one hand, then the other
 		} else {
 			hero.play(Move.THROW);
 		}

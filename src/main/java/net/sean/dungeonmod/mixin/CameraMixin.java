@@ -31,6 +31,16 @@ public abstract class CameraMixin {
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot);
 
+	/** Where the camera stands behind you. A raised longsword takes it a little further out, as far as there's room. */
+	private Vec3 back(float partial) {
+		if (!(entity instanceof net.minecraft.world.entity.player.Player player) || !net.sean.dungeonmod.Arms.isBlocking(player)) {
+			return position;
+		}
+		Vec3 eye = entity.getEyePosition(partial), far = eye.add(position.subtract(eye).scale(1.35));
+		var wall = entity.level().clip(new net.minecraft.world.level.ClipContext(position, far, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
+		return wall.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? far : wall.getLocation().lerp(position, 0.2);
+	}
+
 	@Inject(method = "alignWithEntity", at = @At("RETURN"))
 	private void dungeon$cutscene(float partial, CallbackInfo info) {
 		CutscenePlayer.View view = CutscenePlayer.view(partial);
@@ -40,8 +50,10 @@ public abstract class CameraMixin {
 		} else if (detached && entity == net.minecraft.client.Minecraft.getInstance().player && net.sean.dungeonmod.client.GuardView.away(partial) < 1) {
 			// On the way back behind your shoulder, or in again.
 			float away = net.sean.dungeonmod.client.GuardView.away(partial);
-			setPosition(entity.getEyePosition(partial).lerp(position, away));
+			setPosition(entity.getEyePosition(partial).lerp(back(partial), away));
 			detached = away > 0.28F;
+		} else if (detached && entity instanceof net.minecraft.world.entity.player.Player player && net.sean.dungeonmod.Arms.isBlocking(player) && net.sean.dungeonmod.client.GuardView.isOn()) {
+			setPosition(back(partial));
 		} else if (detached && entity != null && position.distanceTo(entity.getEyePosition(partial)) < 0.9) {
 			detached = false; // back against a wall: without this you'd be looking at the inside of your own head
 		}

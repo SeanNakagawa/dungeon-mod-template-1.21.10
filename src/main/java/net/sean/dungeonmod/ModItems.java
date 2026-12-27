@@ -211,7 +211,7 @@ public final class ModItems {
 	}
 
 	private static Item orb(String name, OrbKind kind, float power, StatBlock stats) {
-		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(WeaponType.ORB, power, School.ARCANE)).component(Gear.ORB, kind.id()));
+		return item(name, Item::new, gear(stats).component(Gear.WEAPON, new Gear.Weapon(WeaponType.ORB, power, School.ARCANE)).component(Gear.ORB, kind.id()).component(Gear.RARITY, "epic"));
 	}
 
 	private static Item equipment(String name, EquipSlot slot, StatBlock stats, Trait... traits) {

@@ -23,11 +23,18 @@ public final class WeaponHands {
 		if (type == null) {
 			return null;
 		}
+		if (type == WeaponType.CHAIN) { // only for your own eyes. Others see it the way they always did
+			net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+			return player != client.player || !client.options.getCameraType().isFirstPerson() ? null : arm == HumanoidArm.LEFT ? ItemStack.EMPTY : stage(player, "_0");
+		}
 		if (Aimed.is(type)) {
 			WeaponMotion motion = WeaponMotion.of(player);
 			Motion playing = motion == null ? null : motion.playing();
 			float part = motion == null ? 0 : motion.part(0);
 			if (arm == HumanoidArm.LEFT) {
+				if (type == WeaponType.KNIFE) {
+					return Aimed.hasKnife(playing, part, true) ? stage(player, "_0") : ItemStack.EMPTY;
+				}
 				return type == WeaponType.HANDBOWS ? stage(player, Aimed.isFired(playing, part, true) ? "_1" : "_0") : ItemStack.EMPTY;
 			}
 			return !Aimed.isInHand(player, type, playing, part) ? ItemStack.EMPTY

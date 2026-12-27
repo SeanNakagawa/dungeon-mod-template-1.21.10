@@ -368,7 +368,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 					shot("40-" + hero.id() + "-" + name);
 					context.waitTicks(60);
 					Ability ability = Abilities.get(name);
-					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "rend", "empower").contains(name);
+					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "empower").contains(name);
 					server(server -> {
 						check(!hurts || dummy.getHealth() < full, ability.name() + " did no damage");
 						dummy.discard();

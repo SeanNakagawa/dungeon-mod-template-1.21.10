@@ -41,8 +41,9 @@ public final class Loot {
 	}
 
 	/** This exact item at this rarity, with its own roll. */
-	public static ItemStack roll(Item item, Rarity rarity, int floor, HeroClass hero, RandomSource random) {
+	public static ItemStack roll(Item item, Rarity least, int floor, HeroClass hero, RandomSource random) {
 		ItemStack stack = new ItemStack(item);
+		Rarity rarity = stack.has(Gear.ORB) && least.ordinal() < Rarity.EPIC.ordinal() ? Rarity.EPIC : least; // no orb is ordinary
 		float grown = (float) rarity.power * (1 + (floor - 1) * PER_FLOOR);
 		Gear.Weapon plain = stack.get(Gear.WEAPON);
 		if (plain != null) {

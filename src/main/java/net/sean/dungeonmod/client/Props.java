@@ -157,7 +157,8 @@ public final class Props {
 		poses.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
 		switch (spin) {
 			case Net.Prop.FLAT -> {
-				poses.rotate(Axis.XP, (float) Math.toRadians(90));
+				poses.rotate(Axis.YP, (float) Math.toRadians(-yaw)); // tipped along the way it flies, so it always leads with the edge
+				poses.rotate(Axis.XP, (float) Math.toRadians(pitch + 90));
 				poses.rotate(Axis.ZP, (float) Math.toRadians(time * 55));
 			}
 			case Net.Prop.FLOAT -> {

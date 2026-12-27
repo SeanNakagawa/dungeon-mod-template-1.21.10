@@ -117,7 +117,7 @@ public final class Config {
 	/** The shortsword, dagger, flail and longsword. Times are in ticks, 20 to a second, and strengths are compared to a normal swing. */
 	public static final class Weapons {
 		/** Momentum: how many stacks, how much faster each makes you in percent, how long it holds, and how fast it goes after that. */
-		public int momentumMost = 10, momentumTicks = 50, momentumFade = 5;
+		public int momentumMost = 10, momentumTicks = 60, momentumFade = 5;
 		public float momentumSpeed = 2;
 		public double finisher = 1.8;
 		/** Blade Flurry with two swords. One sword does half as many. */
@@ -128,7 +128,7 @@ public final class Config {
 		public float oddPair = 10, backCrit = 40;
 		public double rushDistance = 7, rushStrength = 1.5;
 		/** rushSafe and returnSafe are how long nothing can hurt you. rushSpeed is Attack Speed until you go back or can't anymore. */
-		public int rushTicks = 4, rushSafe = 3, rushCooldown = 100, bleedTicks = 60, returnWindow = 14, returnTicks = 2, returnSafe = 1;
+		public int rushTicks = 4, rushSafe = 3, rushCooldown = 140, bleedTicks = 60, returnWindow = 21, returnTicks = 2, returnSafe = 1;
 		public float rushSpeed = 15;
 
 		public double flailRange = 10, flailSpeed = 2.1, flailPush = 0.95, razorWidth = 10;
@@ -154,12 +154,14 @@ public final class Config {
 		public float shatterEdge = 25;
 
 		/** Guard Spear. lanceSpeed is blocks and lanceTurn degrees, both each second. */
+		/** Percent less damage while they charge. */
+		public float lanceGuard = 20;
 		public float thrustBehind = 50, lanceSpeed = 8.5F, lanceTurn = 50;
-		public int lanceTicks = 80, lanceMost = 5, lanceCooldown = 120, lanceBleed = 60, vaultStun = 16;
-		public double lanceWidth = 0.7, lanceBump = 0.06, releaseStrength = 0.8, releasePush = 1.15, reversalStrength = 2.2, vaultFour = 3.4, vaultFive = 4.2, vaultRadius = 4.5;
+		public int lanceTicks = 70, lanceMost = 5, lanceCooldown = 120, lanceBleed = 60, vaultStun = 16;
+		public double lanceWidth = 1.5, lanceCatch = 0.6, lanceBump = 0.06, releaseStrength = 0.8, releasePush = 1.15, reversalStrength = 2.2, vaultFour = 3.4, vaultFive = 4.2, vaultRadius = 4.5;
 
 		/** Hook Swords. The meter is in percent: how much one enemy hit gives, how long it holds in ticks, how much goes each second after that, and what each move costs. */
-		public float hookGain = 3, hookDecay = 20, hookGuardCost = 65, hookLinkCost = 75, hookSlingCost = 90, hookSlamCost = 95;
+		public float hookGain = 5, hookDecay = 20, hookGuardCost = 65, hookLinkCost = 75, hookSlingCost = 90, hookSlamCost = 95;
 		public int hookWait = 100, hookBleed = 60, hookLinkTicks = 80, hookSlamStun = 44;
 		public double hookCross = 1.8, hookParry = 2, hookLinkStrength = 1.25, hookLinkMost = 1.8, hookLinkReach = 3.9, hookSlingRange = 18, hookSlamRange = 5, hookSlamStrength = 12;
 		public float hookLinkSlow = 25;
@@ -189,29 +191,34 @@ public final class Config {
 		public int overloadTicks = 80, overloadRest = 26, overloadCooldown = 280;
 		public float overloadExtra = 40;
 
-		public int fanBolts = 7, fanCooldown = 120;
-		public double fanWidth = 60, fanStrength = 0.55;
+		public int fanBolts = 9, fanCooldown = 120, fanTight = 30, fanMost = 60;
+		public double fanWidth = 64, fanLeast = 5, fanStrength = 0.6;
 
 		public float ballistaSlow = 65;
 		public double ballistaSpeed = 2.8, ballistaPierce = 6, ballistaKeeps = 0.85, ballistaKick = 0.55;
-		public int anchorDelay = 22, anchorCooldown = 240, anchorSlow = 50;
-		public double anchorRadius = 5.5, anchorStrength = 0.35, anchorPush = 1.5;
+		/** The harpoon: blocks a tick, how many it takes along, how long it flies, and what catching, bumping and the blast are worth. */
+		public int anchorMost = 3, anchorFlight = 100, anchorCooldown = 240, anchorSlow = 50;
+		public double anchorSpeed = 1.5, anchorCatch = 0.3, anchorBump = 0.1, anchorRadius = 4.5, anchorStrength = 1.1, anchorPush = 1.3;
 
 		/** Zooms are how many times closer. hip is how far a shot can stray without aiming. Sensitivity is percent while aiming. */
 		public float scopeZoom = 3.2F, scopeSlow = 25, scopeSensitivity = 40, sightsZoom = 1.5F, sightsSlow = 8, sightsSensitivity = 75;
 		public double rifleHip = 0.35, pistolHip = 1, rifleKick = 3.2, pistolKick = 2;
 
 		/** Thrown weapons that stay in: how long in a wall and in an enemy, and the most one player can have out. */
-		public int wallTicks = 160, enemyTicks = 600, mostStuck = 48, mostInOne = 24, rendCooldown = 50;
-		public double rendStrength = 0.7, rendEach = 0.03;
+		public int wallTicks = 100, enemyTicks = 100, mostStuck = 48, mostInOne = 24;
+		/** Rend: how long it lasts, how long it rests after the pull, how much faster you throw in percent, and what each one tears for. */
+		public int rendTicks = 100, rendCooldown = 160;
+		public float rendSpeed = 15;
+		public double rendStrength = 1;
 
-		public double discSpeed = 1.55, discRange = 50, discKeeps = 0.97, discReturn = 0.8;
-		public int discBounces = 7;
+		public double discSpeed = 1.78, discRange = 50, discKeeps = 0.97, discReturn = 0.8, discHome = 1.265;
+		/** discWait is how long it has to fly before it can be called back. */
+		public int discBounces = 7, discWait = 6;
 
-		public double bellowsReach = 7.5, bellowsWidth = 42;
+		public double bellowsReach = 15, bellowsWidth = 42;
 		public float bellowsSlow = 15;
 		public int bellowsBurn = 60, backdraftCooldown = 150, backdraftFire = 60;
-		public double backdraftReach = 6.5, backdraftWidth = 95, backdraftStrength = 5, backdraftPush = 1.15;
+		public double backdraftReach = 13, backdraftWidth = 95, backdraftStrength = 5, backdraftPush = 1.15;
 
 		public double mortarSpeed = 1.15, mortarGravity = 0.045, mortarBounce = 0.45, mortarRadius = 3;
 		public float mortarSlow = 40;

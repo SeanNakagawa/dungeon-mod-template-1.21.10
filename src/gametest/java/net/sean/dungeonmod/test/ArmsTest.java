@@ -62,6 +62,10 @@ public class ArmsTest extends SystemsTest {
 			step("dagger", this::dagger);
 			step("phantom rush", this::rush);
 			step("flail", this::flail);
+			step("flail in first person", this::flailEyes);
+			step("orb and bare hands", this::bare);
+			step("tooltips", this::tooltips);
+			step("class trainer", this::trainer);
 			step("chain cyclone", this::cyclone);
 			step("razor whip", this::razor);
 			step("guard", this::guard);
@@ -135,9 +139,13 @@ public class ArmsTest extends SystemsTest {
 		shot("a03-momentum-full");
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		check(mob.getHealth() < 5000, "no damage");
-		context.waitTicks(40);
-		check(ask(server -> hero(server).arms.momentum()) == 10, "it went too soon");
-		context.waitTicks(75);
+		context.waitTicks(20);
+		server(server -> mob.snapTo(mob.getX(), mob.getY(), mob.getZ() + 12, 180, 0));
+		context.waitTicks(2);
+		keep(Slot.PRIMARY, 12); // only air
+		check(ask(server -> hero(server).arms.momentum()) == 10, "a miss shouldn't cost any");
+		context.waitTicks(10);
+		context.waitTicks(95);
 		check(ask(server -> hero(server).arms.momentum()) == 0, "it never ran out");
 		keep(Slot.PRIMARY, 1);
 		context.waitTicks(6);
@@ -226,6 +234,7 @@ public class ArmsTest extends SystemsTest {
 		Vec3 back = ask(server -> player(server).position());
 		check(back.distanceTo(from) < 0.3, "it should end exactly where it began, but it's off by " + back.distanceTo(from));
 		check(!ask(server -> hero(server).arms.canReturn()), "only once");
+		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Abilities.RUSH))) > 100, "it should start to rest once the way back is used");
 		// Into a wall, and without going back.
 		server(server -> hero(server).recharge());
 		BlockPos wall = BlockPos.containing(from.add(0, 0, 3.5));
@@ -242,7 +251,8 @@ public class ArmsTest extends SystemsTest {
 		context.waitTicks(8);
 		double short0 = ask(server -> player(server).getZ()) - from.z;
 		check(short0 > 1 && short0 < 3.3, "a wall should stop it, went " + short0);
-		context.waitTicks(20);
+		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Abilities.RUSH))) == 0, "no cooldown while the way back is open");
+		context.waitTicks(30);
 		check(!ask(server -> hero(server).arms.canReturn()), "the way back should be gone");
 		server(server -> {
 			for (int x = -2; x <= 2; x++) {
@@ -251,6 +261,85 @@ public class ArmsTest extends SystemsTest {
 				}
 			}
 		});
+	}
+
+	private void flailEyes() {
+		camera(CameraType.FIRST_PERSON);
+		hold(ModItems.CHAIN_WHIP);
+		offHand(null);
+		at(0, -10, 0);
+		context.getInput().lookAt(0, 4);
+		context.waitTicks(8);
+		shot("b1-flail-rest");
+		Mob near = target(8, 0);
+		for (int side = 0; side < 2; side++) {
+			keep(Slot.PRIMARY, 1);
+			context.waitTicks(1);
+			shot("b2-flail-back-" + side);
+			context.waitTicks(3);
+			shot("b2-flail-out-" + side);
+			context.waitTicks(18);
+		}
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(16);
+		shot("b3-flail-spin");
+		context.waitTicks(3);
+		shot("b3-flail-spin-on");
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(5);
+		shot("b4-flail-sweep");
+		context.waitTicks(3);
+		shot("b4-flail-sweep-on");
+		context.waitTicks(25);
+		server(server -> near.discard());
+		camera(CameraType.THIRD_PERSON_BACK);
+	}
+
+	/** An orb in the off hand and nothing in the other one. */
+	private void bare() {
+		server(server -> {
+			player(server).setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+			player(server).setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ModItems.STINGING_ORB));
+		});
+		at(0, -10, 0);
+		context.waitTicks(20);
+		check(ask(server -> net.sean.dungeonmod.Gear.orb(player(server))) == net.sean.dungeonmod.OrbKind.STINGING, "it should float beside bare hands");
+		check(ask(server -> net.sean.dungeonmod.Gear.rarity(player(server).getOffhandItem())) == Rarity.EPIC, "orbs are epic at least");
+		check(ask(server -> Loot.roll(ModItems.MENDING_ORB, Rarity.COMMON, 3, HeroClass.MAGE, player(server).getRandom()).get(net.sean.dungeonmod.Gear.RARITY)).equals("epic"), "a common orb dropped");
+		Mob mob = target(4, 0);
+		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(30);
+		shot("b5-bare-orb");
+		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		check(mob.getHealth() < 5000, "it did nothing");
+		press(Slot.EXTRA);
+		context.waitTicks(4);
+		check(ask(server -> hero(server).cooldownLeft(hero(server).equipped(Slot.EXTRA))) > 0, "its extra ability didn't go off");
+		server(server -> mob.discard());
+		offHand(null);
+	}
+
+	private void tooltips() {
+		int i = 0;
+		for (net.minecraft.world.item.Item item : List.of(ModItems.SHORTSWORD, ModItems.HOOK_SWORDS, ModItems.BALLISTA, ModItems.EMBERWAKE)) {
+			hold(item);
+			context.setScreen(() -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(net.minecraft.client.Minecraft.getInstance().player));
+			context.waitTicks(3);
+			double[] at = context.computeOnClient(client -> new double[] {client.getWindow().getGuiScale(), client.gui.screen().width, client.gui.screen().height});
+			context.getInput().setCursorPos(((at[1] - 176) / 2 + 16) * at[0], ((at[2] - 166) / 2 + 150) * at[0]);
+			context.waitTicks(3);
+			shot("b6-tooltip-" + i++);
+			context.setScreen(() -> null);
+		}
+	}
+
+	private void trainer() {
+		check(java.util.Arrays.stream(net.sean.dungeonmod.Npc.values()).anyMatch(npc -> npc.name().equals("TRAINER")), "nobody to change your class with");
+		context.setScreen(() -> new net.sean.dungeonmod.client.SkillScreen());
+		context.waitTicks(3);
+		shot("b7-skills");
+		context.setScreen(() -> null);
+		context.waitTicks(2);
 	}
 
 	private void flail() {
