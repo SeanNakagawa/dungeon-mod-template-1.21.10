@@ -104,6 +104,7 @@ public class DungeonModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Dummy.TYPE, DummyRenderer::new);
 		KeyMapping.Category category = KeyMapping.Category.register(DungeonMod.id("dungeon"));
 		key(Slot.PRIMARY, "primary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_LEFT, category, FIGHTING);
 		key(Slot.SECONDARY, "secondary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_RIGHT, category, FIGHTING);

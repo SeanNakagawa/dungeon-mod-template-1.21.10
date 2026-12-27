@@ -542,6 +542,7 @@ public final class Dungeon {
 		List<ServerPlayer> town = here(server, false);
 		if (!town.isEmpty() && server.getTickCount() % 60 == 0) {
 			Npc.tick(level);
+			Dummy.tickTown(level);
 		}
 		boolean all = !town.isEmpty() && town.stream().allMatch(p -> ready.contains(p.getUUID()));
 		if (!all) {

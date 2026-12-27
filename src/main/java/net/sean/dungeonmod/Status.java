@@ -99,7 +99,7 @@ public enum Status {
 	private static int now;
 
 	public static void put(LivingEntity target, Status status, int ticks, int stacks, float damage, Hero from) {
-		if ((status == FREEZE || status == STUN || status == ROOT) && target instanceof Mob mob && Brain.isSteady(mob)) {
+		if ((status == FREEZE || status == STUN || status == ROOT) && target instanceof Mob mob && Brain.isSteady(mob) && !(mob instanceof Dummy)) { // on a dummy you want to see that it works
 			return;
 		}
 		CHANGED.add(target);

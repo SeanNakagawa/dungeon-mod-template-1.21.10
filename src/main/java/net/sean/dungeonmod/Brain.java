@@ -132,7 +132,7 @@ public final class Brain {
 	}
 
 	public static boolean isSteady(Mob mob) {
-		return ALL.containsKey(mob) && ALL.get(mob).steady;
+		return mob instanceof Dummy || ALL.containsKey(mob) && ALL.get(mob).steady;
 	}
 
 	/** Between phases nothing hurts it, or for as long as it's sealed. */

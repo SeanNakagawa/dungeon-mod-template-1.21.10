@@ -18,6 +18,9 @@ public final class Combat {
 	/** The little picture beside it, by what did the damage. */
 	public static final int NO_ICON = 0, BLOOD_ICON = 1, FIRE_ICON = 2, FROST_ICON = 3, SHIELD_ICON = 4, LEAF_ICON = 5, ZAP_ICON = 6, DARK_ICON = 7;
 
+	/** One of our own hits is going through right now, which shows its own number. */
+	static boolean landing;
+
 	private static final float ULTIMATE_PER_DAMAGE = 0.04F; // percent
 
 	private Combat() {
@@ -55,7 +58,7 @@ public final class Combat {
 		float left = mob.getHealth() * Formulas.SHOWN;
 		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
 		net.minecraft.world.phys.Vec3 moving = mob.getDeltaMovement();
-		if (!mob.hurtServer(level, level.damageSources().playerAttack(player), damage / Formulas.SHOWN)) {
+		if (!hurt(mob, level, level.damageSources().playerAttack(player), damage)) {
 			return false;
 		}
 		boolean cold = hit.status == Status.CHILL || hit.status == Status.FREEZE, hot = hit.status == Status.BURN;
@@ -106,6 +109,15 @@ public final class Combat {
 		return true;
 	}
 
+	private static boolean hurt(LivingEntity target, ServerLevel level, DamageSource source, float damage) {
+		landing = true;
+		try {
+			return target.hurtServer(level, source, damage / Formulas.SHOWN);
+		} finally {
+			landing = false;
+		}
+	}
+
 	/** Burn and bleed damage. */
 	static void pulse(LivingEntity target, float damage, int color, int icon, Hero from) {
 		if (!(target.level() instanceof ServerLevel level) || target instanceof Mob mob && (Brain.isUntouchable(mob) || Grip.isHeld(mob))) {
@@ -114,7 +126,7 @@ public final class Combat {
 		target.damageCooldownTime = 0;
 		float left = target.getHealth() * Formulas.SHOWN;
 		net.minecraft.world.phys.Vec3 moving = target.getDeltaMovement();
-		if (target.hurtServer(level, level.damageSources().magic(), damage / Formulas.SHOWN)) {
+		if (hurt(target, level, level.damageSources().magic(), damage)) {
 			if (target instanceof Mob) {
 				target.setDeltaMovement(moving);
 			}

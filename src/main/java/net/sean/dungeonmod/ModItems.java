@@ -30,6 +30,9 @@ public final class ModItems {
 			TagKey.create(Registries.ITEM, DungeonMod.id("repairs_berserker_armor")),
 			ResourceKey.create(EquipmentAssets.ROOT_ID, DungeonMod.id("berserker")));
 
+	/** Training dummies, one for every look. */
+	public static final List<Item> DUMMIES = java.util.stream.IntStream.range(0, Dummy.LOOKS.length).mapToObj(i -> item(Dummy.LOOKS[i], properties -> new Dummy.Kit(properties, i), new Item.Properties())).toList();
+
 	// Riches. Walking over one adds its worth to your coins, see Riches.
 	public static final Item COIN = item("coin", Item::new, new Item.Properties());
 	public static final Item COIN_STACK = item("coin_stack", Item::new, new Item.Properties());
@@ -235,6 +238,7 @@ public final class ModItems {
 					EQUIPMENT.forEach(output::accept);
 					ARMOR.forEach(output::accept);
 					UNIQUES.forEach(output::accept);
+					DUMMIES.forEach(output::accept);
 					output.accept(SPIKE_TRAP);
 					output.accept(FLAME_VENT);
 					List.of(COIN, COIN_STACK, GEM, GOLD_BAR, CROWN, CHISEL).forEach(output::accept);
