@@ -19,6 +19,8 @@ public final class CutscenePlayer {
 	private static String votes = "";
 	private static boolean voted;
 	private static CameraType before;
+	private static long ended;
+	private static boolean follows; // right after another one, so the bars are already there
 
 	/** Where the camera is and which way it points. */
 	public record View(Vec3 position, float yaw, float pitch) {
@@ -33,6 +35,7 @@ public final class CutscenePlayer {
 
 	/** text is "id x y z yaw", or empty to stop. */
 	static void start(String text) {
+		boolean running = playing != null || net.minecraft.util.Util.getMillis() - ended < 150;
 		stop();
 		String[] parts = text.split(" ");
 		if (parts.length < 5 || Cutscene.get(parts[0]) == null) {
@@ -43,6 +46,7 @@ public final class CutscenePlayer {
 		at = new Vec3(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Double.parseDouble(parts[3]));
 		yaw = Math.toRadians(Double.parseDouble(parts[4]));
 		tick = 0;
+		follows = running;
 		votes = "";
 		voted = false;
 		before = client.options.getCameraType();
@@ -54,6 +58,7 @@ public final class CutscenePlayer {
 		if (playing != null) {
 			Minecraft.getInstance().options.setCameraType(before);
 			playing = null;
+			ended = net.minecraft.util.Util.getMillis();
 		}
 	}
 
@@ -82,6 +87,9 @@ public final class CutscenePlayer {
 			return null;
 		}
 		float now = Math.min(playing.ticks - 0.01F, tick + partial);
+		if (playing.view != null) {
+			return film(now);
+		}
 		Cutscene.Shot shot = playing.shots.getLast();
 		for (Cutscene.Shot next : playing.shots) {
 			if (now >= next.start() && now < next.start() + next.ticks()) {
@@ -91,6 +99,28 @@ public final class CutscenePlayer {
 		double t = Math.max(0, Math.min(1, (now - shot.start()) / shot.ticks()));
 		t = t * t * (3 - 2 * t);
 		Vec3 from = place(shot.from()).lerp(place(shot.to()), t), look = place(shot.lookFrom()).lerp(place(shot.lookTo()), t).subtract(from);
+		return new View(from, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z))));
+	}
+
+	/** What the picture's width is multiplied by, so it's framed the way it was made whatever someone's settings are. */
+	public static float lens() {
+		return playing == null || playing.view == null ? 0 : 56F / Minecraft.getInstance().options.fov().get();
+	}
+
+	private static View film(float now) {
+		float[][] view = playing.view;
+		int one = Math.min(view.length - 1, (int) (now / 2)), two = Math.min(view.length - 1, one + 1);
+		float between = now / 2 - one;
+		double jump = Math.hypot(Math.hypot(view[two][0] - view[one][0], view[two][1] - view[one][1]), view[two][2] - view[one][2]), turn = Math.hypot(Math.hypot(view[two][3] - view[one][3], view[two][4] - view[one][4]), view[two][5] - view[one][5]);
+		if (jump > 1.2 || turn > 3) {
+			between = 0; // a cut
+		}
+		double[] at = new double[6];
+		for (int i = 0; i < 6; i++) {
+			at[i] = view[one][i] + (view[two][i] - view[one][i]) * between;
+		}
+		double shake = view[one][6] + (view[two][6] - view[one][6]) * between, a = Math.sin(now * 3.6) * shake, b = Math.sin(now * 2.9 + 1) * shake;
+		Vec3 from = place(new double[] {at[0] + a, at[1] + b, at[2]}), look = place(new double[] {at[3] + a * 0.5, at[4] + b * 0.5, at[5]}).subtract(from);
 		return new View(from, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, Math.hypot(look.x, look.z))));
 	}
 
@@ -104,7 +134,10 @@ public final class CutscenePlayer {
 		}
 		float now = tick + partial;
 		int wide = graphics.guiWidth(), high = graphics.guiHeight();
-		int bar = Math.round(high * 0.12F * Math.min(1, now / 8));
+		int bar = Math.round(high * 0.12F * (follows ? 1 : Math.min(1, now / 8)));
+		if (playing.memory) { // a little faded, like an old picture
+			graphics.fill(0, 0, wide, high, 0x38C89A50);
+		}
 		graphics.fill(0, 0, wide, bar, 0xFF000000);
 		graphics.fill(0, high - bar, wide, high, 0xFF000000);
 		for (Cutscene.Text text : playing.texts) {
@@ -115,6 +148,14 @@ public final class CutscenePlayer {
 			float alpha = Math.min(1, Math.min(age / 6, (text.ticks() - age) / 6));
 			Popups.big(graphics, font, text.title(), wide / 2F, high * 0.7F, 3, 0xFFFFFF, alpha);
 			Popups.big(graphics, font, text.subtitle(), wide / 2F, high * 0.7F + 24, 1.2F, 0xC3B2D1, alpha);
+		}
+		for (Cutscene.Line line : playing.lines) {
+			float age = now - line.start();
+			if (age >= 0 && age < line.ticks()) {
+				int long_ = font.width(line.text());
+				graphics.fill((wide - long_) / 2 - 6, high - bar - 22, (wide + long_) / 2 + 6, high - bar - 7, 0xB40C0E0A);
+				graphics.text(font, line.text(), (wide - long_) / 2, high - bar - 18, 0xFFF0EAD6, false);
+			}
 		}
 		if (!playing.fades.isEmpty() && playing.fades.getFirst().in() && now < playing.fades.getFirst().start()) {
 			graphics.fill(0, 0, wide, high, 0xFF000000); // still dark while the place loads

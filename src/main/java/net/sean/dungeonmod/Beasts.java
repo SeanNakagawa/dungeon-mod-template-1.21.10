@@ -103,7 +103,9 @@ public final class Beasts {
 
 	/** Every model there is, for getting them ready. */
 	public static Set<String> looks() {
-		return Set.copyOf(BY_LOOK.keySet());
+		Set<String> all = new HashSet<>(BY_LOOK.keySet());
+		all.addAll(SCENERY);
+		return all;
 	}
 
 	private static Archetype fights(String label, Archetype.Role role, double health, double defense, double speed, double push, double near, double far, Footwork feet, Archetype.Eyes eyes, double dodge,
@@ -232,7 +234,7 @@ public final class Beasts {
 					touch.on(brain, player);
 				}
 			}
-			column(brain.level(), new Vec3(spot.x, brain.y(), spot.z), radius, bits);
+			column(brain.level(), new Vec3(spot.x, brain.y(spot.x, spot.z), spot.z), radius, bits);
 		});
 	}
 
@@ -290,10 +292,11 @@ public final class Beasts {
 	/** Something that stays on the floor for a while. */
 	static void pool(Brain brain, Vec3 at, double radius, double seconds, float damage, int color, Status leaves) {
 		Area area = Area.circle(at.x, at.z, radius);
-		Net.mark(brain.level(), area, brain.y(), ticks(seconds), Net.HARM, false);
+		double floor = brain.y(at.x, at.z);
+		Net.mark(brain.level(), area, floor, ticks(seconds), Net.HARM, false);
 		for (int pulse = 0; pulse < seconds * 2; pulse++) {
 			brain.after(1 + pulse * 10, () -> {
-				brain.level().sendParticles(new DustParticleOptions(color, 1.8F), at.x, brain.y() + 0.5, at.z, (int) (radius * 7), radius / 2, 0.45, radius / 2, 0);
+				brain.level().sendParticles(new DustParticleOptions(color, 1.8F), at.x, floor + 0.5, at.z, (int) (radius * 7), radius / 2, 0.45, radius / 2, 0);
 				for (ServerPlayer player : brain.inside(area)) {
 					boolean safe = Hero.of(player).isSafe();
 					brain.hurt(player, damage, Vec3.ZERO);
@@ -358,6 +361,174 @@ public final class Beasts {
 				}
 			}
 		});
+	}
+
+	// ---- Pieces for the big ones ----
+
+	/** A place on the floor, that far to its right and that far in front of it. */
+	static Vec3 spot(Brain brain, double right, double ahead) {
+		Vec3 way = brain.ahead();
+		return brain.mob.position().add(way.x * ahead - way.z * right, 0, way.z * ahead + way.x * right);
+	}
+
+	private static double size(Brain brain) {
+		return brain.mob.getScale() * (brain.mob instanceof Beast beast ? beast.kind().size : 1);
+	}
+
+	/** The move itself says where the body goes. Whatever it runs into stops it. */
+	static Attack travels(Attack attack) {
+		java.util.function.BiConsumer<Brain, Integer> warning = attack.onWarning, active = attack.onActive;
+		return attack.onWarning((brain, tick) -> {
+			carry(brain, attack.clip, tick);
+			warning.accept(brain, tick);
+		}).onActive((brain, tick) -> {
+			carry(brain, attack.clip, attack.warn + tick);
+			active.accept(brain, tick);
+		});
+	}
+
+	static void carry(Brain brain, String clip, int tick) {
+		Vec3 way = Ways.step(brain.mob instanceof Beast beast ? beast.look() : "", clip, tick, brain.yaw, size(brain));
+		brain.mob.setDeltaMovement(way.x, brain.mob.getDeltaMovement().y, way.z);
+		brain.mob.needsSync = true;
+	}
+
+	/** Shows a line, and hits whoever is in it that many ticks later. */
+	static void strip(Brain brain, Vec3 from, Vec3 to, double width, int warn, float damage, Vec3 push, Touch touch, Runnable then) {
+		Vec3 way = to.subtract(from);
+		Area area = Area.lane(from.x, from.z, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), width, way.horizontalDistance());
+		brain.mark(area, warn, Net.HARM);
+		brain.after(warn, () -> {
+			strike(brain, area, damage, push, touch);
+			then.run();
+		});
+	}
+
+	static void strike(Brain brain, Area area, float damage, Vec3 push, Touch touch) {
+		for (ServerPlayer player : brain.inside(area)) {
+			boolean safe = Hero.of(player).isSafe();
+			brain.hurt(player, damage, push);
+			if (!safe) {
+				touch.on(brain, player);
+			}
+		}
+	}
+
+	static final Touch BURNS = (brain, player) -> {
+		Status.put(player, Status.BURN, 90, 2, 2 * Formulas.mobDamage(1), null);
+		brain.level().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY(0.5), player.getZ(), 24, 0.35, 0.6, 0.35, 0.02);
+	};
+
+	static void flames(ServerLevel level, Vec3 at, double wide, int many) {
+		level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.3, at.z, many, wide, 0.25, wide, 0.03);
+		level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.3, at.z, many / 8, wide, 0.1, wide, 0);
+	}
+
+	/** Holds someone at a place for a while, with something every ten ticks. Whoever is dodging slips out. */
+	static void hold(Brain brain, ServerPlayer player, java.util.function.Supplier<Vec3> where, int ticks, float damage, java.util.function.BooleanSupplier still, Runnable then) {
+		if (Hero.of(player).isSafe()) {
+			return;
+		}
+		boolean[] over = {false};
+		Status.put(player, Status.STUN, ticks, 1, 0, null);
+		for (int i = 0; i <= ticks; i++) {
+			int tick = i;
+			brain.after(i + 1, () -> {
+				if (over[0] || !player.isAlive() || Downed.is(player)) {
+					return;
+				}
+				if (tick == ticks || !still.getAsBoolean()) {
+					over[0] = true;
+					Status.end(player, Status.STUN);
+					then.run();
+					return;
+				}
+				Vec3 way = where.get().subtract(player.position());
+				Hero.of(player).push(way.scale(way.length() > 1 ? 0.3 : 0.2));
+				Hero.of(player).noFallFor(20);
+				if (tick % 10 == 9 && damage > 0) {
+					brain.hurt(player, damage, Vec3.ZERO);
+				}
+			});
+		}
+	}
+
+	private static boolean near(Brain brain, ServerPlayer player, double far) {
+		return player.distanceTo(brain.mob) < far;
+	}
+
+	/** Bars nobody gets through while they stand: whoever tries is thrown back to their side. */
+	private static void fence(Brain brain, java.util.function.ToDoubleFunction<Vec3> side, java.util.function.Function<Vec3, Vec3> back, int ticks) {
+		Map<ServerPlayer, Boolean> sides = new HashMap<>();
+		for (int i = 0; i < ticks; i++) {
+			brain.after(i + 1, () -> {
+				for (ServerPlayer player : brain.players()) {
+					double now = side.applyAsDouble(player.position());
+					boolean was = sides.computeIfAbsent(player, p -> now > 0);
+					if (now > 0 != was || Math.abs(now) < 0.7) {
+						Hero.of(player).push(back.apply(player.position()).scale(was ? 0.55 : -0.55).add(0, 0.1, 0));
+						if (now > 0 != was && Math.abs(now) > 1.5) {
+							sides.put(player, now > 0); // they found a way after all
+						}
+					}
+				}
+			});
+		}
+	}
+
+	private static double nextWide(Brain brain, double wide) {
+		return (brain.mob.getRandom().nextDouble() - 0.5) * 2 * wide;
+	}
+
+	/** Pools of its light that crawl over the floor. Either they burn you, or they're the only place where the dark doesn't bite. */
+	private static void lights(Brain brain, boolean safe) {
+		Vec3 middle = brain.mob.position();
+		int many = safe ? 3 : 5, ticks = 110;
+		double radius = safe ? 2.6 : 2;
+		double[] x = new double[many], z = new double[many], turn = new double[many];
+		for (int i = 0; i < many; i++) {
+			double far = safe ? 3 + i : 2.5 + i, way = i * 2.4 + brain.mob.getRandom().nextDouble();
+			x[i] = middle.x + Math.cos(way) * far;
+			z[i] = middle.z + Math.sin(way) * far;
+			turn[i] = brain.mob.getRandom().nextDouble() * 6.28;
+			Net.mark(brain.level(), Area.circle(x[i], z[i], radius), brain.y(), 24, safe ? 0xFFC46B : Net.HARM, !safe);
+		}
+		for (int now = 0; now < ticks; now += 5) {
+			int tick = now;
+			brain.after(24 + now, () -> {
+				List<Area> pools = new ArrayList<>();
+				for (int i = 0; i < many; i++) {
+					turn[i] += nextWide(brain, 0.5);
+					double back = Math.hypot(x[i] - middle.x, z[i] - middle.z) > 8 ? 1 : 0;
+					x[i] += Math.cos(turn[i]) * 0.28 + (middle.x - x[i]) * 0.05 * back;
+					z[i] += Math.sin(turn[i]) * 0.28 + (middle.z - z[i]) * 0.05 * back;
+					Area pool = Area.circle(x[i], z[i], radius);
+					pools.add(pool);
+					Net.mark(brain.level(), pool, brain.y(), 6, safe ? 0xFFC46B : 0xFF7A2A, false);
+					if (!safe) {
+						flames(brain.level(), new Vec3(x[i], brain.y(), z[i]), radius * 0.45, 10);
+					} else {
+						brain.level().sendParticles(new DustParticleOptions(0xFFC46B, 1.6F), x[i], brain.y() + 0.3, z[i], 8, radius * 0.4, 0.2, radius * 0.4, 0);
+					}
+				}
+				if (tick % 10 != 0) {
+					return;
+				}
+				for (ServerPlayer player : brain.players()) {
+					boolean in = pools.stream().anyMatch(pool -> pool.contains(player.getX(), player.getZ(), 0.1));
+					if (safe && !in && near(brain, player, 13)) {
+						brain.hurt(player, 5, Vec3.ZERO);
+						brain.level().sendParticles(ParticleTypes.SQUID_INK, player.getX(), player.getY() + 0.2, player.getZ(), 8, 0.4, 0.1, 0.4, 0.02);
+					} else if (!safe && in && !Hero.of(player).isSafe()) {
+						brain.hurt(player, 4, Vec3.ZERO);
+						BURNS.on(brain, player);
+					}
+				}
+			});
+		}
+		if (safe) {
+			brain.players().stream().filter(p -> near(brain, p, 14)).forEach(p -> p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ticks, 0, false, false)));
+		}
 	}
 
 	private static final Touch PINNED = leaves(Status.ROOT, 0.8, 1, 0), FLAT = leaves(Status.STUN, 0.9, 1, 0), SLOWED = leaves(Status.SLOW, 2.5, 1, 0), BLEEDS = leaves(Status.BLEED, 4, 2, 2), POISONS = leaves(Status.POISON, 5, 2, 2);
@@ -772,6 +943,416 @@ public final class Beasts {
 			move("growth_far", 2.8, 6.5).range(0, 26).every(340).onStrike(brain -> call(brain, 4, "sporeling", 4)))), "choir_a", "choir_b", "choir_c")
 			.body(2.8, 3.6, 1.25, 1).dies(10).made(Blocks.MUSHROOM_STEM, SoundEvents.FUNGUS_HIT, SoundEvents.GHAST_DEATH, SoundEvents.FUNGUS_STEP);
 
+	public static final Kind HEADSMAN = new Kind("headsman", "Headsman", fights("Miniboss", Archetype.Role.FRONT, 1.1, 30, 0.18, 1, 0, 3.4, Footwork.ADVANCE, CLOSE, 0, 28, floor -> List.of(
+			// It holds the axe up longer than you'd like. If it hits nobody, the blade is stuck.
+			move("sentence_hit", 2.5, 5).range(0, 6).weight(1.5).onWarn(brain -> brain.sound(SoundEvents.GRINDSTONE_USE, 1.4F, 0.5F)).onWarning((brain, tick) -> {
+				if (tick < 22) {
+					brain.face();
+				} else if (tick == 22) {
+					brain.aim = Area.lane(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 1.9, 5.8);
+					brain.mark(brain.aim, 28, Net.HARM);
+				}
+			}).onStrike(brain -> {
+				boolean any = !brain.inside(brain.aim).isEmpty();
+				hit(brain, brain.aim, 34, 0.7, BLEEDS);
+				slam(brain, front(brain, 4.4), 2);
+				if (!any && brain.mob instanceof Beast beast) {
+					beast.play("sentence_miss", 2.5);
+					Status.put(beast, Status.EXPOSED, 60, 1, 0, null);
+				}
+			}),
+			circle(move("cleave", 1.97, 4.2), 0, 5.4, 24, 1.2, BLEEDS).onStrike(brain -> {
+				for (ServerPlayer player : brain.inside(brain.aim)) {
+					if (player.getY() < brain.y() + 0.9 && player.distanceTo(brain.mob) > 1.6) { // over it, or right against its body
+						brain.hurt(player, 24, Spell.away(brain.mob.position(), player).scale(1.2).add(0, 0.4, 0));
+					}
+				}
+				brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.4F);
+			}),
+			travels(lane(move("drag", 0.8, 4), 2.6, 9.5, 0, 0, NOTHING).range(4, 10).every(120)).onStrike(brain -> {
+				Vec3 from = brain.mob.position();
+				brain.sound(SoundEvents.GRINDSTONE_USE, 1.6F, 0.6F);
+				for (int i = 0; i < 6; i++) { // the groove it leaves stays sharp
+					Vec3 at = from.add(brain.ahead().scale(1 + i * 1.4));
+					brain.after(6 + i * 4, () -> {
+						dust(brain, at, 0.4, 14);
+						pool(brain, at, 0.9, 3.5, 4, 0x8A8378, Status.BLEED);
+					});
+				}
+				brain.after(29, () -> {
+					Area end = Area.cone(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 90, 5);
+					hit(brain, end, 26, 0.9, BLEEDS);
+					slam(brain, front(brain, 3), 2);
+				});
+			}),
+			circle(move("prop", 1.25, 3.6), 2, 1.7, 16, 0, NOTHING).weight(1.2).onStrike(brain -> {
+				slam(brain, front(brain, 2), 1.6);
+				Status.put(brain.mob, Status.EXPOSED, 40, 1, 0, null);
+				for (ServerPlayer player : brain.inside(brain.aim)) {
+					Vec3 at = player.position();
+					brain.hurt(player, 14, Vec3.ZERO);
+					hold(brain, player, () -> at, 26, 5, () -> true, () -> {
+					});
+				}
+			}),
+			circle(move("blockdrop", 1.55, 3.8), 2.6, 2, 28, 0.3, FLAT).every(110).onStrike(brain -> {
+				Vec3 at = new Vec3(brain.aim.x(), brain.y(), brain.aim.z());
+				hit(brain, brain.aim, 28, 0.3, FLAT);
+				slam(brain, at, 3.2);
+				ring(brain, at, 2, 10, 0.42, 15, NOTHING);
+			}))), "headsman_c").body(3, 5.6, 0.9, 1.15).dies(5.4).made(Blocks.CHISELED_STONE_BRICKS, SoundEvents.CREAKING_SWAY, SoundEvents.DEEPSLATE_BREAK, SoundEvents.GRINDSTONE_USE);
+
+	public static final Kind PROCESSION = new Kind("procession", "Lantern Procession", fights("Miniboss", Archetype.Role.FRONT, 1, 10, 0.2, 1, 0, 4.4, Footwork.ADVANCE, CLOSE, 0, 24, floor -> List.of(
+			// Five low waves, one from each lantern. There are gaps between them.
+			move("swing", 1.35, 4.2).range(0, 9).weight(1.4).onWarn(brain -> brain.sound(SoundEvents.LANTERN_HIT, 1.6F, 0.6F)).onStrike(brain -> {
+				float yaw = brain.yaw;
+				for (int i = 0; i < 5; i++) {
+					double turn = Math.toRadians(-44 + (i * 2 % 5) * 22);
+					brain.after(1 + i * 5, () -> {
+						Vec3 way = brain.ahead().yRot((float) turn), from = brain.mob.position().add(way.scale(1.2));
+						strip(brain, from, from.add(way.scale(8)), 1.3, 8, 13, way.scale(0.4), BURNS, () -> {
+							Grow.FLAME.to(brain.level(), from.add(0, 0.4, 0), from.add(way.scale(8)).add(0, 0.4, 0), 0.7, 0.5);
+							for (double far = 0.5; far < 8; far += 0.8) {
+								flames(brain.level(), from.add(way.scale(far)), 0.25, 5);
+							}
+							brain.sound(SoundEvents.FIRECHARGE_USE, 0.9F, 0.8F);
+						});
+					});
+				}
+			}),
+			// Arms that are far too long come out of the biggest one.
+			lane(move("hand", 1.3, 4.6), 1.2, 7.5, 8, 0, NOTHING).range(2, 7.5).every(120).onStrike(brain -> brain.inside(brain.aim).stream().min(java.util.Comparator.comparingDouble(p -> p.distanceTo(brain.mob))).ifPresent(player -> {
+				brain.sound(SoundEvents.EVOKER_FANGS_ATTACK, 1.2F, 0.6F);
+				Grow.ARM.to(brain.level(), brain.mob.position().add(0, 2.2, 0), player.position().add(0, 1.2, 0), 0.16, 1);
+				hold(brain, player, () -> front(brain, 2), 30, 5, () -> true, () -> Hero.of(player).push(brain.ahead().scale(0.8).add(0, 0.3, 0)));
+			})),
+			// One lets go, runs at someone, and bursts.
+			move("loose", 2.1, 5.6).range(3, 14).every(130).onWarning((brain, tick) -> {
+				ServerPlayer target = brain.target();
+				if (tick == 24 && target != null) {
+					brain.aim = Area.circle(target.getX(), target.getZ(), 2.4);
+					brain.mark(brain.aim, 18, Net.HARM);
+				}
+			}).onStrike(brain -> {
+				if (brain.aim == null) {
+					return;
+				}
+				Vec3 at = new Vec3(brain.aim.x(), brain.y(), brain.aim.z());
+				hit(brain, brain.aim, 20, 0.6, BURNS);
+				flames(brain.level(), at, 1.1, 70);
+				brain.soundAt(at.x, at.z, SoundEvents.GENERIC_EXPLODE.value(), 1, 1.3F);
+			}),
+			move("pools_a", 0.6, 5).range(0, 26).every(260).onStrike(brain -> lights(brain, false)),
+			move("pools_b", 0.6, 5).range(0, 26).every(420).when(brain -> brain.mob.getHealth() < brain.mob.getMaxHealth() * 0.7F).onStrike(brain -> {
+				brain.players().forEach(player -> Net.tell(player, "notice", "Stay in the light|The dark bites|" + 0xFFC46B));
+				lights(brain, true);
+			}),
+			lane(move("line", 2.4, 5.2), 1.5, 15, 30, 0.8, BURNS).range(3, 15).every(150).onStrike(brain -> {
+				hit(brain, brain.aim, 30, 0.8, BURNS);
+				Vec3 from = front(brain, 2.5).add(0, 1.2, 0);
+				Grow.FLAME.to(brain.level(), from, front(brain, 15).add(0, 1.2, 0), 1.1, 0.8);
+				for (double far = 2; far < 15; far += 0.7) {
+					flames(brain.level(), front(brain, far).add(0, 0.6, 0), 0.4, 7);
+				}
+				brain.sound(SoundEvents.BLAZE_SHOOT, 1.8F, 0.5F);
+			}),
+			// The room goes black, and all you have is the lights sliding by.
+			move("dark", 3.4, 6).range(3, 22).every(360).weight(1.2).onWarning((brain, tick) -> {
+				ServerPlayer target = brain.target();
+				if (tick == 10) {
+					brain.sound(SoundEvents.CANDLE_EXTINGUISH, 2, 0.5F);
+					brain.players().stream().filter(p -> near(brain, p, 24)).forEach(p -> p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 74, 0, false, false)));
+				}
+				if (tick >= 20 && tick < 66) {
+					brain.face();
+					double far = target == null ? 0 : Math.max(0, target.distanceTo(brain.mob) - 2.6);
+					Vec3 way = brain.ahead().scale(Math.min(0.34, far * 0.12));
+					brain.mob.setDeltaMovement(way.x, brain.mob.getDeltaMovement().y, way.z);
+					brain.mob.needsSync = true;
+					if (tick % 9 == 0) {
+						brain.sound(SoundEvents.BONE_BLOCK_STEP, 1.6F, 0.7F);
+					}
+				}
+				if (tick == 54) {
+					brain.aim = Area.circle(brain.mob.getX(), brain.mob.getZ(), 4.4);
+					brain.mark(brain.aim, 14, Net.HARM);
+				}
+			}).onStrike(brain -> {
+				brain.aim = Area.circle(brain.mob.getX(), brain.mob.getZ(), 4.4);
+				hit(brain, brain.aim, 26, 0.9, BURNS);
+				flames(brain.level(), brain.mob.position(), 2, 90);
+				slam(brain, brain.mob.position(), 3);
+			}))), "procession_a").body(2.6, 4, 0.9, 1.15).dies(6).made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.LANTERN_HIT, SoundEvents.CREAKING_DEATH, SoundEvents.BONE_BLOCK_STEP);
+
+	public static final Kind PALLBEARER = new Kind("pallbearer", "Pallbearer", fights("Miniboss", Archetype.Role.FRONT, 1.2, 35, 0.17, 1, 0, 3.6, Footwork.ADVANCE, CLOSE, 0, 28, floor -> List.of(
+			// It can't turn while it hauls. Whatever is in the way stops it cold.
+			travels(lane(move("haul", 1.05, 4.2), 3.4, 11.5, 0, 0, NOTHING).range(4, 12).every(120)).onStrike(brain -> brain.counter = 0).onActive(new java.util.function.BiConsumer<Brain, Integer>() {
+				@Override
+				public void accept(Brain brain, Integer tick) {
+					if (tick > 28 || brain.counter < 0) {
+						return;
+					}
+					carry(brain, "haul", 21 + tick);
+					Vec3 nose = front(brain, 1.8);
+					for (ServerPlayer player : brain.inside(Area.circle(nose.x, nose.z, 2.4))) {
+						if ((brain.counter & 1 << player.getId() % 30) == 0) {
+							brain.counter |= 1 << player.getId() % 30;
+							brain.hurt(player, 28, brain.ahead().scale(1.4).add(0, 0.5, 0));
+						}
+					}
+					if (tick % 3 == 0) {
+						dust(brain, brain.mob.position(), 1.2, 16);
+						brain.sound(SoundEvents.GRINDSTONE_USE, 1.2F, 0.4F);
+					}
+					if (tick > 6 && brain.mob.horizontalCollision) {
+						brain.counter = -1;
+						slam(brain, nose, 2.6);
+						Status.put(brain.mob, Status.EXPOSED, 70, 1, 0, null);
+					}
+				}
+			}),
+			move("slam", 1.7, 3.8).range(0, 5).weight(1.5).onWarn(brain -> {
+				Vec3 at = spot(brain, 1.9, 0.4);
+				brain.aim = brain.warn(Area.circle(at.x, at.z, 2.9), Net.HARM);
+			}).onStrike(brain -> {
+				hit(brain, brain.aim, 26, 0.7, FLAT);
+				slam(brain, new Vec3(brain.aim.x(), brain.y(), brain.aim.z()), 2.9);
+			}),
+			// All of it falls over to one side. Then its limbs are in the air for a while.
+			travels(move("roll", 1.75, 5.6).range(0, 7).every(200).onWarn(brain -> {
+				Vec3 from = spot(brain, -4.3, 3.6), to = spot(brain, -4.3, -3.6);
+				brain.aim = brain.warn(Area.lane(from.x, from.z, brain.yaw + 180, 4.8, from.distanceTo(to)), Net.HARM);
+			}).onStrike(brain -> {
+				hit(brain, brain.aim, 34, 0.9, FLAT);
+				slam(brain, spot(brain, -4.3, 0), 4);
+				Status.put(brain.mob, Status.EXPOSED, 48, 1, 0, null);
+			})),
+			// Roots shoot out along the floor in every direction, and come back with whoever they found.
+			move("grab", 1.35, 4.6).range(0, 8).every(170).onWarn(brain -> brain.aim = brain.warn(Area.circle(brain.mob.getX(), brain.mob.getZ(), 6.6), Net.HARM)).onStrike(brain -> {
+				Vec3 middle = brain.mob.position().add(0, 0.3, 0);
+				for (int i = 0; i < 13; i++) {
+					double turn = i * Math.PI * 2 / 13;
+					Grow.SPIKE.to(brain.level(), middle, middle.add(Math.cos(turn) * 6.4, -0.1, Math.sin(turn) * 6.4), 0.22, 1.5);
+				}
+				brain.sound(SoundEvents.ROOTED_DIRT_BREAK, 2, 0.5F);
+				for (ServerPlayer player : brain.inside(brain.aim)) {
+					if (player.getY() < brain.y() + 0.5) {
+						brain.hurt(player, 10, Vec3.ZERO);
+						hold(brain, player, () -> brain.mob.position().add(brain.ahead().scale(1.6)), 32, 5, () -> true, () -> Hero.of(player).push(Spell.away(brain.mob.position(), player).scale(0.9).add(0, 0.4, 0)));
+					}
+				}
+			}),
+			// The lid grinds up. Everything inside takes a lot more while it's open.
+			cone(move("lid", 1.9, 5.4), 85, 7.2, 24, 0.7, BLEEDS).every(190).onStrike(brain -> {
+				Status.put(brain.mob, Status.EXPOSED, 66, 1, 0, null);
+				brain.sound(SoundEvents.CREAKING_ACTIVATE, 2, 0.5F);
+				for (int i = 0; i < 3; i++) {
+					brain.after(1 + i * 12, () -> {
+						hit(brain, brain.aim, 13, 0.4, BLEEDS);
+						dust(brain, front(brain, 4.5), 1.6, 40);
+						brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 0.5F);
+					});
+				}
+			}))), "pallbearer_a", "pallbearer_c").body(3.4, 4, 0.9, 1).dies(6).made(Blocks.MOSSY_STONE_BRICKS, SoundEvents.DEEPSLATE_HIT, SoundEvents.DEEPSLATE_BREAK, SoundEvents.DEEPSLATE_STEP);
+
+	public static final Kind GATEKEEPER = new Kind("gatekeeper", "Gatekeeper", fights("Miniboss", Archetype.Role.FRONT, 1.1, 45, 0.19, 1, 0, 3.6, Footwork.ADVANCE, CLOSE, 0, 26, floor -> List.of(
+			// It opens, walks over you, and closes. Hitting it hard enough opens the lock.
+			travels(lane(move("shut", 1.9, 4.8), 2.6, 6, 14, 0, NOTHING).range(1, 6).every(150)).onStrike(brain -> {
+				float health = brain.mob.getHealth();
+				brain.sound(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5F);
+				brain.sound(SoundEvents.ANVIL_LAND, 0.8F, 0.6F);
+				for (ServerPlayer player : brain.inside(Area.lane(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 3, 3.4))) {
+					brain.hurt(player, 12, Vec3.ZERO);
+					hold(brain, player, () -> front(brain, 1), 40, 7, () -> brain.mob.getHealth() > health - brain.mob.getMaxHealth() * 0.05F, () -> Hero.of(player).push(brain.ahead().scale(1).add(0, 0.35, 0)));
+				}
+			}),
+			// Bars come up and cut the room in two.
+			move("bar_a", 1.5, 5.6).range(0, 14).every(280).onWarn(brain -> {
+				Vec3 from = spot(brain, -9, 3.6);
+				brain.aim = brain.warn(Area.lane(from.x, from.z, brain.yaw + 90, 0.8, 18), Net.HARM);
+			}).onStrike(brain -> {
+				Vec3 from = spot(brain, -9, 3.6), to = spot(brain, 9, 3.6), middle = spot(brain, 0, 3.6), way = brain.ahead();
+				hit(brain, brain.aim, 16, 0.8, NOTHING);
+				Grow.BARS.to(brain.level(), from, to, 3.4, 4.6);
+				brain.sound(SoundEvents.IRON_DOOR_CLOSE, 2, 0.6F);
+				fence(brain, at -> at.subtract(middle).dot(way), at -> way, 84);
+			}),
+			// Or in a ring, with one of you on the inside.
+			move("bar_b", 1.5, 5.6).range(0, 5.5).every(340).onWarn(brain -> brain.warn(Area.ring(brain.mob.getX(), brain.mob.getZ(), 5.4, 6.2), Net.HARM)).onStrike(brain -> {
+				Vec3 middle = brain.mob.position();
+				for (int i = 0; i < 12; i++) {
+					double a = i * Math.PI / 6, b = a + Math.PI / 6;
+					Grow.BARS.to(brain.level(), middle.add(Math.cos(a) * 5.8, 0, Math.sin(a) * 5.8), middle.add(Math.cos(b) * 5.8, 0, Math.sin(b) * 5.8), 3.2, 4.6);
+				}
+				brain.sound(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5F);
+				fence(brain, at -> at.subtract(middle).horizontalDistance() - 5.8, at -> at.subtract(middle).multiply(1, 0, 1).normalize(), 84);
+			}),
+			// Low first, so jump. Then at head height, so don't.
+			move("chain", 1.6, 4.6).range(0, 7).weight(1.3).every(80).onWarn(brain -> brain.aim = brain.warn(Area.cone(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 220, 7.4), Net.HARM)).onStrike(brain -> {
+				Area area = brain.aim;
+				chain(brain, area, true);
+				brain.after(2, () -> brain.mark(area, 16, Net.HARM));
+				brain.after(18, () -> chain(brain, area, false));
+			}),
+			guards(move("block", 0.4, 5), 3.8).range(0, 10).every(260).when(brain -> brain.mob.getHealth() < brain.mob.getMaxHealth() * 0.85F),
+			circle(move("slam", 1.6, 5), 2.6, 3.4, 32, 0.6, FLAT).every(110).onStrike(brain -> {
+				Vec3 at = new Vec3(brain.aim.x(), brain.y(), brain.aim.z());
+				hit(brain, brain.aim, 32, 0.6, FLAT);
+				slam(brain, at, 3.4);
+				Status.put(brain.mob, Status.EXPOSED, 48, 1, 0, null);
+			}),
+			// Hooks you like a fish and throws you over its back.
+			circle(move("throw", 1.1, 3.8), 2.4, 1.7, 8, 0, NOTHING).every(90).onStrike(brain -> brain.inside(brain.aim).stream().findFirst().ifPresent(player -> {
+				Vec3 back = brain.ahead().scale(-1.7).add(0, 0.75, 0);
+				brain.hurt(player, 10, Vec3.ZERO);
+				hold(brain, player, () -> front(brain, 1.4).add(0, 2.4, 0), 14, 0, () -> true, () -> {
+					Hero.of(player).push(back);
+					brain.after(14, () -> brain.hurt(player, 12, Vec3.ZERO));
+				});
+			})))), "gatekeeper_a", "gatekeeper_c").body(3.4, 3.8, 0.85, 1.35).dies(6).made(Blocks.IRON_BARS, SoundEvents.ANVIL_LAND, SoundEvents.IRON_GOLEM_DEATH, SoundEvents.CHAIN_STEP);
+
+	private static void chain(Brain brain, Area area, boolean low) {
+		brain.sound(SoundEvents.CHAIN_HIT, 2, low ? 0.5F : 0.8F);
+		brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.4F, 0.5F);
+		for (ServerPlayer player : brain.inside(area)) {
+			double feet = player.getY() - brain.y();
+			if (low ? feet < 0.45 : feet > 0.2 || !player.isShiftKeyDown() && feet + player.getBbHeight() > 1.7) {
+				brain.hurt(player, 17, Spell.away(brain.mob.position(), player).scale(0.8).add(0, 0.3, 0));
+			}
+		}
+	}
+
+	// ---- The Seven Sins. They live under floor 10, and nothing kills them as long as someone sits on that throne ----
+
+	private static Kind sin(String id, String label, Archetype.Role role, double health, double speed, double near, Footwork feet, int pause, IntFunction<List<Attack>> attacks) {
+		return new Kind(id, label, fights("Sin", role, health, 15, speed, 1, 0, near, feet, CLOSE, 0, pause, attacks), id);
+	}
+
+	private static final double SIN = 0.82;
+
+	public static final Kind PRIDE = sin("pride", "Pride", Archetype.Role.FRONT, 2, 0.19, 3, Footwork.ADVANCE, 30, floor -> List.of(
+			circle(move("a1", 1.5, 4), 0, 4.1, 16, 1.7, NOTHING).every(70),
+			cone(move("a2", 1.35, 3.8), 150, 3.9, 21, 0.4, FLAT).weight(1.3))).body(2, 4.3, SIN, 1.13 * SIN).dies(3).made(Blocks.CHISELED_STONE_BRICKS, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.DEEPSLATE_STEP);
+
+	public static final Kind WRATH = sin("wrath", "Wrath", Archetype.Role.FLANK, 1.5, 0.33, 2, Footwork.SURROUND, 16, floor -> List.of(
+			travels(lane(move("a1", 0.95, 3.6), 2.2, 11, 0, 0, NOTHING).range(3, 13).every(70)).onStrike(brain -> brain.counter = 0).onActive((brain, tick) -> {
+				carry(brain, "a1", 19 + tick);
+				Vec3 nose = front(brain, 1.6);
+				for (ServerPlayer player : tick < 14 ? brain.inside(Area.circle(nose.x, nose.z, 1.7)) : List.<ServerPlayer>of()) {
+					if ((brain.counter & 1 << player.getId() % 30) == 0) {
+						brain.counter |= 1 << player.getId() % 30;
+						brain.hurt(player, 22, brain.ahead().scale(1.3).add(0, 0.5, 0));
+					}
+				}
+				if (tick < 14) {
+					dust(brain, brain.mob.position(), 0.6, 10);
+				}
+			}),
+			circle(move("a2", 1.2, 3.4), 0, 3.4, 15, 0.4, BLEEDS).onStrike(brain -> {
+				hit(brain, brain.aim, 15, 0.4, BLEEDS);
+				brain.sound(SoundEvents.TRIDENT_HIT, 1.4F, 0.7F);
+				for (int i = 0; i < 6; i++) {
+					double turn = i * Math.PI / 3;
+					Grow.SPIKE.to(brain.level(), brain.mob.position().add(0, 1.6, 0), brain.mob.position().add(Math.cos(turn) * 3.2, 0, Math.sin(turn) * 3.2), 0.12, 0.8);
+				}
+			}))).body(2.2, 3, SIN, 4 * SIN).dies(3).made(Blocks.BONE_BLOCK, SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_DEATH, SoundEvents.RAVAGER_STEP);
+
+	public static final Kind GREED = sin("greed", "Greed", Archetype.Role.FRONT, 1.7, 0.21, 5, Footwork.ADVANCE, 26, floor -> List.of(
+			lane(move("a1", 1.2, 4.2), 1.9, 6.4, 13, -0.9, SLOWED).weight(1.3).onStrike(brain -> {
+				hit(brain, brain.aim, 13, -1.1, SLOWED);
+				brain.sound(SoundEvents.CHAIN_HIT, 1.3F, 0.7F);
+			}),
+			cone(move("a2", 1.45, 3.8), 58, 9, 0, 0, NOTHING).range(3, 12).every(80).onStrike(brain -> {
+				brain.sound(SoundEvents.CHEST_OPEN, 1.4F, 0.7F);
+				Vec3 from = front(brain, 1.4).add(0, 1.8, 0);
+				for (int i = 0; i < 9; i++) {
+					Vec3 way = brain.ahead().yRot((float) nextWide(brain, 0.45)).add(0, nextWide(brain, 0.06) - 0.06, 0).normalize();
+					Bolt.from(brain.mob).at(from).speed(0.9 + i * 0.03).size(0.3).range(14).color(0xE0B94F).look(Items.GOLD_NUGGET, Net.Prop.TUMBLE, 1.1).quiet().onHit((player, far) -> brain.hurt((ServerPlayer) player, 8, Vec3.ZERO)).fire(way);
+				}
+			}))).body(2.2, 2.8, SIN, 1.63 * SIN).dies(3).made(Blocks.GOLD_BLOCK, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.CHAIN_STEP);
+
+	/** It uses whatever hurt it last. */
+	public static final Kind ENVY = sin("envy", "Envy", Archetype.Role.FLANK, 1.1, 0.27, 2, Footwork.FLANK, 20, floor -> List.of(
+			travels(move("a1_a", 0.9, 4.4)).range(0, 4).weight(1.4).onStrike(brain -> {
+				for (int i = 0; i < 3; i++) { // your own three swings
+					brain.after(1 + i * 14, () -> {
+						Area area = Area.cone(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 100, 2.9);
+						brain.mark(area, 9, Net.HARM);
+						brain.after(9, () -> {
+							hit(brain, area, 9, 0.35, NOTHING);
+							brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1, 1);
+						});
+					});
+				}
+			}),
+			shot(move("a1_b", 2.5, 4.4), 17, Items.ARROW, 1.9, 0.25, 0x7BE07A, NOTHING).range(4, 26),
+			travels(cone(move("a2", 3.3, 4.6), 100, 2.6, 19, 0.6, NOTHING)).range(3, 8).every(120))).body(0.9, 2.8, SIN, 2.13 * SIN).dies(3).made(Blocks.MOSS_BLOCK, SoundEvents.PLAYER_HURT, SoundEvents.PLAYER_DEATH, SoundEvents.ROOTED_DIRT_STEP);
+
+	public static final Kind SLOTH = sin("sloth", "Sloth", Archetype.Role.BACK, 2.8, 0.09, 9, Footwork.ADVANCE, 50, floor -> List.of(
+			cone(move("a1", 1.7, 6), 70, 7, 6, 0, leaves(Status.SLOW, 4, 1, 0)).range(0, 12).onStrike(brain -> {
+				hit(brain, brain.aim, 6, 0, leaves(Status.SLOW, 4, 1, 0));
+				brain.sound(SoundEvents.SNIFFER_IDLE, 2, 0.4F);
+				spores(brain.level(), front(brain, 4), 4, 70);
+				pool(brain, front(brain, 4), 2.6, 9, 2, 0x8F9A6A, Status.SLOW);
+			}),
+			move("a2", 1.9, 5.2).range(0, 6).every(160).weight(1.4).onWarn(brain -> {
+				Vec3 at = spot(brain, 2.4, 1.1);
+				brain.aim = brain.warn(Area.circle(at.x, at.z, 2.7), Net.HARM);
+			}).onStrike(brain -> {
+				Vec3 at = new Vec3(brain.aim.x(), brain.y(), brain.aim.z());
+				hit(brain, brain.aim, 26, 0.5, FLAT);
+				slam(brain, at, 2.7);
+				for (int i = 0; i < 4; i++) { // what grows there stays for a long time
+					Grow.BRIAR.at(brain.level(), at.add(nextWide(brain, 1.6), 0, nextWide(brain, 1.6)), 1.5, 14);
+				}
+				pool(brain, at, 2.3, 14, 3, 0x5B4632, Status.SLOW);
+			}))).body(3, 3.8, SIN, 0.44 * SIN).dies(3).made(Blocks.MOSS_BLOCK, SoundEvents.SNIFFER_HURT, SoundEvents.SNIFFER_DEATH, SoundEvents.MOSS_STEP);
+
+	public static final Kind GLUTTONY = sin("gluttony", "Gluttony", Archetype.Role.FRONT, 2.1, 0.21, 2.6, Footwork.ADVANCE, 26, floor -> List.of(
+			travels(lane(move("a1", 1.35, 4), 2.3, 5.2, 10, 0, BLEEDS)).weight(1.4).onStrike(brain -> brain.inside(Area.lane(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 2.4, 3.6)).forEach(player -> {
+				brain.hurt(player, 11, Vec3.ZERO);
+				hold(brain, player, () -> front(brain, 1.2), 22, 7, () -> true, () -> Hero.of(player).push(brain.ahead().scale(1).add(0, 0.4, 0)));
+				brain.sound(SoundEvents.EVOKER_FANGS_ATTACK, 1.3F, 0.6F);
+			})),
+			// Anyone who's down next to it is food. It stays bigger.
+			move("a2", 2.8, 5.4).range(0, 30).every(300).weight(4).when(brain -> friends(brain).stream().anyMatch(foe -> foe.mob != brain.mob && foe.mob instanceof Beast beast && beast.move().equals("down") && beast.distanceTo(brain.mob) < 7)).onStrike(brain -> {
+				brain.mob.heal(brain.mob.getMaxHealth() * 0.4F);
+				Dungeon.set(brain.mob, net.minecraft.world.entity.ai.attributes.Attributes.SCALE, Math.min(1.35, brain.mob.getScale() + 0.1));
+				brain.sound(SoundEvents.PLAYER_BURP, 2, 0.5F);
+			}))).body(2.2, 3.3, SIN, 1.5 * SIN).dies(3).made(Blocks.BONE_BLOCK, SoundEvents.HOGLIN_HURT, SoundEvents.HOGLIN_DEATH, SoundEvents.HONEY_BLOCK_STEP);
+
+	public static final Kind LUST = sin("lust", "Lust", Archetype.Role.BACK, 1.2, 0.21, 6, Footwork.ADVANCE, 28, floor -> List.of(
+			// Look at it and your feet walk by themselves. Look away.
+			move("a1", 3.2, 5.6).range(0, 12).every(170).weight(1.3).onWarn(brain -> {
+				Net.mark(brain.level(), Area.circle(brain.mob.getX(), brain.mob.getZ(), 2.3), brain.y(), 64, Net.HARM, true);
+				brain.sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.6F);
+			}).onWarning((brain, tick) -> {
+				if (tick < 24) {
+					return;
+				}
+				for (ServerPlayer player : brain.players()) {
+					Vec3 way = brain.mob.position().subtract(player.position()).multiply(1, 0, 1);
+					if (way.length() < 12 && way.length() > 1.4 && way.normalize().dot(player.getLookAngle()) > 0.3 && !Hero.of(player).isSafe()) {
+						Hero.of(player).push(way.normalize().scale(0.17));
+						if (tick % 4 == 0) {
+							brain.level().sendParticles(ParticleTypes.CHERRY_LEAVES, player.getX(), player.getY() + 1.4, player.getZ(), 3, 0.3, 0.4, 0.3, 0);
+						}
+					}
+				}
+			}).onStrike(brain -> hit(brain, Area.circle(brain.mob.getX(), brain.mob.getZ(), 2.4), 25, 0.9, BLEEDS)),
+			circle(move("a2", 1.2, 3.8), 0, 4.8, 11, 0.4, BLEEDS).every(60).onStrike(brain -> {
+				hit(brain, brain.aim, 11, 0.4, BLEEDS);
+				brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.2F);
+				Area area = brain.aim;
+				brain.mark(area, 11, Net.HARM);
+				brain.after(11, () -> {
+					hit(brain, area, 11, 0.4, BLEEDS);
+					brain.sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 0.9F);
+				});
+			}))).body(1.4, 3.6, SIN, 1.63 * SIN).dies(3).made(Blocks.RED_NETHER_BRICKS, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.WOOL_STEP);
+
+	public static final List<Kind> SINS = List.of(PRIDE, WRATH, GREED, ENVY, SLOTH, GLUTTONY, LUST);
+
 	// ---- Bosses. Their fights are in BeastFights ----
 
 	public static final Kind STAG = new Kind("hollowstag", "The Hollow Stag", Archetype.BRUISER, "hollowstag_b", "hollowstag_c", "hollowstag_d").body(2.8, 6.2, 0.95, 3).dies(9)
@@ -781,7 +1362,23 @@ public final class Beasts {
 	public static final Kind AURELIA = new Kind("aurelia", "Aurelia", Archetype.BRUISER, "aurelia_1", "aurelia_2", "aurelia_3").body(0.9, 3, 1.45, 2).dies(6)
 			.made(Blocks.AMETHYST_BLOCK, SoundEvents.WITCH_HURT, SoundEvents.WITCH_DEATH, SoundEvents.WOOL_STEP);
 
+	public static final Kind SERAPH = new Kind("hanged_seraph", "The Hanged Seraph", Archetype.BRUISER, "seraph_0", "seraph_1", "seraph_2", "seraph_3", "seraph_4", "seraph_5").body(2.6, 6.4, 1, 3.4).dies(8)
+			.made(Blocks.STONE_BRICKS, SoundEvents.STONE_HIT, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_STEP);
+	public static final Kind AMALGAM = new Kind("amalgam", "The Reclaimed", Archetype.BRUISER, "amalgam").body(5.4, 9, 0.88, 1.88 * 0.88).dies(1)
+			.made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.RAVAGER_STEP);
+	public static final Kind KNIGHT = new Kind("throne_knight", "The Throne Knight", Archetype.BRUISER, "knight").body(1.5, 4.4, 1, 1.56).dies(1)
+			.made(Blocks.IRON_BLOCK, SoundEvents.IRON_GOLEM_HURT, SoundEvents.IRON_GOLEM_DEATH, SoundEvents.IRON_GOLEM_STEP);
+	public static final Kind WIZARD = new Kind("grand_wizard", "The Grand Wizard", Archetype.BRUISER, "wizard_d").body(1.4, 4.4, 1, 3).dies(1)
+			.made(Blocks.AZALEA_LEAVES, SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH, SoundEvents.AZALEA_LEAVES_STEP);
+	/** Roots that hold something, and can be cut. What you see of it is drawn by Grow. */
+	static final Kind KNOT = new Kind("knot", "Knot", Archetype.BRUISER, "crown").body(1.3, 2.2, 1, 1).dies(1).made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_BREAK, SoundEvents.ROOTED_DIRT_STEP);
+
+	/** Models nobody fights: they stand around, or belong to a scene. */
+	private static final List<String> SCENERY = List.of("seraph_rest", "spear", "spillar", "throne", "creatures");
+
 	static {
+		SERAPH.death = "off";
+		KNIGHT.death = WIZARD.death = AMALGAM.death = KNOT.death = "hidden";
 		CRYPTWEAVER.death = "burst";
 		CHOIR.death = "death_tear";
 		RELIQUARY.death = "death_front";
@@ -799,7 +1396,7 @@ public final class Beasts {
 		level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, at.x, at.y + 1, at.z, many / 2, wide / 2, 0.8, wide / 2, 0);
 	}
 
-	private static List<Foe> friends(Brain brain) {
+	static List<Foe> friends(Brain brain) {
 		Foe me = Foe.of(brain.mob);
 		return me == null ? List.of() : me.squad.foes.stream().filter(foe -> foe.mob.isAlive() && foe.mob.distanceTo(brain.mob) < 16).toList();
 	}
@@ -865,6 +1462,9 @@ public final class Beasts {
 		}
 		double wide = beast.getBbWidth() / 2;
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, beast.kind().bits.defaultBlockState()), beast.getX(), beast.getY(0.5), beast.getZ(), (int) (20 + wide * 30), wide, beast.getBbHeight() / 4, wide, 0.12);
+		if (beast.move().equals("hidden")) {
+			return;
+		}
 		if (beast.kind() == SPORELING || beast.kind() == ROTGRUB || beast.kind() == CHOIR) {
 			spores(level, beast.position(), wide * 2, 20);
 		}

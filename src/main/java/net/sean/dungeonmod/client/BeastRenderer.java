@@ -23,9 +23,9 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 	private static final Identifier STRAND = DungeonMod.id("textures/entity/strand.png");
 
 	static final class State extends EntityRenderState {
-		private String look = "", move = "";
-		private float yaw, size, age, step, going, seconds, since;
-		private boolean hurt;
+		String look = "", move = "", stance = "idle";
+		float yaw, size, age, step, going, seconds, since;
+		boolean hurt, whole;
 	}
 
 	BeastRenderer(EntityRendererProvider.Context context) {
@@ -57,19 +57,30 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		state.seconds = beast.seconds(partial);
 		state.since = beast.ticksSince(partial);
 		state.hurt = beast.hurtTime > 0;
+		state.stance = beast.stance();
+		state.whole = false;
 	}
 
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		super.submit(state, poses, collector, camera);
+		draw(state, poses, collector);
+	}
+
+	static void draw(State state, PoseStack poses, SubmitNodeCollector collector) {
+		if (state.move.equals("hidden")) {
+			return;
+		}
 		Moves moves = Moves.of(state.look);
 		Moves.Move move = moves.get(state.move);
 		// In within three ticks, and out over the last four of the move, unless it stays like that.
 		float strength = move == null ? 0 : Math.min(1, state.since / 3);
-		if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst")) {
+		if (state.whole) {
+			strength = move == null ? 0 : 1;
+		} else if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst") && !state.move.equals("collapse") && !state.move.equals("off")) {
 			strength = Math.min(strength, Mth.clamp((move.length() - state.seconds) * 5, 0, 1));
 		}
-		Matrix4f[][] pose = moves.pose(state.age, state.step, state.going, state.move, state.seconds, strength);
+		Matrix4f[][] pose = moves.pose(state.stance, state.age, state.step, state.going, state.move, state.seconds, strength);
 		poses.pushPose();
 		poses.rotate(Axis.YP.rotationDegrees(180 - state.yaw));
 		poses.scale(state.size, state.size, state.size);
@@ -79,6 +90,8 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		}
 		if (state.look.startsWith("choir")) {
 			web(moves, pose, state, poses, collector);
+		} else if (state.look.startsWith("seraph_") && !state.look.equals("seraph_rest")) {
+			strings(moves, pose, state, poses, collector);
 		} else if (state.look.startsWith("gravehook") && state.move.equals("hook")) {
 			Vector3f arm = moves.joint(pose, "arm_2"), hook = moves.joint(pose, "hook");
 			arm = arm == null ? moves.joint(pose, "arm_0") : arm;
@@ -87,6 +100,42 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 			}
 		}
 		poses.popPose();
+	}
+
+	private static final String[] PIECES = {"leg_r", "leg_l", "arm_r", "fore_l", "head"};
+	private static final float[] BREAKS = {0.52F, 0.52F, 0.42F, 0.32F, 0.36F};
+
+	/** What moves the Seraph: strings up into the ceiling, and the vines across each break in the stone. The one you can cut is red. */
+	private static void strings(Moves moves, Matrix4f[][] pose, State state, PoseStack poses, SubmitNodeCollector collector) {
+		int next = state.look.charAt(7) - '0';
+		boolean open = state.stance.equals("weak") || state.move.equals("weak");
+		collector.submitCustomGeometry(poses, RenderTypes.entityCutout(Growths.TEXTURE), (last, buffer) -> {
+			for (int i = 0; i < PIECES.length; i++) {
+				if (moves.scale(pose, "j_" + PIECES[i]) < 0.05F || moves.scale(pose, PIECES[i]) < 0.05F) {
+					continue;
+				}
+				boolean red = open && i == next;
+				float beat = red ? 0.75F + 0.25F * (float) Math.sin(state.age * 7) : 1;
+				int color = red ? 0xFF000000 | (int) (255 * beat) << 16 | (int) (70 * beat) << 8 | (int) (55 * beat) : -1;
+				for (int k = 0; k < 9; k++) {
+					double turn = k * 2.4 + i, far = BREAKS[i] * (0.4 + 0.6 * (k * 37 % 10) / 10.0), turned = turn + 0.5 + (k * 53 % 10) / 12.0;
+					Vector3f a = moves.point(pose, "j_" + PIECES[i], (float) (Math.cos(turn) * far), -0.12F, (float) (Math.sin(turn) * far)),
+							b = moves.point(pose, PIECES[i], (float) (Math.cos(turned) * far), 0.12F, (float) (Math.sin(turned) * far));
+					Growths.vine(last, buffer, a, b, 0.05F + k % 3 * 0.025F, Math.max(0, 0.1F - a.distance(b) * 0.03F), red ? Growths.BONE : k % 3 == 0 ? Growths.VINE : Growths.ROOT, color, red ? Growths.BRIGHT : state.lightCoords, k % 4 == 1, k + i * 9);
+				}
+			}
+			boolean held = moves.scale(pose, "vines") > 0.05F;
+			for (String[] string : moves.strings()) {
+				boolean body = string[1].equals("torso");
+				if (body ? !held : moves.scale(pose, "j_" + string[1]) < 0.05F || moves.scale(pose, string[1]) < 0.05F) {
+					continue;
+				}
+				Vector3f from = moves.joint(pose, string[0]), to = moves.joint(pose, string[2]);
+				to.sub(from).mul(1.32F).add(from); // up into the leaves
+				boolean last_ = open && next == 5 && body;
+				Growths.vine(last, buffer, from, to, last_ ? 0.075F : 0.045F, 0, last_ ? Growths.BONE : string[0].hashCode() % 2 == 0 ? Growths.VINE : Growths.ROOT, last_ ? 0xFFFF4637 : -1, last_ ? Growths.BRIGHT : state.lightCoords, false, string[0].hashCode());
+			}
+		});
 	}
 
 	/** What holds the Choir together, and what everyone in it pulls on. Thin and pale where it's stretched. */

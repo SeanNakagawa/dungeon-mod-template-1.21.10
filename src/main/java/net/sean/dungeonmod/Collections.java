@@ -44,16 +44,17 @@ public final class Collections {
 				new Prize(0, 0, 0, null, null, unique), new Prize(150 * floor, 30 * floor, 0, null, title, null));
 	}
 
-	private static final Map<String, List<Prize>> ALL = Map.of(
-			"hollow_stag", prizes(1, null, "Antlerbreaker", ModItems.HEARTWOOD_LOCKET),
-			"reliquary", prizes(3, null, "Tomb Raider", ModItems.MORTAR),
-			"aurelia", prizes(5, null, "Last Suitor", ModItems.HOURGLASS),
-			"gate_warden", prizes(1, null, "Gatecrasher", ModItems.WARDENS_OATH),
-			"unburied", prizes(2, "unburied_will", "The Gravedigger", ModItems.UNBURIED_GREATSWORD),
-			"old_root", prizes(3, "old_growth", "Rootcutter", ModItems.HEARTWOOD_LOCKET),
-			"widow", prizes(4, "unchained", "Chainbearer", ModItems.WIDOWS_CHAIN),
-			"twins", prizes(5, "two_as_one", "Third Brother", ModItems.TWIN_BAND),
-			"magister", prizes(6, "last_lesson", "Last Student", ModItems.SINGULARITY));
+	private static final Map<String, List<Prize>> ALL = Map.ofEntries(
+			Map.entry("hollow_stag", prizes(1, null, "Antlerbreaker", ModItems.HEARTWOOD_LOCKET)),
+			Map.entry("reliquary", prizes(2, null, "Tomb Raider", ModItems.MORTAR)),
+			Map.entry("aurelia", prizes(4, null, "Last Suitor", ModItems.HOURGLASS)),
+			Map.entry("hanged_seraph", prizes(3, null, "Stringcutter", ModItems.WIDOWS_CHAIN)),
+			Map.entry("throne_knight", prizes(6, null, "Kingbreaker", ModItems.SINGULARITY)),
+			Map.entry("unburied", prizes(1, "unburied_will", "The Gravedigger", ModItems.UNBURIED_GREATSWORD)),
+			Map.entry("old_root", prizes(2, "old_growth", "Rootcutter", ModItems.HEARTWOOD_LOCKET)),
+			Map.entry("widow", prizes(3, "unchained", "Chainbearer", ModItems.WIDOWS_CHAIN)),
+			Map.entry("twins", prizes(4, "two_as_one", "Third Brother", ModItems.TWIN_BAND)),
+			Map.entry("magister", prizes(5, "last_lesson", "Last Student", ModItems.SINGULARITY)));
 
 	public static List<Prize> of(String boss) {
 		return ALL.getOrDefault(boss, List.of());

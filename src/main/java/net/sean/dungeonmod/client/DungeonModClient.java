@@ -111,6 +111,7 @@ public class DungeonModClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Dummy.TYPE, DummyRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Beast.TYPE, BeastRenderer::new);
+		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Actor.TYPE, ActorRenderer::new);
 		KeyMapping.Category category = KeyMapping.Category.register(DungeonMod.id("dungeon"));
 		key(Slot.PRIMARY, "primary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_LEFT, category, FIGHTING);
 		key(Slot.SECONDARY, "secondary", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_RIGHT, category, FIGHTING);
@@ -137,6 +138,7 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Number.TYPE, (payload, context) -> Popups.number(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Growth.TYPE, (payload, context) -> Growths.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Prop.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Line.TYPE, (payload, context) -> Props.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Chain.TYPE, (payload, context) -> Chains.add(payload));
@@ -184,6 +186,7 @@ public class DungeonModClient implements ClientModInitializer {
 			Chains.clear();
 			Carried.clear();
 			Swings.clear();
+			Growths.clear();
 			SpellView.clear();
 			Ride.stop();
 			GuardView.stop();
@@ -208,6 +211,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Props.register();
 		Chains.register();
 		Swings.register();
+		Growths.register();
 		SpellView.register();
 		Sights.register();
 		EquipmentPanel.register();

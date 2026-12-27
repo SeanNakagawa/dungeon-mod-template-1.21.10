@@ -102,7 +102,7 @@ public final class Dungeon {
 			return;
 		}
 		kept = on;
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds())) {
+		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds())) {
 			for (int x = (int) Math.floor(place.minX) >> 4; x <= (int) Math.floor(place.maxX) >> 4; x++) {
 				for (int z = (int) Math.floor(place.minZ) >> 4; z <= (int) Math.floor(place.maxZ) >> 4; z++) {
 					level.setChunkForced(x, z, on);
@@ -440,7 +440,7 @@ public final class Dungeon {
 	}
 
 	private static Vec3 spawn() {
-		return atBoss ? Rooms.ARENA_SPAWN : Rooms.center(layout.start).add(0, 0, -5);
+		return atBoss ? arenaSpawn() : Rooms.center(layout.start).add(0, 0, -5);
 	}
 
 	private static int fightsWon() {
@@ -511,12 +511,12 @@ public final class Dungeon {
 	}
 
 	private static boolean inExit(ServerPlayer player) {
-		return Math.hypot(player.getX() - Rooms.EXIT.x, player.getZ() - Rooms.EXIT.z) < 2.2 && Math.abs(player.getY() - Rooms.EXIT.y) < 3;
+		return Math.hypot(player.getX() - exit().x, player.getZ() - exit().z) < 2.2 && Math.abs(player.getY() - exit().y) < 3;
 	}
 
 	/** The way home after the last boss. Whoever stands in it for a moment goes by themselves. */
 	private static void exit(ServerLevel level) {
-		Vec3 at = Rooms.EXIT;
+		Vec3 at = exit();
 		if (timer % 20 == 0) {
 			Net.mark(level, Area.circle(at.x, at.z, 2.2), at.y, 21, 0x7BE07A, false);
 		}
@@ -568,8 +568,12 @@ public final class Dungeon {
 			Rooms.buildCell(level, layout, built % Layout.MAX_WIDTH, built / Layout.MAX_WIDTH);
 			built++;
 		}
-		if (slices < Rooms.ARENA_SLICES) {
-			Rooms.buildArena(level, slices++);
+		if (slices < arenaSlices()) { // the last floor gets the round one too: some of its scenes are somewhere else in the catacombs
+			if (slices < Rooms.ARENA_SLICES) {
+				Rooms.buildArena(level, slices++, floor);
+			} else {
+				Hall.build(level, slices++ - Rooms.ARENA_SLICES);
+			}
 		}
 		if (built <= Rooms.EDGES && built > 0) {
 			Rooms.clearEdge(level, built - 1);
@@ -577,13 +581,14 @@ public final class Dungeon {
 		if (timer % 20 == 0) {
 			town.forEach(p -> level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.7F, 1));
 		}
-		timer = Math.max(built < cells || slices < Rooms.ARENA_SLICES ? 1 : 0, timer - 1);
+		timer = Math.max(built < cells || slices < arenaSlices() ? 1 : 0, timer - 1);
 		if (timer > 0) {
 			return;
 		}
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds())) {
+		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds())) {
 			level.getEntitiesOfClass(Mob.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(ItemEntity.class, place).forEach(Entity::discard);
+			level.getEntitiesOfClass(Actor.class, place).forEach(Entity::discard);
 		}
 		Secrets.build(level, layout);
 		for (Layout.Room room : layout.rooms) {
@@ -825,6 +830,37 @@ public final class Dungeon {
 		return true;
 	}
 
+	// ---- Where the boss is. Floor 10 has a room of its own, see Hall ----
+
+	private static int arenaSlices() {
+		return Rooms.ARENA_SLICES + (floor == Layout.FLOORS ? Hall.SLICES : 0);
+	}
+
+	/** The middle of where the boss of this floor is fought. */
+	public static Vec3 middle() {
+		return floor == Layout.FLOORS ? Hall.MIDDLE : Rooms.ARENA;
+	}
+
+	static Vec3 arenaSpawn() {
+		return floor == Layout.FLOORS ? Hall.SPAWN : Rooms.ARENA_SPAWN;
+	}
+
+	/** Where the way out opens. */
+	public static Vec3 exit() {
+		return floor == Layout.FLOORS ? Hall.EXIT : Rooms.EXIT;
+	}
+
+	/** Puts someone somewhere, looking toward the throne. */
+	static void place(ServerPlayer player, ServerLevel level, Vec3 at) {
+		send(player, level, at, 0);
+		Hero.of(player).noFallFor(40);
+	}
+
+	/** Nobody survived this. */
+	static void wipe(ServerLevel level, String why) {
+		lose(level.getServer(), here(level.getServer(), true), why);
+	}
+
 	/** For testing: straight to the arena. */
 	public static boolean skipToBoss(MinecraftServer server) {
 		if (phase != Phase.FIGHT || atBoss) {
@@ -847,7 +883,7 @@ public final class Dungeon {
 		});
 		int i = 0;
 		for (ServerPlayer player : fighters) {
-			send(player, level, Rooms.ARENA_SPAWN.add((i++ - (fighters.size() - 1) / 2.0) * 2, 0, 0), 0);
+			send(player, level, arenaSpawn().add((i++ - (fighters.size() - 1) / 2.0) * 2, 0, 0), 0);
 			Hero.of(player).noFallFor(40);
 		}
 		encounters.values().forEach(Encounter::mend);
@@ -857,7 +893,7 @@ public final class Dungeon {
 		boss = which.fight().get();
 		boss.begin(which, level, floor, fighters.size());
 		boss.bodies().forEach(body -> homes.put(body, layout.boss.id));
-		Cutscenes.play("intro_" + which.id(), fighters, Rooms.ARENA, 0, () -> {
+		Cutscenes.play("intro_" + which.id(), fighters, middle(), 0, () -> {
 			if (boss != null) {
 				boss.wake();
 				level.playSound(null, boss.main().blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2, 0.6F);
@@ -1046,7 +1082,7 @@ public final class Dungeon {
 		return foe(level, part, at, strength, home, modifiers, 1);
 	}
 
-	private static final List<Beasts.Kind> MINIBOSSES = List.of(Beasts.MARROWBLOOM, Beasts.DREADRINGER, Beasts.CHOIR);
+	private static final List<Beasts.Kind> MINIBOSSES = List.of(Beasts.MARROWBLOOM, Beasts.DREADRINGER, Beasts.CHOIR, Beasts.HEADSMAN, Beasts.PROCESSION, Beasts.PALLBEARER, Beasts.GATEKEEPER);
 
 	/** Weaker than a boss, and a fight of its own. */
 	public static Mob miniboss(ServerLevel level, Layout.Room room, Vec3 at, int players) {
@@ -1166,10 +1202,10 @@ public final class Dungeon {
 		timer = Config.get().run.secondsAfterBoss * 20;
 		mobs.forEach(Entity::discard);
 		mobs.clear();
-		revive(level, fighters, Rooms.ARENA);
+		revive(level, fighters, boss == null && floor == Layout.FLOORS ? middle().add(0, 0, -6) : middle());
 		BossFight.show(fighters, null);
-		Rooms.buildExit(level);
-		level.playSound(null, BlockPos.containing(Rooms.EXIT), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.8F, 1.6F);
+		Rooms.buildExit(level, exit());
+		level.playSound(null, BlockPos.containing(exit()), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.8F, 1.6F);
 		Run.now().finish(true, fighters);
 		leaving.clear();
 		// Whoever happens to stand where it opens has to step out first, or they'd miss the loot and the results.

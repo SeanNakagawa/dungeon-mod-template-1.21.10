@@ -492,7 +492,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 			Hero.unlock(player(server), Layout.FLOORS);
 			player(server).getAbilities().invulnerable = true;
 		});
-		for (int floor : new int[] {3, 6, Layout.FLOORS}) {
+		for (int floor : new int[] {3, 5, 9}) {
 			int wanted = floor;
 			context.runOnClient(client -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new net.sean.dungeonmod.Net.Act("floor", String.valueOf(wanted))));
 			context.waitTicks(5);

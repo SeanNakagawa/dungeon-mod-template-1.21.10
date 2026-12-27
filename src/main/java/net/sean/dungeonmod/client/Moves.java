@@ -4,10 +4,14 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Util;
@@ -108,8 +112,8 @@ final class Moves {
 	 * Where every bone is: standing and walking mixed by going, and its move on top by strength.
 	 * Each matrix is for things measured from that bone's own joint.
 	 */
-	Matrix4f[][] pose(float idle, float step, float going, String move, float seconds, float strength) {
-		Move stand = moves.get("idle"), walk = moves.get("walk"), act = move.isEmpty() ? null : moves.get(move);
+	Matrix4f[][] pose(String stance, float idle, float step, float going, String move, float seconds, float strength) {
+		Move stand = moves.getOrDefault(stance, moves.get("idle")), walk = moves.get("walk"), act = move.isEmpty() ? null : moves.get(move);
 		if (walk == null || !walk.loops) {
 			going = 0; // whoever can't walk
 		}
@@ -150,6 +154,51 @@ final class Moves {
 			float other = i >= 3 && i < 7 ? two[i] * same : two[i];
 			one[i] += (other - one[i]) * part;
 		}
+	}
+
+	private List<String[]> strings;
+
+	/** The Seraph's strings: the bone each one holds, the piece it's part of, and the bone it comes from. */
+	List<String[]> strings() {
+		if (strings == null) {
+			List<String[]> found = new ArrayList<>();
+			for (String name : models[0].names()) {
+				Matcher match = STRING.matcher(name);
+				if (match.matches()) {
+					found.add(new String[] {name, match.group(2), "t" + match.group(1)});
+				}
+			}
+			strings = found;
+		}
+		return strings;
+	}
+
+	private static final Pattern STRING = Pattern.compile("s(\\d+)_(.+)");
+
+	private final Map<String, int[]> found = new HashMap<>();
+
+	private int[] find(String bone) {
+		return found.computeIfAbsent(bone, name -> {
+			for (int part = 0; part < models.length; part++) {
+				int at = models[part].find(name);
+				if (at >= 0) {
+					return new int[] {part, at};
+				}
+			}
+			return new int[] {-1, -1};
+		});
+	}
+
+	/** Something this far from that bone's joint. */
+	Vector3f point(Matrix4f[][] pose, String bone, float x, float y, float z) {
+		int[] at = find(bone);
+		return at[0] < 0 ? new Vector3f() : pose[at[0]][at[1]].transformPosition(new Vector3f(x, y, z));
+	}
+
+	/** How big that bone is right now. 0 when it's gone. */
+	float scale(Matrix4f[][] pose, String bone) {
+		int[] at = find(bone);
+		return at[0] < 0 ? 0 : pose[at[0]][at[1]].getScale(new Vector3f()).x;
 	}
 
 	/** The joint of that bone in one of the models, or null if none has it. */

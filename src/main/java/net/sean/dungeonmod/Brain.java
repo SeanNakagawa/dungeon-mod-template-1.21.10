@@ -35,6 +35,8 @@ public final class Brain {
 	/** Where the current attack will land. */
 	public Area aim;
 	public float yaw;
+	/** For whatever an attack wants to remember until it's over. */
+	int counter;
 	/** The friend it's helping, for healers. */
 	Foe friend;
 	private java.util.function.BooleanSupplier myTurn = () -> true;
@@ -318,6 +320,15 @@ public final class Brain {
 		return mob.getY();
 	}
 
+	/** How high the floor is somewhere else. Only the throne room has more than one height. */
+	public double y(double x, double z) {
+		return inHall() ? Hall.MIDDLE.y + Hall.floor(z - Hall.MIDDLE.z) : y();
+	}
+
+	private boolean inHall() {
+		return Hall.bounds().contains(mob.position());
+	}
+
 	/** Players in this fight. */
 	public List<ServerPlayer> players() {
 		return level().players().stream().filter(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && !Downed.is(p) && p.distanceTo(mob) < 60).toList();
@@ -350,11 +361,11 @@ public final class Brain {
 	}
 
 	public void mark(Area area, int ticks, int color) {
-		Net.mark(level(), area, y(), ticks, Net.HARM, true); // whatever color the rest of it is, what hurts is red
+		Net.mark(level(), area, y(area.x(), area.z()), ticks, Net.HARM, true); // whatever color the rest of it is, what hurts is red
 	}
 
 	public List<ServerPlayer> inside(Area area) {
-		return players().stream().filter(p -> area.contains(p.getX(), p.getZ(), 0.1) && p.getY() < y() + 2.5).toList();
+		return players().stream().filter(p -> area.contains(p.getX(), p.getZ(), 0.1) && p.getY() < Math.max(y(), y(p.getX(), p.getZ())) + 2.5).toList();
 	}
 
 	/** Hits everyone in the area and throws them away from its middle. */

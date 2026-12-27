@@ -113,6 +113,11 @@ public final class Foe {
 		return foe;
 	}
 
+	/** Runs that many ticks from now, whoever is still around by then. */
+	static void later(int ticks, Runnable action) {
+		LATER.add(new Later(now + ticks, action));
+	}
+
 	/** Switches off everything the game would have it do. */
 	static void strip(Mob mob) {
 		mob.removeAllGoals(goal -> true);

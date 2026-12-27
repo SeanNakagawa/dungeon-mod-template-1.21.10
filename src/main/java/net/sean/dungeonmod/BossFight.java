@@ -65,6 +65,18 @@ public abstract class BossFight {
 		return List.of(0.5);
 	}
 
+	/** For fights whose bar says something else than how healthy everyone is. */
+	protected void dress(Bar bar) {
+	}
+
+	/** For tests: how far the story is, and on to the next piece of it. */
+	public String part() {
+		return "";
+	}
+
+	public void hurry() {
+	}
+
 	/** A body is about to die. Return true if it doesn't, and leave it with some health. */
 	boolean refuseDeath(Mob mob) {
 		return false;
@@ -121,6 +133,7 @@ public abstract class BossFight {
 		bar.part = Math.round(health / Math.max(1, most) * 1000) / 1000F;
 		bar.sealed = bodies.stream().filter(LivingEntity::isAlive).allMatch(Brain::isUntouchable);
 		bar.marks = marks();
+		dress(bar);
 		return bar;
 	}
 

@@ -30,7 +30,10 @@ jobs:
           path: out/dungeon-mod.jar
       # Plays a real run in the game and keeps the screenshots.
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
+      # A commit on the work branch with [new] in its message only tries what was added last.
       - run: ./gradlew runClientGameTest --stacktrace
+        env:
+          DUNGEON_TESTS: ${{ github.ref_name == 'work' && contains(github.event.head_commit.message, '[new]') && 'new' || 'all' }}
         timeout-minutes: 90
       - if: always()
         uses: actions/upload-artifact@v4

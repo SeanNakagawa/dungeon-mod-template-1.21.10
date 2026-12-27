@@ -257,7 +257,7 @@ public class CharacterScreen extends Screen {
 	}
 
 	private int bossRow(int i) {
-		return top() + 29 + i * 31;
+		return top() + 29 + i * 28;
 	}
 
 	private void bossesTab(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY) {
@@ -266,8 +266,8 @@ public class CharacterScreen extends Screen {
 			Bosses.Boss boss = Bosses.ALL.get(i);
 			int row = bossRow(i), beaten = mine().bosses.getOrDefault(boss.id(), 0);
 			boolean known = beaten > 0 || floor() >= boss.floor();
-			graphics.fill(x + 6, row, x + WIDE - 6, row + 29, Ui.ROW);
-			graphics.fill(x + 6, row, x + 9, row + 29, known ? 0xFF000000 | boss.color() : 0xFF3A3042);
+			graphics.fill(x + 6, row, x + WIDE - 6, row + 27, Ui.ROW);
+			graphics.fill(x + 6, row, x + 9, row + 27, known ? 0xFF000000 | boss.color() : 0xFF3A3042);
 			graphics.text(font, known ? boss.name() : "???", x + 15, row + 5, known ? Ui.INK : Ui.FAINT, false);
 			int next = java.util.Arrays.stream(kills).filter(need -> need > beaten).findFirst().orElse(0);
 			Ui.tiny(graphics, font, "Floor " + boss.floor() + ".  Beaten " + beaten + (beaten == 1 ? " time" : " times") + (next > 0 ? ", next reward at " + next : ""), x + 15, row + 17, 0.75F, Ui.DIM);

@@ -74,7 +74,7 @@ public class ExpansionTest extends SystemsTest {
 			step("run screen", this::runScreen);
 			leave();
 			for (Bosses.Boss boss : Bosses.ALL) {
-				if (boss.floor() > 1) {
+				if (boss.floor() > 1 && !List.of("hollow_stag", "reliquary", "aurelia", "hanged_seraph", "throne_knight").contains(boss.id())) { // those have their own tests
 					step("boss " + boss.name(), () -> boss(boss));
 				}
 			}
@@ -267,7 +267,7 @@ public class ExpansionTest extends SystemsTest {
 	private void collections() {
 		server(server -> {
 			hero(server).progress.bosses.put("unburied", 6);
-			hero(server).progress.bosses.put("gate_warden", 1);
+			hero(server).progress.bosses.put("old_root", 1);
 			hero(server).progress.owned.remove("unburied_will");
 			hero(server).save();
 		});
@@ -892,7 +892,7 @@ public class ExpansionTest extends SystemsTest {
 		check(ask(server -> hero(server).progress.bosses.get(boss.id())) == beaten + 1, "the collection didn't count it");
 		context.waitTicks(76);
 		screen(one -> one instanceof ResultsScreen, "no results, but " + context.computeOnClient(client -> String.valueOf(client.gui.screen())) + " at " + ask(server -> Dungeon.phase() + " with " + player(server).getHealth() + (player(server).isSpectator() ? " as a spectator" : "")));
-		if (boss.floor() == Layout.FLOORS) {
+		if (boss.floor() == 9) {
 			shot("e53-results");
 		}
 		context.setScreen(() -> null);

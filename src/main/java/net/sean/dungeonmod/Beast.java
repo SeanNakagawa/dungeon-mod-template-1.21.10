@@ -37,6 +37,9 @@ public class Beast extends Mob {
 	/** Goes up with every move, so the same one twice in a row starts over. */
 	private static final EntityDataAccessor<Integer> COUNT = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.INT);
 
+	/** What it does when it does nothing. Usually idle. */
+	private static final EntityDataAccessor<String> STANCE = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.STRING);
+
 	// On the client: when the move began, how far into a step it is, and how much it's walking.
 	private int began;
 	private float step, stepWas, going, goingWas;
@@ -60,6 +63,7 @@ public class Beast extends Mob {
 		builder.define(LOOK, "sporeling_a");
 		builder.define(MOVE, "");
 		builder.define(COUNT, 0);
+		builder.define(STANCE, "idle");
 	}
 
 	public String look() {
@@ -74,6 +78,15 @@ public class Beast extends Mob {
 	public Beast become(String look) {
 		entityData.set(LOOK, look);
 		refreshDimensions();
+		return this;
+	}
+
+	public String stance() {
+		return entityData.get(STANCE);
+	}
+
+	public Beast stand(String stance) {
+		entityData.set(STANCE, stance);
 		return this;
 	}
 
@@ -200,7 +213,7 @@ public class Beast extends Mob {
 
 	/** Models reach well past the part you can hit. */
 	public AABB drawn() {
-		return getBoundingBox().inflate(3.5 + kind().wide);
+		return getBoundingBox().inflate(4.5 + kind().wide * 1.4);
 	}
 
 	@Override

@@ -185,6 +185,29 @@ public final class Net {
 		}
 	}
 
+	/** Something that grows, see Grow. */
+	public record Growth(int kind, int key, double x, double y, double z, double x2, double y2, double z2, float size, int ticks, int seed) implements CustomPacketPayload {
+		public static final Type<Growth> TYPE = new Type<>(DungeonMod.id("growth"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Growth> CODEC = StreamCodec.of((buf, g) -> {
+			buf.writeVarInt(g.kind);
+			buf.writeInt(g.key);
+			buf.writeDouble(g.x);
+			buf.writeDouble(g.y);
+			buf.writeDouble(g.z);
+			buf.writeDouble(g.x2);
+			buf.writeDouble(g.y2);
+			buf.writeDouble(g.z2);
+			buf.writeFloat(g.size);
+			buf.writeVarInt(g.ticks);
+			buf.writeVarInt(g.seed);
+		}, buf -> new Growth(buf.readVarInt(), buf.readInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readFloat(), buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A number that pops off whoever got hit. */
 	public record Number(int on, double x, double y, double z, int amount, int style, int color, int icon) implements CustomPacketPayload {
 		public static final Type<Number> TYPE = new Type<>(DungeonMod.id("number"));
@@ -378,6 +401,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Sash.TYPE, Sash.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Crack.TYPE, Crack.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Growth.TYPE, Growth.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);

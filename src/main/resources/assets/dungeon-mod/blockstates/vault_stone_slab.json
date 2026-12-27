@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "dungeon-mod:block/vault_stone_slab"
+  },
+  "type=top": {
+   "model": "dungeon-mod:block/vault_stone_slab_top"
+  },
+  "type=double": {
+   "model": "dungeon-mod:block/vault_stone"
+  }
+ }
+}

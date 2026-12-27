@@ -13,6 +13,9 @@ public final class Cutscenes {
 	private static final Set<UUID> watching = new HashSet<>(), skipping = new HashSet<>();
 	private static int left;
 	private static Runnable after;
+	private static boolean skipped;
+	private static java.util.function.IntConsumer during;
+	private static int now;
 
 	private Cutscenes() {
 	}
@@ -34,11 +37,24 @@ public final class Cutscenes {
 		}
 		stop();
 		left = cutscene.ticks;
+		skipped = false;
+		during = null;
+		now = 0;
 		after = next;
 		for (ServerPlayer player : players) {
 			watching.add(player.getUUID());
 			Net.tell(player, "cutscene", id + " " + at.x + " " + at.y + " " + at.z + " " + yaw);
 		}
+	}
+
+	/** Runs every tick of the one that's playing, with how far it is. For sounds and everything else that belongs to a moment in it. */
+	static void during(java.util.function.IntConsumer action) {
+		during = action;
+	}
+
+	/** Whether the last one ended early, so nobody has to skip five in a row. */
+	static boolean wasSkipped() {
+		return skipped;
 	}
 
 	public static void vote(ServerPlayer player) {
@@ -61,7 +77,12 @@ public final class Cutscenes {
 			return;
 		}
 		watching.removeIf(id -> online.stream().noneMatch(p -> p.getUUID().equals(id)));
-		if (--left <= 0 || skipping.containsAll(watching)) {
+		if (during != null) {
+			during.accept(now++);
+		}
+		boolean everyone = skipping.containsAll(watching);
+		if (--left <= 0 || everyone) {
+			skipped = everyone && left > 0;
 			online.stream().filter(p -> watching.contains(p.getUUID())).forEach(p -> Net.tell(p, "cutscene", ""));
 			Runnable next = after;
 			stop();
@@ -72,6 +93,7 @@ public final class Cutscenes {
 	public static void stop() {
 		left = 0;
 		after = null;
+		during = null;
 		watching.clear();
 		skipping.clear();
 	}

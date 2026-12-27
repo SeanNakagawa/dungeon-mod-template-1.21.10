@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/carpet",
+ "textures": {
+  "wool": "dungeon-mod:block/royal_carpet"
+ }
+}

@@ -371,6 +371,12 @@ public final class Rooms {
 	public static final int ARENA_SLICES = ARENA_RADIUS * 2 + 5;
 
 	public static void buildArena(ServerLevel level, int slice) {
+		buildArena(level, slice, 1);
+	}
+
+	/** On the Seraph's floor the ceiling is one thick mass of leaves and roots. */
+	public static void buildArena(ServerLevel level, int slice, int floor) {
+		boolean canopy = floor == 6;
 		int cx = (int) Math.floor(ARENA.x), cz = (int) Math.floor(ARENA.z), y = Places.FLOOR - 1, half = ARENA_RADIUS + 2, tall = 18;
 		int i = slice - half;
 		RandomSource random = RandomSource.create(slice * 17L);
@@ -391,6 +397,8 @@ public final class Rooms {
 						block = h % 5 == 3 && Math.floorMod(i + k, 6) == 0 ? Blocks.AMETHYST_BLOCK : moss < 2 ? Blocks.MOSSY_COBBLESTONE : Places.pick(random, look.wall);
 					} else if (h == 5 && Math.floorMod(i, 5) == 0 && Math.floorMod(k, 5) == 0) {
 						block = Blocks.LIGHT;
+					} else if (canopy) {
+						block = canopy(random, far, h, tall);
 					}
 				}
 				put(level, cx + i, y + h, cz + k, block);
@@ -398,11 +406,19 @@ public final class Rooms {
 		}
 	}
 
+	private static Block canopy(RandomSource random, double far, int h, int tall) {
+		double low = tall - 2 - Math.max(0, far - 9) * 0.32 - random.nextInt(3) * 0.7; // it comes down along the walls
+		if (h > low) {
+			return random.nextInt(9) < 2 ? Blocks.MUDDY_MANGROVE_ROOTS : random.nextInt(3) == 0 ? Blocks.MANGROVE_LEAVES : Blocks.AZALEA_LEAVES;
+		}
+		return h > low - 1 && random.nextInt(4) == 0 ? Blocks.HANGING_ROOTS : Blocks.AIR;
+	}
+
 	/** Where the way out opens once the boss is gone: under an arch against the south wall. */
 	public static final Vec3 EXIT = ARENA.add(0, 0, -21);
 
-	public static void buildExit(ServerLevel level) {
-		int cx = (int) Math.floor(EXIT.x), cz = (int) Math.floor(EXIT.z) - 1;
+	public static void buildExit(ServerLevel level, Vec3 at) {
+		int cx = (int) Math.floor(at.x), cz = (int) Math.floor(at.z) - 1;
 		for (int x = -3; x <= 3; x++) {
 			for (int h = 0; h < 6; h++) {
 				boolean frame = Math.abs(x) == 3 || h == 5;

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "dungeon-mod:block/hall_slate",
+  "top": "dungeon-mod:block/hall_slate",
+  "side": "dungeon-mod:block/hall_slate"
+ }
+}

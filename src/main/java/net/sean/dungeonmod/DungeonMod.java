@@ -33,6 +33,8 @@ public class DungeonMod implements ModInitializer {
 		Config.load();
 		Gear.register();
 		ModItems.register();
+		HallBlocks.register();
+		Actor.register();
 		Dummy.register();
 		Beast.register();
 		Net.register();

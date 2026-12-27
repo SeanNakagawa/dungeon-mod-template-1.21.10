@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "dungeon-mod:block/vault_stone"
+  }
+ }
+}

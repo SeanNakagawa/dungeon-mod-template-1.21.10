@@ -20,9 +20,9 @@ final class BeastFights {
 	private BeastFights() {
 	}
 
-	private abstract static class Fight extends BossFight {
+	abstract static class Fight extends BossFight {
 		protected Beast beast(String look, double health, double speed) {
-			Beast beast = ((Beast) body(Beast.TYPE, MIDDLE, health, 1, speed, ItemStack.EMPTY)).become(look);
+			Beast beast = ((Beast) body(Beast.TYPE, Dungeon.middle(), health, 1, speed, ItemStack.EMPTY)).become(look);
 			beast.setYRot(180);
 			return beast;
 		}
@@ -39,7 +39,7 @@ final class BeastFights {
 		protected void rocks(Brain brain, int many, float damage) {
 			for (int i = 0; i < many; i++) {
 				List<ServerPlayer> players = players();
-				Vec3 at = i % 2 == 0 && !players.isEmpty() ? players.get(i / 2 % players.size()).position() : MIDDLE.add((level.getRandom().nextDouble() - 0.5) * 34, 0, (level.getRandom().nextDouble() - 0.5) * 34);
+				Vec3 at = i % 2 == 0 && !players.isEmpty() ? players.get(i / 2 % players.size()).position() : Dungeon.middle().add((level.getRandom().nextDouble() - 0.5) * 34, 0, (level.getRandom().nextDouble() - 0.5) * 34);
 				brain.after(1 + i * 5, () -> {
 					Beasts.at(brain, at, 1.8, 24, damage, 0.1, Blocks.COBBLESTONE, (b, player) -> {
 					});
@@ -49,6 +49,52 @@ final class BeastFights {
 					}
 				});
 			}
+		}
+
+		/**
+		 * Roots that hold on to something until they're cut or their time is over. key is what Grow drew for them, or 0. A few hits
+		 * are enough, and whoever is caught in them can hit them too.
+		 */
+		protected Beast knot(Vec3 at, double hits, int ticks, Runnable cut) {
+			Beast knot = ((Beast) Dungeon.spawn(level, Beast.TYPE, at, ItemStack.EMPTY)).become("crown");
+			Foe.strip(knot);
+			knot.play("hidden");
+			knot.setNoAi(true);
+			Dungeon.set(knot, net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, Math.max(4, main().getMaxHealth() * hits));
+			knot.setHealth(knot.getMaxHealth());
+			knots.add(new Knot(knot, ticks + this.ticks, cut));
+			return knot;
+		}
+
+		private record Knot(Beast body, int until, Runnable cut) {
+		}
+
+		private final List<Knot> knots = new java.util.ArrayList<>();
+
+		/** Every tick, for the roots that are still there. */
+		protected void knots() {
+			for (Knot knot : List.copyOf(knots)) {
+				if (!knot.body.isAlive()) {
+					knots.remove(knot);
+					Beasts.column(level, knot.body.position(), 0.8, Blocks.MUDDY_MANGROVE_ROOTS);
+					knot.cut.run();
+				} else if (ticks >= knot.until) {
+					knots.remove(knot);
+					knot.body.discard();
+				}
+			}
+		}
+
+		/** Somewhere on the floor of the arena, at least this far from everything given. */
+		protected Vec3 anywhere(double wide, double deep) {
+			return Dungeon.middle().add((level.getRandom().nextDouble() - 0.5) * 2 * wide, 0, (level.getRandom().nextDouble() - 0.5) * 2 * deep);
+		}
+
+		/** Everyone, in some order, or just the first few of them. */
+		protected List<ServerPlayer> some(int most) {
+			List<ServerPlayer> all = new java.util.ArrayList<>(players());
+			java.util.Collections.shuffle(all);
+			return all.subList(0, Math.min(most, all.size()));
 		}
 
 		protected void shake(Brain brain, double radius) {

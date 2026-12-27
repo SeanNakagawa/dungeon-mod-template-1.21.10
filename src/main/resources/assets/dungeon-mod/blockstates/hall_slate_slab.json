@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "dungeon-mod:block/hall_slate_slab"
+  },
+  "type=top": {
+   "model": "dungeon-mod:block/hall_slate_slab_top"
+  },
+  "type=double": {
+   "model": "dungeon-mod:block/hall_slate"
+  }
+ }
+}

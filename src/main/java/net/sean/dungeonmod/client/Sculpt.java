@@ -130,6 +130,10 @@ public final class Sculpt {
 		return bones.get(bone).parent;
 	}
 
+	List<String> names() {
+		return bones.stream().map(Bone::name).toList();
+	}
+
 	int find(String name) {
 		for (int i = 0; i < bones.size(); i++) {
 			if (bones.get(i).name.equals(name)) {

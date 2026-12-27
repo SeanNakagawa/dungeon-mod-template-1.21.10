@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "dungeon-mod:block/vault_rib",
+  "top": "dungeon-mod:block/vault_rib",
+  "side": "dungeon-mod:block/vault_rib"
+ }
+}

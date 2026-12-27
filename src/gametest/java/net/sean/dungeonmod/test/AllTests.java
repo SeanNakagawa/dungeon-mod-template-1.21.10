@@ -10,7 +10,8 @@ public class AllTests implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		List<String> problems = new ArrayList<>();
-		for (FabricClientGameTest test : List.of(new DummyTest(), new SpellTest(), new PlaythroughTest(), new ExpansionTest(), new SystemsTest(), new MarksmanTest(), new WeaponsTest(), new ArmsTest(), new BeastTest())) {
+		boolean latest = "new".equals(System.getenv("DUNGEON_TESTS")); // only what was added last, for trying things out
+		for (FabricClientGameTest test : latest ? List.<FabricClientGameTest>of(new FinaleTest()) : List.of(new FinaleTest(), new DummyTest(), new SpellTest(), new PlaythroughTest(), new ExpansionTest(), new SystemsTest(), new MarksmanTest(), new WeaponsTest(), new ArmsTest(), new BeastTest())) {
 			String name = test.getClass().getSimpleName();
 			long from = System.currentTimeMillis();
 			try {

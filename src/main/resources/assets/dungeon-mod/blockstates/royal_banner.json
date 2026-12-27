@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,part=0": {
+   "model": "dungeon-mod:block/royal_banner_top"
+  },
+  "facing=east,part=0": {
+   "model": "dungeon-mod:block/royal_banner_top",
+   "y": 90
+  },
+  "facing=south,part=0": {
+   "model": "dungeon-mod:block/royal_banner_top",
+   "y": 180
+  },
+  "facing=west,part=0": {
+   "model": "dungeon-mod:block/royal_banner_top",
+   "y": 270
+  },
+  "facing=north,part=1": {
+   "model": "dungeon-mod:block/royal_banner_middle"
+  },
+  "facing=east,part=1": {
+   "model": "dungeon-mod:block/royal_banner_middle",
+   "y": 90
+  },
+  "facing=south,part=1": {
+   "model": "dungeon-mod:block/royal_banner_middle",
+   "y": 180
+  },
+  "facing=west,part=1": {
+   "model": "dungeon-mod:block/royal_banner_middle",
+   "y": 270
+  },
+  "facing=north,part=2": {
+   "model": "dungeon-mod:block/royal_banner_bottom"
+  },
+  "facing=east,part=2": {
+   "model": "dungeon-mod:block/royal_banner_bottom",
+   "y": 90
+  },
+  "facing=south,part=2": {
+   "model": "dungeon-mod:block/royal_banner_bottom",
+   "y": 180
+  },
+  "facing=west,part=2": {
+   "model": "dungeon-mod:block/royal_banner_bottom",
+   "y": 270
+  }
+ }
+}

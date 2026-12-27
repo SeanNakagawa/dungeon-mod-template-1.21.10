@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "dungeon-mod:block/royal_carpet_edge"
+  },
+  "facing=east": {
+   "model": "dungeon-mod:block/royal_carpet_edge",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "dungeon-mod:block/royal_carpet_edge",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "dungeon-mod:block/royal_carpet_edge",
+   "y": 270
+  }
+ }
+}

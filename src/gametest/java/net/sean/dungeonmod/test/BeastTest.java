@@ -27,7 +27,9 @@ import net.sean.dungeonmod.client.DungeonModClient;
 /** Everyone who lives in the Overgrown Catacombs: how they look, that every attack does what it should, how they die, and the three bosses. */
 @SuppressWarnings("UnstableApiUsage")
 public class BeastTest extends SystemsTest {
-	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia");
+	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia", "hanged_seraph", "throne_knight", "grand_wizard", "amalgam", "knot");
+	/** These have a test of their own. */
+	protected static final List<String> LATEST = List.of("headsman", "procession", "pallbearer", "gatekeeper", "pride", "wrath", "greed", "envy", "sloth", "gluttony", "lust");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -47,21 +49,23 @@ public class BeastTest extends SystemsTest {
 			hold(ModItems.LONGSWORD);
 			sturdy(true);
 			camera(CameraType.FIRST_PERSON);
-			if (!Boolean.getBoolean("dungeon.bosses")) {
-				step("gallery", this::gallery);
-			}
-			for (Beasts.Kind kind : Beasts.all()) {
-				if (!BOSSES.contains(kind.id)) {
-					step(kind.id, () -> fights(kind));
-				}
-			}
-			step("wandering", this::wandering);
-			for (int floor : new int[] {1, 5, 9}) {
-				step("boss of floor " + floor, () -> boss(floor));
-			}
+			all();
 		}
 		if (!problems.isEmpty()) {
 			throw new AssertionError(problems.size() + " problems:\n" + String.join("\n", problems));
+		}
+	}
+
+	protected void all() {
+		step("gallery", () -> gallery(kind -> !LATEST.contains(kind.id)));
+		for (Beasts.Kind kind : Beasts.all()) {
+			if (!BOSSES.contains(kind.id) && !LATEST.contains(kind.id)) {
+				step(kind.id, () -> fights(kind));
+			}
+		}
+		step("wandering", this::wandering);
+		for (int floor : new int[] {2, 4, 8}) {
+			step("boss of floor " + floor, () -> boss(floor));
 		}
 	}
 
@@ -73,16 +77,16 @@ public class BeastTest extends SystemsTest {
 		});
 	}
 
-	private void gallery() {
+	protected void gallery(java.util.function.Predicate<Beasts.Kind> which) {
 		List<String> looks = new ArrayList<>();
-		Beasts.all().stream().filter(kind -> !BOSSES.contains(kind.id)).forEach(kind -> looks.addAll(kind.looks));
+		Beasts.all().stream().filter(kind -> !BOSSES.contains(kind.id)).filter(which).forEach(kind -> looks.addAll(kind.looks));
 		context.getInput().lookAt(0, 6);
 		for (int i = 0; i < looks.size(); i += 4) {
-			at(0, -11, 0);
+			at(0, looks.size() < 14 ? -15 : -11, 0);
 			List<Foe> row = new ArrayList<>();
 			for (int k = i; k < Math.min(looks.size(), i + 4); k++) {
 				String look = looks.get(k);
-				Foe foe = make(Beasts.of(look), look, (k - i - 1.5) * -4, k - i == 1 || k - i == 2 ? -3 : -2);
+				Foe foe = make(Beasts.of(look), look, (k - i - 1.5) * (looks.size() < 14 ? -6.5 : -4), k - i == 1 || k - i == 2 ? -3 : -2);
 				row.add(foe);
 				server(server -> {
 					foe.mob.setNoAi(true);
@@ -91,13 +95,13 @@ public class BeastTest extends SystemsTest {
 				});
 			}
 			context.waitTicks(12);
-			shot("c0-gallery-" + i / 4);
+			shot("c0-gallery-" + looks.get(i));
 			server(server -> row.forEach(foe -> foe.mob.discard()));
 			context.waitTicks(2);
 		}
 	}
 
-	private void fights(Beasts.Kind kind) {
+	protected void fights(Beasts.Kind kind) {
 		at(0, -9, 0);
 		context.getInput().lookAt(0, 8);
 		String look = kind.looks.getLast();
@@ -111,6 +115,10 @@ public class BeastTest extends SystemsTest {
 		for (String name : names) {
 			double away = switch (name) {
 				case "pounce", "lunge", "hook", "scrap", "roots", "shove", "seeds", "walk", "erupt", "drop", "shot", "toss", "snare", "rain", "bloom_drag" -> kind == Beasts.RELICBEARER ? 3.4 : 5;
+				case "drag", "haul", "hand", "dark", "loose", "a1" -> kind == Beasts.PRIDE || kind == Beasts.GLUTTONY || kind == Beasts.LUST ? 2.4 : kind == Beasts.SLOTH ? 4 : 5.5;
+				case "line", "a1_b" -> 7;
+				case "swing", "sentence_hit", "blockdrop" -> 3.6;
+				case "cleave", "lid", "bar_a", "a2" -> kind == Beasts.GREED ? 5 : 2.8;
 				default -> 1.4 + kind.wide / 3;
 			};
 			server(server -> {
@@ -131,7 +139,7 @@ public class BeastTest extends SystemsTest {
 			});
 			float least = full;
 			boolean pictured = false;
-			for (int t = 0; t < 130; t++) {
+			for (int t = 0; t < 150; t++) {
 				context.waitTick();
 				float now = ask(server -> player(server).getHealth());
 				least = Math.min(least, now);
@@ -145,7 +153,7 @@ public class BeastTest extends SystemsTest {
 				}
 			}
 			System.out.println("POWER " + kind.id + " " + name + " " + Math.round((full - least) * 5));
-			boolean harmless = List.of("rattle", "walk", "brace", "block", "burrow", "rites", "harvest", "growth_far").contains(name);
+			boolean harmless = List.of("rattle", "walk", "brace", "block", "burrow", "rites", "harvest", "growth_far", "roll").contains(name) || name.equals("a2") && kind == Beasts.GLUTTONY;
 			if (!pictured) {
 				shot("c1-" + kind.id + "-" + name);
 				if (!harmless) {
@@ -199,7 +207,7 @@ public class BeastTest extends SystemsTest {
 		}
 	}
 
-	private void boss(int floor) {
+	protected Beast enter(int floor) {
 		server(server -> {
 			Hero.unlock(player(server), Layout.FLOORS);
 			hero(server).startFresh();
@@ -219,12 +227,16 @@ public class BeastTest extends SystemsTest {
 		context.waitTicks(45);
 		shot("d" + floor + "-intro-1");
 		waitFor(server -> Dungeon.fight() != null && !Cutscenes.isPlaying(), 400, "the intro never ended");
-		Beast boss = (Beast) ask(server -> Dungeon.boss());
 		sturdy(true);
 		camera(CameraType.THIRD_PERSON_BACK);
-		if (floor == 5) {
+		return (Beast) ask(server -> Dungeon.boss());
+	}
+
+	private void boss(int floor) {
+		Beast boss = enter(floor);
+		if (floor == 4) {
 			context.waitTicks(60);
-			shot("d5-waking");
+			shot("d4-waking");
 			context.waitTicks(90);
 		}
 		server(server -> {
@@ -232,7 +244,7 @@ public class BeastTest extends SystemsTest {
 			Brain.of(boss).quiet();
 		});
 		context.waitTicks(40);
-		for (float part : floor == 9 ? new float[] {1, 0.6F, 0.3F} : new float[] {0.25F}) {
+		for (float part : floor == 8 ? new float[] {1, 0.6F, 0.3F} : new float[] {0.25F}) {
 			server(server -> boss.setHealth(boss.getMaxHealth() * part));
 			context.waitTicks(95);
 			for (String name : ask(server -> Brain.of(boss).names())) {
@@ -242,12 +254,12 @@ public class BeastTest extends SystemsTest {
 					player.setHealth(player.getMaxHealth());
 					boolean far = name.equals("charge") || name.equals("bolt");
 					boss.teleportTo(PIT.x, PIT.y, PIT.z);
-					player.teleportTo(PIT.x, PIT.y, PIT.z - (far ? 14 : floor == 1 ? 5.5 : 6.5));
+					player.teleportTo(PIT.x, PIT.y, PIT.z - (far ? 14 : floor == 2 ? 5.5 : 6.5));
 					Brain.of(boss).force(name);
 				});
 				context.getInput().lookAt(0, -4);
 				float full = ask(server -> player(server).getHealth()), least = full;
-				String at = "d" + floor + (floor == 9 ? part == 1 ? "a" : part > 0.5F ? "b" : "c" : "") + "-" + name;
+				String at = "d" + floor + (floor == 8 ? part == 1 ? "a" : part > 0.5F ? "b" : "c" : "") + "-" + name;
 				for (int t = 0; t < 190; t++) {
 					context.waitTick();
 					least = Math.min(least, ask(server -> player(server).getHealth()));
@@ -270,12 +282,16 @@ public class BeastTest extends SystemsTest {
 		shot("d" + floor + "-death-0");
 		context.waitTicks(50);
 		shot("d" + floor + "-death-1");
+		home();
+	}
+
+	protected void home() {
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.CLEARED, 200, "the boss didn't count");
 		context.setScreen(() -> null);
 		choose();
 		context.setScreen(() -> null);
 		camera(CameraType.FIRST_PERSON);
-		server(server -> player(server).teleportTo(Rooms.EXIT.x, Rooms.EXIT.y, Rooms.EXIT.z));
+		server(server -> player(server).teleportTo(Dungeon.exit().x, Dungeon.exit().y, Dungeon.exit().z));
 		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 900, "never went home");
 		context.waitTicks(20);
 	}

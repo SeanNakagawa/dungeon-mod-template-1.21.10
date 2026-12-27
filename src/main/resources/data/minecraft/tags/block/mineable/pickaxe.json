@@ -1,0 +1,20 @@
+{
+ "values": [
+  "dungeon-mod:hall_pillar",
+  "dungeon-mod:hall_pillar_band",
+  "dungeon-mod:hall_pillar_base",
+  "dungeon-mod:hall_pillar_capital",
+  "dungeon-mod:hall_slate",
+  "dungeon-mod:vault_stone",
+  "dungeon-mod:vault_rib",
+  "dungeon-mod:royal_inlay",
+  "dungeon-mod:royal_relief",
+  "dungeon-mod:royal_trim",
+  "dungeon-mod:vault_stone_stairs",
+  "dungeon-mod:vault_stone_slab",
+  "dungeon-mod:vault_rib_stairs",
+  "dungeon-mod:hall_slate_stairs",
+  "dungeon-mod:hall_slate_slab",
+  "dungeon-mod:royal_brazier"
+ ]
+}
