@@ -126,7 +126,7 @@ public class DungeonModClient implements ClientModInitializer {
 		PING = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.dungeon-mod.ping", InputConstants.Type.MOUSE, InputConstants.MOUSE_BUTTON_MIDDLE, category), IN_DUNGEON);
 
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(WeaponMotion.LAYER, 1400, WeaponMotion::new);
-		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation(player));
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(LAYER, 1500, player -> new CombatAnimation(player instanceof net.minecraft.world.entity.player.Player person ? person : null));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Status.TYPE, (payload, context) -> {
 			int before = ClientState.get(Net.Field.COINS);
 			boolean known = !ClientState.status.isEmpty();
