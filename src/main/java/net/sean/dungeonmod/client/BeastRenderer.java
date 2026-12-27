@@ -40,7 +40,7 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 	}
 
 	@Override
-	protected AABB getBoundingBoxForCulling(Beast beast) {
+	protected AABB getBoundingBoxForCulling(Beast beast, float partial) {
 		return beast.drawn();
 	}
 

@@ -529,10 +529,11 @@ public final class Beasts {
 					Status.put(player, Status.SLOW, 30, 1, 0, null);
 					brain.sound(SoundEvents.CHAIN_HIT, 1.4F, 0.6F);
 					for (int i = 0; i < 9; i++) { // and in you go
+						boolean first = i == 0;
 						brain.after(4 + i, () -> {
 							Vec3 way = brain.mob.position().subtract(player.position()).multiply(1, 0, 1);
 							if (way.length() > 2.2 && !Hero.of(player).isSafe()) {
-								Hero.of(player).push(way.normalize().scale(Math.min(1, way.length() * 0.18)).add(0, i == 0 ? 0.25 : 0.02, 0));
+								Hero.of(player).push(way.normalize().scale(Math.min(1, way.length() * 0.18)).add(0, first ? 0.25 : 0.02, 0));
 							}
 						});
 					}

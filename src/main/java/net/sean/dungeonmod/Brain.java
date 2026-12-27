@@ -163,6 +163,21 @@ public final class Brain {
 		return attack == null ? "" : attack.name;
 	}
 
+	/** The names of everything it can do right now, for tests. */
+	public List<String> names() {
+		return phases.isEmpty() ? List.of() : phases.get(Math.max(0, phase)).attacks.stream().map(attack -> attack.name).distinct().toList();
+	}
+
+	/** Does this one next, whatever its range, for tests. */
+	public void force(String name) {
+		phases.stream().flatMap(phase -> phase.attacks.stream()).filter(attack -> attack.name.equals(name)).findFirst().ifPresent(this::start);
+	}
+
+	/** Nothing it chooses by itself, for tests. */
+	public void quiet() {
+		waitFor(() -> false);
+	}
+
 	private void tick() {
 		now++;
 		for (Later next : List.copyOf(later)) {

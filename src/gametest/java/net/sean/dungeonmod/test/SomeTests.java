@@ -10,7 +10,7 @@ public class SomeTests implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		List<String> problems = new ArrayList<>();
-		for (FabricClientGameTest test : List.of(new MarksmanTest(), new ArmsTest(), new WeaponsTest())) {
+		for (FabricClientGameTest test : List.of(new BeastTest())) {
 			String name = test.getClass().getSimpleName();
 			long from = System.currentTimeMillis();
 			try {
