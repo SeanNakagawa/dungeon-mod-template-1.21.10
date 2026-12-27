@@ -622,6 +622,9 @@ public final class Beasts {
 			move("rites", 2.1, 5.2).range(0, 40).every(260).weight(6).when(brain -> last(brain) != null).onWarn(brain -> {
 				((Beast) brain.mob).kept = brain.mob.getHealth();
 				Dead dead = last(brain);
+				if (dead == null) {
+					return;
+				}
 				Net.mark(brain.level(), Area.circle(dead.at.x, dead.at.z, 1.4), brain.y(), 42, 0xFFB43C, false);
 				brain.sound(SoundEvents.EVOKER_PREPARE_SUMMON, 1.2F, 0.7F);
 			}).onWarning((brain, tick) -> {

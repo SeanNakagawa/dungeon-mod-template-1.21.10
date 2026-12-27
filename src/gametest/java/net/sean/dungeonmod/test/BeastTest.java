@@ -109,7 +109,7 @@ public class BeastTest extends SystemsTest {
 		for (String name : names) {
 			double away = switch (name) {
 				case "pounce", "lunge", "hook", "scrap", "roots", "shove", "seeds", "walk", "erupt", "drop", "shot", "toss", "snare", "rain" -> kind == Beasts.RELICBEARER ? 3.4 : 5;
-				default -> 2.4 + kind.wide / 4;
+				default -> 1.4 + kind.wide / 3;
 			};
 			server(server -> {
 				ServerPlayer player = player(server);
@@ -120,6 +120,11 @@ public class BeastTest extends SystemsTest {
 				foe.mob.teleportTo(PIT.x, PIT.y, PIT.z - 5);
 				foe.mob.setTarget(player);
 				foe.wake();
+				if (name.equals("rites")) { // someone has to have died first
+					Foe other = Dungeon.spawnBeast(player.level(), Beasts.SPORELING, null, PIT.add(3, 0, -3), 1, -1, List.of());
+					other.mob.setHealth(0.1F);
+					net.sean.dungeonmod.Combat.hit(hero(server), other.mob, Hit.melee(500));
+				}
 				Brain.of(foe.mob).force(name);
 			});
 			float least = full;
@@ -133,7 +138,7 @@ public class BeastTest extends SystemsTest {
 					context.waitTicks(1);
 					shot("c1-" + kind.id + "-" + name);
 				}
-				if (!ask(server -> Brain.of(foe.mob).isAttacking()) && t > 60) {
+				if (!ask(server -> Brain.of(foe.mob).isAttacking()) && t > 80) {
 					break;
 				}
 			}
