@@ -44,10 +44,6 @@ public class DummyTest extends SystemsTest {
 		return player(server).level().getEntitiesOfClass(Dummy.class, new AABB(-40, 0, -40, 40, 200, 40));
 	}
 
-	private void count(String when) {
-		System.out.println("POWER " + when + ": " + ask(server -> all(server).stream().map(dummy -> dummy.position() + " " + dummy.getHealth()).toList()));
-	}
-
 	private void stand(double x, double z, float yaw, float pitch) {
 		server(server -> player(server).teleportTo(player(server).level(), x, 65, z, java.util.Set.of(), yaw, pitch, false));
 		context.waitTicks(6);
@@ -70,16 +66,13 @@ public class DummyTest extends SystemsTest {
 
 	private void hits() {
 		stand(6.4, -15.5, -90, 6);
-		count("before holding");
 		hold(ModItems.LONGSWORD);
-		count("after holding");
 		for (int i = 0; i < 3; i++) {
 			context.getInput().pressMouse(LEFT);
 			context.waitTicks(5);
 			shot("y2-sword-" + i);
 			context.waitTicks(7);
 		}
-		count("after sword");
 		float mana = ask(server -> hero(server).ultimate());
 		check(mana > 0, "hitting one should charge the ultimate");
 		server(server -> player(server).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.STICK)));
