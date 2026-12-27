@@ -1,0 +1,2 @@
+J=$(find ~/.gradle .gradle -name "*.jar" 2>/dev/null | grep -i minecraft | grep -iv "sources\|server-only" ); for j in $J; do unzip -l $j 2>/dev/null | grep -q "client/renderer/entity/EntityRenderer.class" && JAR=$j; done; echo "NAMES $JAR"
+javap -cp $JAR -protected net.minecraft.client.renderer.entity.EntityRenderer net.minecraft.world.entity.LivingEntity net.minecraft.world.entity.Mob | grep -iE "cull|death|dimension|voice|pushable|die\(|step|drawn|syncheddata" | sed 's/^/NAMES /'

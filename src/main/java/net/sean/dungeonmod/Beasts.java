@@ -83,6 +83,12 @@ public final class Beasts {
 	private Beasts() {
 	}
 
+	/** Who died last in each group, for the ones who bring them back. */
+	private record Dead(Kind kind, String look, Vec3 at, int level, int home) {
+	}
+
+	private static final Map<Squad, Dead> DEAD = new java.util.WeakHashMap<>();
+
 	public static Kind of(String look) {
 		return BY_LOOK.getOrDefault(look, SPORELING);
 	}
@@ -111,7 +117,7 @@ public final class Beasts {
 	// ---- Pieces for attacks ----
 
 	/** What else happens to whoever is hit. */
-	private interface Touch {
+	interface Touch {
 		void on(Brain brain, ServerPlayer player);
 	}
 
@@ -310,7 +316,7 @@ public final class Beasts {
 			Vec3 at = brain.mob.position().add(to[0]);
 			brain.aim = Area.circle(at.x, at.z, radius);
 			brain.mark(brain.aim, attack.warn + flight, Net.HARM);
-			brain.sound(brain.mob instanceof Beast beast ? beast.kind().hurt : SoundEvents.WOLF_GROWL.value(), 1, 0.7F);
+			brain.sound(brain.mob instanceof Beast beast ? beast.kind().hurt : SoundEvents.SPIDER_AMBIENT, 1, 0.7F);
 		}).onActive((brain, tick) -> {
 			if (tick < flight) {
 				brain.mob.setDeltaMovement(to[0].x / flight * 1.12, tick == 0 ? 0.3 : brain.mob.getDeltaMovement().y, to[0].z / flight * 1.12);
@@ -652,7 +658,7 @@ public final class Beasts {
 					brain.mark(brain.aim, 14, Net.HARM);
 				}
 			}).onStrike(brain -> hit(brain, brain.aim, 14, 0.5, NOTHING)))), "mourner").body(1, 3, 1, 1.6).dies(5)
-			.made(Blocks.BLUE_WOOL, SoundEvents.VEX_HURT, SoundEvents.VEX_DEATH, SoundEvents.WOOL_STEP);
+			.made(Blocks.SOUL_SAND, SoundEvents.VEX_HURT, SoundEvents.VEX_DEATH, SoundEvents.WOOL_STEP);
 
 	public static final Kind VIGIL = new Kind("vigil", "Vigil Statue", fights("Assassin", Archetype.Role.FLANK, 1.5, 35, 0.4, 0.8, 0, 2.2, Footwork.FLANK, WEAK, 0, 18, floor -> List.of(
 			lane(move("cleave", 1.25, 4), 1.8, 7, 20, 0.5, FLAT).every(40),
@@ -810,12 +816,6 @@ public final class Beasts {
 			Dungeon.raise(brain.level(), which, which.looks.get(brain.mob.getRandom().nextInt(which.looks.size())), at, Math.max(1, me == null ? 1 : me.level - 2), home, 0.6F);
 		}
 	}
-
-	/** Who died last in each group, for the ones who bring them back. */
-	private record Dead(Kind kind, String look, Vec3 at, int level, int home) {
-	}
-
-	private static final Map<Squad, Dead> DEAD = new java.util.WeakHashMap<>();
 
 	private static Dead last(Brain brain) {
 		return Foe.of(brain.mob) == null ? null : DEAD.get(Foe.of(brain.mob).squad);
