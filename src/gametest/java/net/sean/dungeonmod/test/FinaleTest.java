@@ -45,6 +45,7 @@ public class FinaleTest extends BeastTest {
 		step("gallery", () -> gallery(kind -> LATEST.contains(kind.id)));
 		step("seraph", this::seraph);
 		step("finale", this::finale);
+		step("too late", this::tooLate);
 		for (Beasts.Kind kind : Beasts.all()) {
 			if (LATEST.contains(kind.id)) {
 				step(kind.id, () -> fights(kind));
@@ -77,6 +78,9 @@ public class FinaleTest extends BeastTest {
 	/** Every attack it has right now, from close by, with pictures. */
 	private void attacks(Beast boss, String name, double near) {
 		for (String attack : ask(server -> Brain.of(boss).names())) {
+			for (int i = 0; i < 300 && (part().startsWith("OPEN") || part().equals("APART")); i++) {
+				context.waitTicks(1); // it can't do anything while its vines hang open
+			}
 			Vec3 from = ask(server -> boss.position().subtract(Dungeon.middle()));
 			double z = from.z - near;
 			stand(from.x, 0, z, from.x, 3.4, from.z);
@@ -112,7 +116,7 @@ public class FinaleTest extends BeastTest {
 			hit(statue, 1);
 			check(ask(server -> statue.getHealth()) == full, "the stone got hurt");
 			if (stage % 2 == 0 || stage == 5) {
-				attacks(statue, "s1-" + stage, 6);
+				attacks(statue, "s1-" + stage, 4);
 			}
 			for (int i = 0; i < 200 && !part().startsWith("OPEN"); i++) {
 				server(server -> Dungeon.fight().hurry());
@@ -156,7 +160,7 @@ public class FinaleTest extends BeastTest {
 	private void finale() {
 		Beast body = enter(10);
 		camera(CameraType.THIRD_PERSON_BACK);
-		context.waitTicks(2);
+		waitFor(server -> Cutscenes.isPlaying(), 40, "he never raised his hand");
 		watch("f1-summon", 40);
 		waitFor(server -> Dungeon.fight().part().equals("SINS"), 60, "nobody came");
 		camera(CameraType.FIRST_PERSON);
@@ -264,5 +268,41 @@ public class FinaleTest extends BeastTest {
 		shot("f9-silence");
 		check(ask(server -> player(server).level().getEntitiesOfClass(Actor.class, Hall.bounds()).stream().filter(actor -> List.of("knight", "crown", "wizard_d", "spear").contains(actor.look())).count()) == 4, "something that should lie there is gone");
 		home();
+	}
+
+	private void skip() {
+		context.waitTicks(4);
+		for (int i = 0; i < 40 && ask(server -> Cutscenes.isPlaying()); i++) {
+			act("skip", "");
+			context.waitTicks(3);
+		}
+	}
+
+	/** Everything skipped, and then nobody touches the Reclaimed. */
+	private void tooLate() {
+		Beast body = enter(10);
+		context.waitTicks(3);
+		skip();
+		waitFor(server -> Dungeon.fight().part().equals("SINS"), 60, "skipping lost the Sins");
+		server(server -> Dungeon.fight().hurry());
+		waitFor(server -> Dungeon.fight().part().equals("KNIGHT"), 500, "the Knight never came");
+		check(ask(server -> player(server).getHealth() < player(server).getMaxHealth()), "standing still should have hurt");
+		hit(body, 5000);
+		context.waitTicks(4);
+		skip();
+		waitFor(server -> Dungeon.fight().part().equals("WIZARD"), 60, "skipping lost the Wizard");
+		check(ask(server -> body.look().equals("wizard_d") && !Brain.isUntouchable(body)), "he can't be fought");
+		shot("g0-skipped");
+		hit(body, 5000);
+		waitFor(server -> Dungeon.fight().part().equals("RECLAIM"), 100, "he should always get to do this");
+		context.waitTicks(150);
+		server(server -> Dungeon.fight().hurry());
+		context.waitTicks(6);
+		watch("g1-late", 20);
+		waitFor(server -> Dungeon.phase() == Dungeon.Phase.LOBBY, 100, "nobody should survive that");
+		context.waitTicks(20);
+		context.setScreen(() -> null);
+		choose();
+		context.setScreen(() -> null);
 	}
 }

@@ -1161,7 +1161,7 @@ public final class Beasts {
 				float health = brain.mob.getHealth();
 				brain.sound(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5F);
 				brain.sound(SoundEvents.ANVIL_LAND, 0.8F, 0.6F);
-				for (ServerPlayer player : brain.inside(Area.lane(brain.mob.getX(), brain.mob.getZ(), brain.yaw, 3, 3.4))) {
+				for (ServerPlayer player : brain.inside(Area.circle(front(brain, 0.3).x, front(brain, 0.3).z, 3))) {
 					brain.hurt(player, 12, Vec3.ZERO);
 					hold(brain, player, () -> front(brain, 1), 40, 7, () -> brain.mob.getHealth() > health - brain.mob.getMaxHealth() * 0.05F, () -> Hero.of(player).push(brain.ahead().scale(1).add(0, 0.35, 0)));
 				}
@@ -1235,16 +1235,16 @@ public final class Beasts {
 			cone(move("a2", 1.35, 3.8), 150, 3.9, 21, 0.4, FLAT).weight(1.3))).body(2, 4.3, SIN, 1.13 * SIN).dies(3).made(Blocks.CHISELED_STONE_BRICKS, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.DEEPSLATE_STEP);
 
 	public static final Kind WRATH = sin("wrath", "Wrath", Archetype.Role.FLANK, 1.5, 0.33, 2, Footwork.SURROUND, 16, floor -> List.of(
-			travels(lane(move("a1", 0.95, 3.6), 2.2, 11, 0, 0, NOTHING).range(3, 13).every(70)).onStrike(brain -> brain.counter = 0).onActive((brain, tick) -> {
-				carry(brain, "a1", 19 + tick);
+			travels(lane(move("a1", 1.4, 3.6), 2.2, 12, 0, 0, NOTHING).range(3, 13).every(70)).onStrike(brain -> brain.counter = 0).onActive((brain, tick) -> {
+				carry(brain, "a1", 28 + tick);
 				Vec3 nose = front(brain, 1.6);
-				for (ServerPlayer player : tick < 14 ? brain.inside(Area.circle(nose.x, nose.z, 1.7)) : List.<ServerPlayer>of()) {
+				for (ServerPlayer player : tick < 18 ? brain.inside(Area.circle(nose.x, nose.z, 1.7)) : List.<ServerPlayer>of()) {
 					if ((brain.counter & 1 << player.getId() % 30) == 0) {
 						brain.counter |= 1 << player.getId() % 30;
 						brain.hurt(player, 22, brain.ahead().scale(1.3).add(0, 0.5, 0));
 					}
 				}
-				if (tick < 14) {
+				if (tick < 18) {
 					dust(brain, brain.mob.position(), 0.6, 10);
 				}
 			}),
@@ -1286,7 +1286,17 @@ public final class Beasts {
 				}
 			}),
 			shot(move("a1_b", 2.5, 4.4), 17, Items.ARROW, 1.9, 0.25, 0x7BE07A, NOTHING).range(4, 26),
-			travels(cone(move("a2", 3.3, 4.6), 100, 2.6, 19, 0.6, NOTHING)).range(3, 8).every(120))).body(0.9, 2.8, SIN, 2.13 * SIN).dies(3).made(Blocks.MOSS_BLOCK, SoundEvents.PLAYER_HURT, SoundEvents.PLAYER_DEATH, SoundEvents.ROOTED_DIRT_STEP);
+			travels(move("a2", 3.3, 4.6).range(3, 8).every(120).onWarning((brain, tick) -> {
+				if (tick == 56) { // it doesn't stop when you do
+					brain.face();
+					Vec3 at = front(brain, 1.4);
+					brain.aim = Area.circle(at.x, at.z, 2.2);
+					brain.mark(brain.aim, 10, Net.HARM);
+				}
+			}).onStrike(brain -> {
+				hit(brain, brain.aim, 19, 0.6, NOTHING);
+				brain.sound(SoundEvents.PLAYER_ATTACK_STRONG, 1.2F, 0.8F);
+			})))).body(0.9, 2.8, SIN, 2.13 * SIN).dies(3).made(Blocks.MOSS_BLOCK, SoundEvents.PLAYER_HURT, SoundEvents.PLAYER_DEATH, SoundEvents.ROOTED_DIRT_STEP);
 
 	public static final Kind SLOTH = sin("sloth", "Sloth", Archetype.Role.BACK, 2.8, 0.09, 9, Footwork.ADVANCE, 50, floor -> List.of(
 			cone(move("a1", 1.7, 6), 70, 7, 6, 0, leaves(Status.SLOW, 4, 1, 0)).range(0, 12).onStrike(brain -> {

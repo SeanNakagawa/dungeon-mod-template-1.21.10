@@ -528,6 +528,12 @@ final class Finale extends BeastFights.Fight {
 				if (tick == 78) {
 					sound(O.add(0, 5, 18), SoundEvents.TOTEM_USE, 2, 0.5);
 				}
+				if (tick >= 78 && tick < 104) {
+					green(O.add(0, 1, 18), (tick - 78) * 1.2);
+				}
+				if (tick > 116 && tick < 136) { // and it arrives where they lie
+					across(Rooms.ARENA, 14 - (tick - 116) * 1.4);
+				}
 				if (tick > 104 && tick % 11 == 0) {
 					sound(Rooms.ARENA.add(0, 1, -6), tick % 22 == 0 ? SoundEvents.CREAKING_SWAY : SoundEvents.BONE_BLOCK_STEP, 1.6, 0.6);
 				}
@@ -599,11 +605,7 @@ final class Finale extends BeastFights.Fight {
 					sound(CHARGES, SoundEvents.WARDEN_SONIC_BOOM, 3, 0.6);
 				}
 				if (tick >= 207 && tick < 240) {
-					double r = (tick - 207) * 1.1;
-					for (int i = 0; i < 24; i++) {
-						double turn = i * Math.PI / 12;
-						level.sendParticles(new DustParticleOptions(GREEN, 3), CHARGES.x + Math.cos(turn) * r, O.y + 1.5, CHARGES.z + Math.sin(turn) * r, 4, 0.3, 1, 0.3, 0);
-					}
+					green(CHARGES, (tick - 207) * 1.1);
 				}
 			}
 			case "story_death" -> {
@@ -630,8 +632,20 @@ final class Finale extends BeastFights.Fight {
 					sound(at, SoundEvents.TOTEM_USE, 2.4, 0.5);
 					Dungeon.fighters(level).forEach(player -> Hero.of(player).push(new Vec3(0, 0.15, -0.5)));
 				}
+				if (tick >= 308 && tick < 344) {
+					green(at, (tick - 308) * 1.05);
+				}
 			}
 			case "story_wave" -> {
+				if (tick < 300 && tick % 76 > 16 && tick % 76 < 42) {
+					across(Rooms.ARENA, 13 - (tick % 76 - 16) * 1.03);
+				}
+				if (tick == 77) { // the roots along the walls, still looking for something
+					roots(false);
+				}
+				if (tick == 107) {
+					roots(true);
+				}
 				if (tick < 300 && tick % 76 == 30) {
 					sound(Rooms.ARENA.add(0, 1, -4), SoundEvents.TOTEM_USE, 1.4, 0.6);
 				}
@@ -644,6 +658,32 @@ final class Finale extends BeastFights.Fight {
 			}
 			default -> {
 			}
+		}
+	}
+
+	/** A ring of green light that runs over the floor. */
+	private void green(Vec3 from, double r) {
+		int many = (int) Math.min(70, 14 + r * 3);
+		for (int i = 0; i < many; i++) {
+			double turn = i * Math.PI * 2 / many + r, x = from.x + Math.cos(turn) * r, z = from.z + Math.sin(turn) * r;
+			level.sendParticles(new DustParticleOptions(i % 3 == 0 ? 0xD8FFC8 : GREEN, 3), x, from.y + 0.9, z, 3, 0.2, 0.7, 0.2, 0);
+		}
+	}
+
+	/** The same thing a long way from where it started: a straight front that comes toward you. */
+	private void across(Vec3 middle, double z) {
+		for (int i = -10; i <= 10; i++) {
+			level.sendParticles(new DustParticleOptions(i % 3 == 0 ? 0xD8FFC8 : GREEN, 3), middle.x + i * 1.1, middle.y + 1, middle.z + z, 3, 0.4, 0.9, 0.2, 0);
+		}
+	}
+
+	private void roots(boolean still) {
+		for (int i = 0; i < 16; i++) {
+			int side = i % 2 == 0 ? 1 : -1;
+			double z = 11 - i * 1.4;
+			Vec3 from = Rooms.ARENA.add(side * 11, still ? 0.2 : 0, z), to = Rooms.ARENA.add(side * (still ? 5.5 : 3), still ? 0.05 : 2.2 + i % 3 * 0.8, z - 1);
+			Grow.ROPE.from(level, Grow.KEYED + 6000 + i, from, to, 0.22, still ? 2.2 : 4);
+			Grow.ROPE.from(level, Grow.KEYED + 6100 + i, Rooms.ARENA.add(side * 8, 12, z), Rooms.ARENA.add(side * (still ? 8 : 6.6), still ? 5.5 : 4.4, z + 0.5), 0.14, still ? 2.2 : 4);
 		}
 	}
 
@@ -973,6 +1013,7 @@ final class Finale extends BeastFights.Fight {
 		left = CHARGE + FORMS;
 		reclaimed = ((Beast) body(Beast.TYPE, O.add(0, 0, 4), 0.62, 1, 0.2, ItemStack.EMPTY)).become("amalgam");
 		reclaimed.setHealth(reclaimed.getMaxHealth());
+		reclaimed.setCustomName(net.minecraft.network.chat.Component.literal("The Reclaimed"));
 		reclaimed.play("form");
 		Brain brain = Brain.of(reclaimed);
 		brain.pause(18).halt(true).seal(true).phase(1, both(), low(), exhale(), devour()).power(Formulas.mobDamage(strength) * 0.85F);

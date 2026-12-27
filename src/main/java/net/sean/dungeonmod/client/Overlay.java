@@ -315,10 +315,10 @@ final class Overlay {
 		if (on == null) {
 			on = friend;
 		}
-		if (on == null || on instanceof net.minecraft.world.entity.npc.villager.Villager) {
+		if (on == null || on instanceof net.minecraft.world.entity.npc.villager.Villager || on instanceof net.sean.dungeonmod.Beast beast && beast.move().equals("hidden")) {
 			return;
 		}
-		boolean boss = !ClientState.boss.name.isEmpty() && !(on instanceof Player) && on.getMaxHealth() > 60 && on.getCustomName() != null && ClientState.boss.name.equals(on.getName().getString());
+		boolean boss = !ClientState.boss.name.isEmpty() && !(on instanceof Player) && on.getMaxHealth() > 60 && on.getCustomName() != null && ClientState.boss.name.startsWith(on.getName().getString());
 		int middle = graphics.guiWidth() / 2, y = Hud.below;
 		List<int[]> statuses = statuses(on.getId());
 		if (!boss) { // a boss has its own bar already

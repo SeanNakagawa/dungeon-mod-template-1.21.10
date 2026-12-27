@@ -104,7 +104,12 @@ public final class CutscenePlayer {
 
 	/** What the picture's width is multiplied by, so it's framed the way it was made whatever someone's settings are. */
 	public static float lens() {
-		return playing == null || playing.view == null ? 0 : 56F / Minecraft.getInstance().options.fov().get();
+		if (playing == null || playing.view == null) {
+			return 0;
+		}
+		float[] now = playing.view[Math.min(playing.view.length - 1, tick / 2)];
+		double high = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(now[7]) / 2) / 0.8)); // the bars take some of it
+		return (float) (high / Minecraft.getInstance().options.fov().get());
 	}
 
 	private static View film(float now) {

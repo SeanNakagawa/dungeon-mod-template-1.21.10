@@ -26,7 +26,7 @@ public final class Hall {
 	public static final int SLICES = LAST - FIRST + 1;
 	private static final int OX = (int) Math.floor(MIDDLE.x), OZ = (int) Math.floor(MIDDLE.z), Y = Places.FLOOR;
 
-	private static final BlockState AIR = Blocks.AIR.defaultBlockState(), LIGHT = Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 12);
+	private static final BlockState AIR = Blocks.AIR.defaultBlockState(), LIGHT = Blocks.LIGHT.defaultBlockState().setValue(BlockStateProperties.LEVEL, 15);
 
 	private Hall() {
 	}
@@ -148,7 +148,7 @@ public final class Hall {
 					return Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true);
 				}
 			}
-			return (h == 4 || h == 11) && Math.floorMod(x, 6) == 3 && Math.floorMod(z, 6) == 0 ? LIGHT : AIR;
+			return (h == 4 || h == 11) && Math.floorMod(x, 5) == 3 && Math.floorMod(z, 5) == 0 ? LIGHT : AIR;
 		}
 		if (side <= 16) { // the pillars, and the arches from one to the next
 			if (pillar && h < 11) {
@@ -179,7 +179,7 @@ public final class Hall {
 			if (h == 0 && side >= 24 && random(x, 3, z, 7) == 0) { // it creeps in along the edges, and no further
 				return Blocks.MOSS_CARPET.defaultBlockState();
 			}
-			return h == 3 && Math.floorMod(z, 6) == 0 && side == 21 ? LIGHT : AIR;
+			return h == 3 && Math.floorMod(z, 5) == 0 && side == 21 ? LIGHT : AIR;
 		}
 		return wall(x, side - 26, h, z, bay);
 	}
@@ -285,7 +285,7 @@ public final class Hall {
 		if (side == 12 && z == 18 && h >= 7 && h <= 9) {
 			return banner(x > 0 ? Direction.WEST : Direction.EAST, 9 - h);
 		}
-		return h == 5 && Math.floorMod(x, 6) == 0 && (z == 19 || z == 24) || h == 12 && x == 0 && z == 20 ? LIGHT : AIR;
+		return h == 5 && Math.floorMod(x, 5) == 0 && (z == 18 || z == 22 || z == 26) || h == 12 && x == 0 && z == 20 ? LIGHT : AIR;
 	}
 
 	private static BlockState back(int x, int side, int h, int z) {
