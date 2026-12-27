@@ -239,7 +239,7 @@ public final class Beasts {
 	/** Bits of something shooting out of the floor. */
 	static void column(ServerLevel level, Vec3 at, double radius, Block bits) {
 		for (double high = 0.2; high < 2.6; high += 0.4) {
-			level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, bits.defaultBlockState()), at.x, at.y + high, at.z, 9, radius * 0.4 * (1.2 - high / 3), 0.2, radius * 0.4 * (1.2 - high / 3), 0.25);
+			level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, bits.defaultBlockState()), at.x, at.y + high, at.z, 5, radius * 0.4 * (1.2 - high / 3), 0.2, radius * 0.4 * (1.2 - high / 3), 0.25);
 		}
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.6F, 0.6F);
 	}
