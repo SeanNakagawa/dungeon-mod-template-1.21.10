@@ -679,8 +679,8 @@ final class Finale extends BeastFights.Fight {
 
 	/** The same thing a long way from where it started: a straight front that comes toward you. */
 	private void across(Vec3 middle, double z) {
-		for (int i = -10; i <= 10; i++) {
-			level.sendParticles(new DustParticleOptions(i % 3 == 0 ? 0xD8FFC8 : GREEN, 3), middle.x + i * 1.1, middle.y + 1, middle.z + z, 3, 0.4, 0.9, 0.2, 0);
+		for (int i = -10; i <= 10 && z > -1; i++) { // it stops being drawn before it's in your face
+			level.sendParticles(new DustParticleOptions(i % 3 == 0 ? 0xD8FFC8 : GREEN, 1.7F), middle.x + i * 1.1, middle.y + 0.8, middle.z + z, 1, 0.4, 0.7, 0.2, 0);
 		}
 	}
 
