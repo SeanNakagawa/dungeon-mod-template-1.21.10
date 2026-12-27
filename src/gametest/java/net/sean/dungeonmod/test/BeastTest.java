@@ -207,7 +207,8 @@ public class BeastTest extends SystemsTest {
 		}
 	}
 
-	protected Beast enter(int floor) {
+	/** Into the arena, right as its intro begins. */
+	protected void goTo(int floor) {
 		server(server -> {
 			Hero.unlock(player(server), Layout.FLOORS);
 			hero(server).startFresh();
@@ -226,6 +227,10 @@ public class BeastTest extends SystemsTest {
 		shot("d" + floor + "-intro-0");
 		context.waitTicks(45);
 		shot("d" + floor + "-intro-1");
+	}
+
+	protected Beast enter(int floor) {
+		goTo(floor);
 		waitFor(server -> Dungeon.fight() != null && !Cutscenes.isPlaying(), 400, "the intro never ended");
 		sturdy(true);
 		camera(CameraType.THIRD_PERSON_BACK);

@@ -158,10 +158,13 @@ public class FinaleTest extends BeastTest {
 	}
 
 	private void finale() {
-		Beast body = enter(10);
-		camera(CameraType.THIRD_PERSON_BACK);
-		waitFor(server -> Cutscenes.isPlaying(), 40, "he never raised his hand");
-		watch("f1-summon", 40);
+		goTo(10);
+		Beast body = (Beast) ask(server -> Dungeon.boss());
+		sturdy(true);
+		for (int i = 0; i < 24 && !part().equals("SINS"); i++) {
+			context.waitTicks(20);
+			shot("f1-summon-" + String.format("%02d", i));
+		}
 		waitFor(server -> Dungeon.fight().part().equals("SINS"), 60, "nobody came");
 		camera(CameraType.FIRST_PERSON);
 		stand(0, 0, -34, 0, 6, 0);
@@ -280,8 +283,10 @@ public class FinaleTest extends BeastTest {
 
 	/** Everything skipped, and then nobody touches the Reclaimed. */
 	private void tooLate() {
-		Beast body = enter(10);
-		context.waitTicks(3);
+		goTo(10);
+		Beast body = (Beast) ask(server -> Dungeon.boss());
+		sturdy(true);
+		skip();
 		skip();
 		waitFor(server -> Dungeon.fight().part().equals("SINS"), 60, "skipping lost the Sins");
 		server(server -> Dungeon.fight().hurry());
