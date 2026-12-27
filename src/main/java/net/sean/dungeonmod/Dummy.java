@@ -149,6 +149,12 @@ public class Dummy extends Mob {
 	}
 
 	@Override
+	public void remove(RemovalReason reason) {
+		new Throwable("POWER dummy removed " + reason + " at " + position()).printStackTrace(System.out);
+		super.remove(reason);
+	}
+
+	@Override
 	public void kill(ServerLevel level) {
 		fallApart(level);
 	}
