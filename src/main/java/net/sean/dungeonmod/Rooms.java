@@ -371,7 +371,7 @@ public final class Rooms {
 	public static final int ARENA_SLICES = ARENA_RADIUS * 2 + 5;
 
 	public static void buildArena(ServerLevel level, int slice) {
-		int cx = (int) Math.floor(ARENA.x), cz = (int) Math.floor(ARENA.z), y = Places.FLOOR - 1, half = ARENA_RADIUS + 2, tall = 13;
+		int cx = (int) Math.floor(ARENA.x), cz = (int) Math.floor(ARENA.z), y = Places.FLOOR - 1, half = ARENA_RADIUS + 2, tall = 18;
 		int i = slice - half;
 		RandomSource random = RandomSource.create(slice * 17L);
 		Look look = look(Layout.Kind.BOSS);

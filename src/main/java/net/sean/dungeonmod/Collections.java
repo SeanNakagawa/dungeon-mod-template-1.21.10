@@ -45,6 +45,9 @@ public final class Collections {
 	}
 
 	private static final Map<String, List<Prize>> ALL = Map.of(
+			"hollow_stag", prizes(1, null, "Antlerbreaker", ModItems.HEARTWOOD_LOCKET),
+			"reliquary", prizes(3, null, "Tomb Raider", ModItems.MORTAR),
+			"aurelia", prizes(5, null, "Last Suitor", ModItems.HOURGLASS),
 			"gate_warden", prizes(1, null, "Gatecrasher", ModItems.WARDENS_OATH),
 			"unburied", prizes(2, "unburied_will", "The Gravedigger", ModItems.UNBURIED_GREATSWORD),
 			"old_root", prizes(3, "old_growth", "Rootcutter", ModItems.HEARTWOOD_LOCKET),

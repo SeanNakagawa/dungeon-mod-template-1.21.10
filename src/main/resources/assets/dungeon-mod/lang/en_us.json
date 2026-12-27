@@ -115,5 +115,6 @@
   "item.dungeon-mod.tanglespark_wand": "Tanglespark Wand",
   "item.dungeon-mod.moonweight_tome": "Moonweight Tome",
   "item.dungeon-mod.skipstone_staff": "Skipstone Staff",
-  "item.dungeon-mod.nullneedle_wand": "Nullneedle Wand"
+  "item.dungeon-mod.nullneedle_wand": "Nullneedle Wand",
+  "entity.dungeon-mod.beast": "Something from the Catacombs"
 }

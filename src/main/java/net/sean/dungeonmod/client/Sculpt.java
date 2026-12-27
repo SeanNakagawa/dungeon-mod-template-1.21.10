@@ -122,6 +122,33 @@ public final class Sculpt {
 		return all;
 	}
 
+	int size() {
+		return bones.size();
+	}
+
+	int parent(int bone) {
+		return bones.get(bone).parent;
+	}
+
+	int find(String name) {
+		for (int i = 0; i < bones.size(); i++) {
+			if (bones.get(i).name.equals(name)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Draws it with every joint where these say. */
+	void submit(PoseStack poses, SubmitNodeCollector collector, Matrix4f[] joints, int light, int overlay) {
+		Matrix4f[] places = new Matrix4f[joints.length];
+		for (int i = 0; i < places.length; i++) {
+			Vector3f pivot = bones.get(i).pivot;
+			places[i] = new Matrix4f(joints[i]).translate(-pivot.x, -pivot.y, -pivot.z);
+		}
+		draw(poses, collector, places, light, overlay);
+	}
+
 	/** Draws it standing at the pose stack's origin, looking toward -z. */
 	void submit(PoseStack poses, SubmitNodeCollector collector, Pose pose, int light, int overlay) {
 		Matrix4f[] places = new Matrix4f[bones.size()];
@@ -131,6 +158,10 @@ public final class Sculpt {
 			places[i] = (bone.parent < 0 ? new Matrix4f() : new Matrix4f(places[bone.parent])).translate(bone.pivot).rotateZ(bone.turn.z + more.z).rotateY(bone.turn.y + more.y).rotateX(bone.turn.x + more.x)
 					.translate(-bone.pivot.x, -bone.pivot.y, -bone.pivot.z);
 		}
+		draw(poses, collector, places, light, overlay);
+	}
+
+	private void draw(PoseStack poses, SubmitNodeCollector collector, Matrix4f[] places, int light, int overlay) {
 		collector.submitCustomGeometry(poses, RenderTypes.entityCutout(texture), (last, buffer) -> {
 			for (int i = 0; i < places.length; i++) {
 				emit(last, buffer, places[i], bones.get(i).sides, light, overlay, false);
@@ -146,9 +177,12 @@ public final class Sculpt {
 	}
 
 	private static void emit(PoseStack.Pose last, VertexConsumer buffer, Matrix4f place, float[] sides, int light, int overlay, boolean glows) {
+		if (sides.length == 0 || Math.abs(place.m00()) + Math.abs(place.m01()) + Math.abs(place.m02()) < 0.004F) {
+			return; // shrunk to nothing
+		}
 		Vector3f corner = new Vector3f(), out = new Vector3f();
 		for (int at = 0; at < sides.length; at += SIZE) {
-			place.transformDirection(out.set(sides[at + 20], sides[at + 21], sides[at + 22]));
+			place.transformDirection(out.set(sides[at + 20], sides[at + 21], sides[at + 22])).normalize();
 			for (int i = 0; i < 4; i++) {
 				place.transformPosition(corner.set(sides[at + i * 3], sides[at + i * 3 + 1], sides[at + i * 3 + 2]));
 				buffer.addVertex(last, corner.x, corner.y, corner.z).setColor(-1).setUv(sides[at + 12 + i * 2], sides[at + 13 + i * 2]).setOverlay(overlay).setLight(light)

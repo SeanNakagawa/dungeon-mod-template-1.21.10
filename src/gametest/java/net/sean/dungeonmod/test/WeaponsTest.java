@@ -407,7 +407,7 @@ public class WeaponsTest extends SystemsTest {
 		context.waitTicks(4);
 		float after = ask(server -> hero(server).arms.hookMeter());
 		System.out.println("POWER hooks: one combo on two dealt " + lost(a) + " and " + lost(b) + ", meter " + after);
-		check(after >= 30 && after % 3 == 0, "3% for each enemy hit, but it's at " + after);
+		check(after >= 30 && after % 5 == 0, "5% for each enemy hit, but it's at " + after);
 		check(ask(server -> Status.has(a, Status.BLEED)), "the X should make it bleed");
 		server(server -> hero(server).arms.setHookMeter(80));
 		context.waitTicks(95);

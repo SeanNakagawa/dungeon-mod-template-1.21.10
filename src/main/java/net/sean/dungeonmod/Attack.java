@@ -23,6 +23,9 @@ public final class Attack {
 	BiConsumer<Brain, Integer> onWarning = (brain, tick) -> {
 	};
 	Predicate<Brain> when = brain -> true;
+	/** What a Beast's model does with it, and the second in that move to start from. */
+	String clip = "";
+	double from;
 	boolean follow; // keeps turning toward its target while warning
 
 	/** warn, active and rest are ticks. */
@@ -31,6 +34,12 @@ public final class Attack {
 		this.warn = warn;
 		this.active = active;
 		this.rest = rest;
+	}
+
+	public Attack clip(String clip, double from) {
+		this.clip = clip;
+		this.from = from;
+		return this;
 	}
 
 	/** Only used when the target is this close and this far. */

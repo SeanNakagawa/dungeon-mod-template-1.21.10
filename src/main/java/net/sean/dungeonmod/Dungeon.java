@@ -211,9 +211,9 @@ public final class Dungeon {
 	/** Sends one more enemy into a room, already awake. type and elite can be left to chance with null and false. */
 	static Foe send(ServerLevel level, Layout.Room room, Archetype type, boolean elite, boolean extra) {
 		RandomSource random = level.getRandom();
-		List<Part> roster = roster(room.kind).stream().filter(part -> part.firstFloor <= floor && (type == null ? part.type != Archetype.SUPPORT : part.type == type)).toList();
+		List<Part> roster = roster(room.kind).stream().filter(part -> part.firstFloor <= floor && (type == null ? part.type.role != Archetype.Role.HELP : part.type.role == type.role && !(type == Archetype.SUPPORT && part.beast != null))).toList();
 		if (roster.isEmpty()) {
-			roster = java.util.Arrays.stream(Layout.Kind.values()).filter(Layout.Kind::hasMobs).flatMap(kind -> roster(kind).stream()).filter(part -> part.type == type).toList();
+			roster = java.util.Arrays.stream(Layout.Kind.values()).filter(Layout.Kind::hasMobs).flatMap(kind -> plain(kind).stream()).filter(part -> part.type == type).toList();
 		}
 		Part part = roster.get(random.nextInt(roster.size()));
 		List<Vec3> avoid = fighters(level).stream().map(Entity::position).toList();
@@ -892,14 +892,40 @@ public final class Dungeon {
 	}
 
 	/** One way a room can put an enemy together. Listing one twice makes it more common. */
-	private record Part(EntityType<? extends Mob> body, Archetype type, net.minecraft.world.item.Item weapon, boolean small, int firstFloor) {
+	private record Part(EntityType<? extends Mob> body, Archetype type, net.minecraft.world.item.Item weapon, boolean small, int firstFloor, Beasts.Kind beast) {
 		Part(EntityType<? extends Mob> body, Archetype type, net.minecraft.world.item.Item weapon) {
-			this(body, type, weapon, false, 1);
+			this(body, type, weapon, false, 1, null);
+		}
+
+		Part(EntityType<? extends Mob> body, Archetype type, net.minecraft.world.item.Item weapon, boolean small, int firstFloor) {
+			this(body, type, weapon, small, firstFloor, null);
+		}
+
+		Part(Beasts.Kind beast) {
+			this(beast, 1);
+		}
+
+		Part(Beasts.Kind beast, int firstFloor) {
+			this(Beast.TYPE, beast.type, null, false, firstFloor, beast);
 		}
 	}
 
 	/** Who lives where. Every room has someone up front, and most have someone behind them. */
 	private static List<Part> roster(Layout.Kind kind) {
+		return switch (kind) {
+			case BONES -> List.of(new Part(Beasts.MOSSBOUND), new Part(Beasts.OSSUARY_GUARD), new Part(Beasts.GRAVE_ARCHER), new Part(Beasts.GRAVE_ARCHER), new Part(Beasts.BRIARBOUND), new Part(Beasts.MOSSBOUND),
+					new Part(Beasts.MOURNER, 2), new Part(Beasts.VIGIL, 3));
+			case NEST -> List.of(new Part(Beasts.THORNCRAWLER), new Part(Beasts.BRIARHOUND), new Part(Beasts.SPORELING), new Part(Beasts.SPORELING), new Part(Beasts.CRYPTWEAVER), new Part(Beasts.ROTGRUB), new Part(Beasts.BRIARHOUND));
+			case BARRACKS -> List.of(new Part(Beasts.OSSUARY_GUARD), new Part(Beasts.RELICBEARER), new Part(Beasts.GRAVEHOOK), new Part(Beasts.GRAVE_ARCHER), new Part(Beasts.BRIARBOUND), new Part(Beasts.MOURNER), new Part(Beasts.PALLWALKER, 3),
+					new Part(Beasts.VIGIL, 4));
+			case EMBER -> plain(kind); // the one place roots don't go
+			default -> List.of(new Part(Beasts.MOSSBOUND), new Part(Beasts.SPORELING), new Part(Beasts.SPORELING), new Part(Beasts.GRAVEBLOOM), new Part(Beasts.ROTGRUB), new Part(Beasts.BRIARHOUND), new Part(Beasts.GRAVEHOOK, 2),
+					new Part(Beasts.GNARLEROT, 2), new Part(Beasts.MOURNER, 2));
+		};
+	}
+
+	/** The game's own mobs with our ways of fighting. Ember rooms still use them, and anything that asks for an archetype. */
+	private static List<Part> plain(Layout.Kind kind) {
 		return switch (kind) {
 			case BONES -> List.of(new Part(EntityTypes.HUSK, Archetype.BRUISER, null), new Part(EntityTypes.SKELETON, Archetype.RANGER, Items.BOW),
 					new Part(EntityTypes.STRAY, Archetype.RANGER, Items.BOW), new Part(EntityTypes.SKELETON, Archetype.ASSASSIN, Items.IRON_SWORD),
@@ -934,7 +960,7 @@ public final class Dungeon {
 		for (int i = 0; i < count; i++) {
 			Part part = i == 0 ? roster.getFirst() : roster.get(random.nextInt(roster.size()));
 			// A few of these go a long way.
-			if (part.type == Archetype.SUPPORT && healers++ >= 1 + floor / 5 || part.type == Archetype.CASTER && casters++ >= 2) {
+			if (part.type.role == Archetype.Role.HELP && healers++ >= 1 + floor / 5 || (part.type == Archetype.CASTER || part.beast == Beasts.GRAVEBLOOM) && casters++ >= 2) {
 				part = roster.getFirst();
 			}
 			boolean sure = i == 1 && encounter.is(RoomModifier.EMPOWERED);
@@ -968,7 +994,30 @@ public final class Dungeon {
 	}
 
 	private static Foe foe(ServerLevel level, Part part, Vec3 at, int strength, int home, List<Modifier> modifiers, float health) {
+		return foe(level, part, null, at, strength, home, modifiers, health);
+	}
+
+	/** One of these monsters, for testing. look can be null for a random one. */
+	public static Foe spawnBeast(ServerLevel level, Beasts.Kind kind, String look, Vec3 at, int strength, int home, List<Modifier> modifiers) {
+		return foe(level, new Part(kind), look, at, strength, home, modifiers, 1);
+	}
+
+	/** Called or brought back by another one. It's worth nothing, so nobody can farm them. */
+	static Foe raise(ServerLevel level, Beasts.Kind kind, String look, Vec3 at, int strength, int home, float health) {
+		Foe foe = foe(level, new Part(kind), look, at, strength, home, List.of(), health);
+		summoned.add(foe.mob);
+		if (Run.now() != null) {
+			Run.now().facts.killsMost--;
+		}
+		foe.wake();
+		return foe;
+	}
+
+	private static Foe foe(ServerLevel level, Part part, String look, Vec3 at, int strength, int home, List<Modifier> modifiers, float health) {
 		Mob mob = spawn(level, part.body, at, part.weapon == null ? ItemStack.EMPTY : new ItemStack(part.weapon));
+		if (mob instanceof Beast beast) {
+			beast.become(look != null ? look : part.beast.looks.get(level.getRandom().nextInt(part.beast.looks.size())));
+		}
 		mob.setBaby(part.small);
 		homes.put(mob, home);
 		if (Run.now() != null) {
@@ -993,29 +1042,30 @@ public final class Dungeon {
 
 	/** Any archetype in a fitting body, for testing and for bosses that call for help. */
 	public static Foe spawnFoe(ServerLevel level, Archetype type, Vec3 at, int strength, int home, List<Modifier> modifiers) {
-		Part part = java.util.Arrays.stream(Layout.Kind.values()).filter(Layout.Kind::hasMobs).flatMap(kind -> roster(kind).stream()).filter(option -> option.type == type).findFirst().get();
+		Part part = java.util.Arrays.stream(Layout.Kind.values()).filter(Layout.Kind::hasMobs).flatMap(kind -> plain(kind).stream()).filter(option -> option.type == type).findFirst().get();
 		return foe(level, part, at, strength, home, modifiers, 1);
 	}
 
-	/** Weaker than a boss, with some of the same attacks. */
+	private static final List<Beasts.Kind> MINIBOSSES = List.of(Beasts.MARROWBLOOM, Beasts.DREADRINGER, Beasts.CHOIR);
+
+	/** Weaker than a boss, and a fight of its own. */
 	public static Mob miniboss(ServerLevel level, Layout.Room room, Vec3 at, int players) {
+		return miniboss(level, room, at, players, MINIBOSSES.get(level.getRandom().nextInt(MINIBOSSES.size())));
+	}
+
+	public static Mob miniboss(ServerLevel level, Layout.Room room, Vec3 at, int players, Beasts.Kind kind) {
 		RandomSource random = level.getRandom();
 		int strength = Formulas.mobLevel(floor, 1) + 2;
-		boolean knight = random.nextBoolean();
-		Mob mob = spawn(level, knight ? EntityTypes.WITHER_SKELETON : EntityTypes.VINDICATOR, at, new ItemStack(knight ? Items.IRON_SWORD : Items.IRON_AXE));
+		Beast mob = ((Beast) spawn(level, Beast.TYPE, at, ItemStack.EMPTY)).become(kind.looks.get(random.nextInt(kind.looks.size())));
 		homes.put(mob, room.id);
 		if (Run.now() != null) {
 			Run.now().facts.killsMost++;
 			Run.now().facts.minisMost++;
 		}
-		Brain brain = Brain.give(mob).steady();
+		Brain.give(mob).steady();
 		List<Modifier> modifiers = Modifier.pick(Math.min(2, Modifier.most(floor)), random);
-		Foe foe = Foe.give(mob, Archetype.BRUISER, strength, floor, room.id, modifiers, 4.2F * party(players));
-		brain.only(1, Attacks.strike(11, 3.2, 22).weight(2), Attacks.slam(24, 3.4, 34).every(70), knight ? Attacks.charge(20, 2.4, 11, 30).every(90) : Attacks.swipe(18, 120, 5, 28).every(70))
-				.phase(0.5, Attacks.strike(9, 3.2, 22), Attacks.slam(20, 3.6, 34).every(60), Attacks.shockwave(22, 2, 3, 28).every(130), knight ? Attacks.charge(17, 2.4, 12, 30).every(70) : Attacks.swipe(15, 120, 5.5, 28).every(50));
-		set(mob, Attributes.SCALE, knight ? 1.35 : 1.6);
-		String name = knight ? "Fallen Knight" : "Gate Breaker";
-		foe.name(name);
+		Foe foe = Foe.give(mob, kind.type, strength, floor, room.id, modifiers, 6.6F * party(players));
+		foe.name(kind.label);
 		mob.setCustomNameVisible(true);
 		ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), mob.getCustomName(), BossEvent.BossBarColor.PINK, BossEvent.BossBarOverlay.PROGRESS);
 		minis.put(mob, bar);

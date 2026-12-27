@@ -34,6 +34,7 @@ public class DungeonMod implements ModInitializer {
 		Gear.register();
 		ModItems.register();
 		Dummy.register();
+		Beast.register();
 		Net.register();
 		Hero.register();
 		Equipment.register();
@@ -188,6 +189,7 @@ public class DungeonMod implements ModInitializer {
 				.then(Commands.literal("foe").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
 						.then(Commands.argument("type", StringArgumentType.word()).suggests((context, builder) -> {
 							Archetype.all().forEach(type -> builder.suggest(type.id));
+							Beasts.all().forEach(kind -> builder.suggest(kind.id));
 							return builder.buildFuture();
 						}).executes(context -> foe(context, "")).then(Commands.argument("modifier", StringArgumentType.word()).suggests((context, builder) -> {
 							for (Modifier modifier : Modifier.values()) {
@@ -220,10 +222,15 @@ public class DungeonMod implements ModInitializer {
 	private static int foe(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, String modifier) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		Archetype type = Archetype.byId(StringArgumentType.getString(context, "type"));
-		if (type == null) {
+		Beasts.Kind kind = Beasts.byId(StringArgumentType.getString(context, "type"));
+		if (type == null && kind == null) {
 			return 0;
 		}
 		java.util.List<Modifier> modifiers = java.util.Arrays.stream(Modifier.values()).filter(one -> one.name().equalsIgnoreCase(modifier)).toList();
+		if (kind != null) {
+			Dungeon.spawnBeast(player.level(), kind, null, player.position().add(Hero.of(player).ahead().scale(6)), Formulas.mobLevel(Dungeon.floor(), 0), -1, modifiers).wake();
+			return 1;
+		}
 		Dungeon.spawnFoe(player.level(), type, player.position().add(Hero.of(player).ahead().scale(6)), Formulas.mobLevel(Dungeon.floor(), 0), -1, modifiers).wake();
 		return 1;
 	}

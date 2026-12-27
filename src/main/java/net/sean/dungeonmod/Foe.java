@@ -34,6 +34,7 @@ public final class Foe {
 	private static final float BASE_HEALTH = 28; // in the game's own health
 	private static final int KEEP_TARGET = 60; // ticks before it even thinks about someone else
 	private static final double SWITCH = 1.3; // and then they have to be this much more interesting
+	private static final float BRACED = 0.25F; // behind a shield or a stone
 	private static final double NOTICE = 13; // how far a waiting enemy sees you
 
 	private static final Map<Mob, Foe> ALL = new HashMap<>();
@@ -68,6 +69,9 @@ public final class Foe {
 	private float roomDamage = 1;
 	/** From its room: faster when hurt, and after anyone who's alone. */
 	boolean roomFrenzy, hunts;
+	/** Doesn't take a step for now. */
+	boolean still;
+	private int braced;
 	/** A place it goes for instead of players, unless one gets close. */
 	Vec3 siege;
 
@@ -105,7 +109,7 @@ public final class Foe {
 		}
 		foe.brain.power(Formulas.mobDamage(level)).pause(type.pause).phase(1, type.attacks.apply(floor).toArray(Attack[]::new))
 				.waitFor(() -> foe.awake && squad(foe).mayAttack(foe, now));
-		foe.name(mob.getType().getDescription().getString());
+		foe.name(mob instanceof Beast beast ? beast.kind().label : mob.getType().getDescription().getString());
 		return foe;
 	}
 
@@ -171,6 +175,7 @@ public final class Foe {
 	public static void clearAll() {
 		ALL.clear();
 		SQUADS.clear();
+		Beasts.clearAll();
 		LATER.clear();
 	}
 
@@ -293,7 +298,7 @@ public final class Foe {
 		if (type != Archetype.RANGER) {
 			mob.setAggressive(true); // rangers only raise their bow to shoot
 		}
-		if (brain.isAttacking()) {
+		if (brain.isAttacking() || still) {
 			lastSeen = null;
 			return;
 		}
@@ -350,7 +355,7 @@ public final class Foe {
 
 	/** It wants to go somewhere and isn't getting there. First it tries another way, and in the end it's put somewhere open. */
 	private void unstick() {
-		if (special || going == null || brain.isAttacking() || Status.isHelpless(mob) || !awake) {
+		if (special || still || going == null || brain.isAttacking() || Status.isHelpless(mob) || !awake) {
 			stuck = 0;
 			lastSeen = null;
 			return;
@@ -510,7 +515,7 @@ public final class Foe {
 		if (foe == null) {
 			return damage;
 		}
-		return Formulas.afterDefense(damage, foe.defense() * (foe.defense() > 0 ? 1 - Math.min(100, through) / 100 : 1)) * (now < foe.guarded ? Modifier.GUARD : 1);
+		return Formulas.afterDefense(damage, foe.defense() * (foe.defense() > 0 ? 1 - Math.min(100, through) / 100 : 1)) * (now < foe.guarded ? Modifier.GUARD : 1) * (now < foe.braced ? BRACED : 1);
 	}
 
 	public float defense() {
@@ -594,6 +599,19 @@ public final class Foe {
 	Foe hurtFriend() {
 		return squad.foes.stream().filter(foe -> foe != this && foe.mob.isAlive() && foe.mob.distanceTo(mob) < 18 && foe.mob.getHealth() < foe.mob.getMaxHealth() * 0.85F)
 				.min(java.util.Comparator.comparingDouble(foe -> foe.mob.getHealth() / foe.mob.getMaxHealth())).orElse(null);
+	}
+
+	/** Takes a lot less damage for a moment. */
+	void brace(int ticks) {
+		braced = now + ticks;
+	}
+
+	int home() {
+		return home;
+	}
+
+	boolean isBig() {
+		return special || Dungeon.isMini(mob);
 	}
 
 	void shelter(int ticks) {

@@ -31,6 +31,13 @@ public final class Archetype {
 	Footwork feet = Footwork.ADVANCE;
 	IntFunction<List<Attack>> attacks = floor -> List.of();
 
+	/** For one kind of monster only, so it has no id. */
+	Archetype(String label, Role role) {
+		id = "";
+		this.label = label;
+		this.role = role;
+	}
+
 	private Archetype(String id, String label, Role role) {
 		this.id = id;
 		this.label = label;
@@ -46,7 +53,7 @@ public final class Archetype {
 		return List.copyOf(ALL.values());
 	}
 
-	private Archetype body(double health, double defense, double speed, double push) {
+	Archetype body(double health, double defense, double speed, double push) {
 		this.health = (float) health;
 		this.defense = (float) defense;
 		this.speed = speed;
@@ -55,21 +62,21 @@ public final class Archetype {
 	}
 
 	/** Stays between near and far blocks from players. */
-	private Archetype stands(double near, double far, Footwork feet) {
+	Archetype stands(double near, double far, Footwork feet) {
 		this.near = near;
 		this.far = far;
 		this.feet = feet;
 		return this;
 	}
 
-	private Archetype sees(Eyes eyes, double dodge) {
+	Archetype sees(Eyes eyes, double dodge) {
 		this.eyes = eyes;
 		this.dodge = dodge;
 		return this;
 	}
 
 	/** pause is ticks between attacks. The list can grow with the floor. Damage is for level 1. */
-	private Archetype fights(int pause, IntFunction<List<Attack>> attacks) {
+	Archetype fights(int pause, IntFunction<List<Attack>> attacks) {
 		this.pause = pause;
 		this.attacks = attacks;
 		return this;

@@ -171,6 +171,9 @@ public final class Brain {
 			}
 		}
 		if (Status.isHelpless(mob)) { // frozen halfway through
+			if (attack != null) {
+				drop();
+			}
 			attack = null;
 			resting = Math.max(resting, 8);
 			return;
@@ -255,11 +258,23 @@ public final class Brain {
 		attack = next;
 		tick = 0;
 		face();
+		if (mob instanceof Beast beast && !next.clip.isEmpty()) {
+			beast.play(next.clip, next.from);
+		}
 		next.onWarn.accept(this);
 	}
 
-	private void changePhase() {
+	/** Its attack is over before it was. */
+	private void drop() {
+		if (mob instanceof Beast beast) {
+			beast.rest();
+			sealed = false;
+		}
 		attack = null;
+	}
+
+	private void changePhase() {
+		drop();
 		later.clear();
 		untouchable = PHASE_BREAK;
 		resting = 10;

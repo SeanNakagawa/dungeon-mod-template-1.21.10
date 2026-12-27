@@ -28,6 +28,13 @@ public final class Cutscene {
 	static {
 		// Placeholder: the same shots for every boss, with its own name.
 		for (Bosses.Boss boss : Bosses.ALL) {
+			if (boss.id().equals("hollow_stag") || boss.id().equals("reliquary")) { // these don't fit in the usual picture
+				new Cutscene("intro_" + boss.id()).fade(22, 14, true)
+						.shot(70, 13, 2, -17, 0, 4, 0, 7, 2.5, -15, 0, 5, 0)
+						.shot(45, -6, 1, -9, 0, 6, 0, -4, 1.6, -11, 0, 6.5, 0).title(76, 38, boss.name(), boss.title())
+						.fade(107, 8, false);
+				continue;
+			}
 			new Cutscene("intro_" + boss.id()).fade(22, 14, true)
 					.shot(70, 9, 2.5, -12, 0, 2, 0, 5, 3, -9, 0, 3, 0)
 					.shot(45, -3, 1.2, -5, 0, 3.2, 0, 3, 1.6, -5, 0, 3.6, 0).title(76, 38, boss.name(), boss.title())

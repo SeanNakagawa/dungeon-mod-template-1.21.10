@@ -14,7 +14,10 @@ public final class Bosses {
 	}
 
 	public static final List<Boss> ALL = List.of(
-			new Boss("gate_warden", "The Gate Warden", "Keeper of this floor", 1, 0xB06CFF, BossFights.Warden::new),
+			new Boss("gate_warden", "The Gate Warden", "Keeper of this floor", 3, 0xB06CFF, BossFights.Warden::new),
+			new Boss("hollow_stag", "The Hollow Stag", "Everyone who was buried here", 1, 0x9BC26B, BeastFights.Stag::new),
+			new Boss("reliquary", "The Graven Reliquary", "It was only ever a tomb", 5, 0xB8AE90, BeastFights.Reliquary::new),
+			new Boss("aurelia", "Aurelia, the Eternal Bloom", "She has been young for a very long time", 9, 0x9A6BEA, BeastFights.Aurelia::new),
 			new Boss("unburied", "The Unburied", "They never took the sword out of his hands", 2, 0xC8D0D8, BossFights.Unburied::new),
 			new Boss("old_root", "Old Root", "It was here before the stairs", 4, 0x7BE07A, BossFights.OldRoot::new),
 			new Boss("widow", "The Chained Widow", "She asked for the chains", 6, 0x9FE8E0, BossFights.Widow::new),

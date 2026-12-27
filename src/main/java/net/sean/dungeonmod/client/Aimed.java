@@ -486,7 +486,7 @@ final class Aimed {
 			int side = motion == Motion.FLAIL_LASH_RIGHT ? 1 : -1;
 			float back = 1 - smooth(0.12F, 0.32F, part), home = smooth(0.55F, 1, part);
 			Rig whip = new Rig(), wound = new Rig();
-			wound.at.set(side > 0 ? 0.56F : -0.22F, 1.86F, -0.55F);
+			wound.at.set(side > 0 ? 0.62F : -0.3F, 1.66F, -1.02F);
 			wound.way.set(0.35F * side, 0.62F, 0.7F);
 			whip.at.set(side > 0 ? 0.08F : 0.3F, 1.5F, -1);
 			whip.way.set(-0.12F * side, 0.12F, -1);
@@ -498,7 +498,7 @@ final class Aimed {
 			float up = smooth(0, 0.25F, part);
 			double a = clock * 0.75;
 			Rig high = new Rig();
-			high.at.set(0.2F + (float) Math.cos(a) * 0.07F, 1.98F, -0.78F + (float) Math.sin(a) * 0.07F);
+			high.at.set(0.44F + (float) Math.cos(a) * 0.07F, 1.62F, -1.12F + (float) Math.sin(a) * 0.07F);
 			high.way.set((float) Math.cos(a) * 0.55F, 0.8F, (float) Math.sin(a) * 0.55F);
 			rig.mix(high, up);
 			rig.left.lerp(new Vector3f(-0.34F, 1.4F, -0.7F), up);
