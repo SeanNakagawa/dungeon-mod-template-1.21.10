@@ -7,9 +7,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,19 +30,13 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** A training dummy. Every weapon and spell works on it like on any enemy, but it never loses health, moves or goes away. Only an empty hand in creative breaks it. */
 public class Dummy extends Mob {
-	/** The looks, which are also the names of the files in assets/dungeon-mod/sculpts. */
-	public static final String[] LOOKS = {"dummy_scarecrow", "dummy_squire", "dummy_oak"};
-
 	private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, DungeonMod.id("training_dummy"));
 	public static final EntityType<Dummy> TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, KEY,
 			EntityType.Builder.<Dummy>of(Dummy::new, MobCategory.MISC).sized(0.9F, 2.75F).eyeHeight(2.1F).clientTrackingRange(8).build(KEY));
-	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Dummy.class, EntityDataSerializers.INT);
 
 	private static final double STIFF = 0.42, CALM = 0.82, SWING = 0.17;
 
@@ -64,11 +55,10 @@ public class Dummy extends Mob {
 		FabricDefaultAttributeRegistry.register(TYPE, createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.MOVEMENT_SPEED, 0));
 	}
 
-	public static Dummy place(ServerLevel level, Vec3 at, float yaw, int look) {
+	public static Dummy place(ServerLevel level, Vec3 at, float yaw) {
 		Dummy dummy = TYPE.create(level, EntitySpawnReason.TRIGGERED);
 		dummy.snapTo(at.x, at.y, at.z, yaw, 0);
 		dummy.yBodyRot = dummy.yHeadRot = yaw;
-		dummy.entityData.set(LOOK, look);
 		level.addFreshEntity(dummy);
 		return dummy;
 	}
@@ -91,32 +81,10 @@ public class Dummy extends Mob {
 				}
 			}
 		}
-		for (int i = 0; i < LOOKS.length; i++) {
-			place(level, new Vec3(i == 1 ? 9.5 : 8.5, Places.FLOOR, -15.5 - i * 3), 90, i);
+		for (int i = 0; i < 3; i++) {
+			place(level, new Vec3(i == 1 ? 9.5 : 8.5, Places.FLOOR, -15.5 - i * 3), 90);
 		}
 		level.setBlock(done, Blocks.BEDROCK.defaultBlockState(), 2);
-	}
-
-	public String look() {
-		return LOOKS[Mth.clamp(entityData.get(LOOK), 0, LOOKS.length - 1)];
-	}
-
-	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		super.defineSynchedData(builder);
-		builder.define(LOOK, 0);
-	}
-
-	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
-		super.addAdditionalSaveData(output);
-		output.putInt("look", entityData.get(LOOK));
-	}
-
-	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-		super.readAdditionalSaveData(input);
-		entityData.set(LOOK, input.getIntOr("look", 0));
 	}
 
 	// ---- Hits ----
@@ -251,11 +219,8 @@ public class Dummy extends Mob {
 
 	/** Puts one down, looking at whoever placed it. */
 	static final class Kit extends Item {
-		private final int look;
-
-		Kit(Properties properties, int look) {
+		Kit(Properties properties) {
 			super(properties);
-			this.look = look;
 		}
 
 		private static boolean isFree(Level level, BlockPos at) {
@@ -269,7 +234,7 @@ public class Dummy extends Mob {
 				return InteractionResult.FAIL;
 			}
 			if (context.getLevel() instanceof ServerLevel level) {
-				place(level, Vec3.atBottomCenterOf(at), Math.round((context.getRotation() + 180) / 45) * 45, look);
+				place(level, Vec3.atBottomCenterOf(at), Math.round((context.getRotation() + 180) / 45) * 45);
 				level.playSound(null, at, SoundEvents.ARMOR_STAND_PLACE, SoundSource.BLOCKS, 0.8F, 0.9F);
 				ItemStack stack = context.getItemInHand();
 				if (context.getPlayer() == null || !context.getPlayer().isCreative()) {

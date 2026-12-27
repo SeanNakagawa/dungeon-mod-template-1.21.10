@@ -38,7 +38,7 @@ Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. W
 
 Every item is in the Dungeon Mod tab of the creative menu.
 
-Three training dummies stand by the dungeon gate. Everything works on them and shows its damage, and they never lose health or move. In creative, one punch with an empty hand breaks one. You can place more from the creative menu.
+Three training dummies stand by the dungeon gate. Everything works on them and shows its damage, and they never lose health or move. In creative, one punch with an empty hand breaks one. You can place more with the Training Dummy item.
 
 Don't run it together with the tricking mod yet. They use some of the same keys.
 

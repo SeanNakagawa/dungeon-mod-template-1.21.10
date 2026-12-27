@@ -123,7 +123,7 @@ public class DummyTest extends SystemsTest {
 		shot("y6-broken");
 		context.waitTicks(80);
 		check(ask(server -> all(server).size()) == 2, "a fist in creative should break one for good, and there are " + ask(server -> all(server).size()));
-		server(server -> player(server).getInventory().setItem(0, new ItemStack(ModItems.DUMMIES.get(0))));
+		server(server -> player(server).getInventory().setItem(0, new ItemStack(ModItems.TRAINING_DUMMY)));
 		stand(6.6, -12.5, -90, 45);
 		context.getInput().pressMouse(RIGHT);
 		context.waitTicks(12);

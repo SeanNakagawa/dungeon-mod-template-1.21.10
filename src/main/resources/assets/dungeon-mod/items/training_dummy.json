@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "dungeon-mod:item/dummy_scarecrow"
+    "model": "dungeon-mod:item/training_dummy"
   }
 }

@@ -1,8 +1,6 @@
 {
+  "item.dungeon-mod.training_dummy": "Training Dummy",
   "entity.dungeon-mod.training_dummy": "Training Dummy",
-  "item.dungeon-mod.dummy_scarecrow": "Training Dummy (Scarecrow)",
-  "item.dungeon-mod.dummy_squire": "Training Dummy (Hay Squire)",
-  "item.dungeon-mod.dummy_oak": "Training Dummy (Old Oak Post)",
   "item.dungeon-mod.coin": "Coin",
   "item.dungeon-mod.coin_stack": "Coin Stack",
   "item.dungeon-mod.chisel": "Chisel",

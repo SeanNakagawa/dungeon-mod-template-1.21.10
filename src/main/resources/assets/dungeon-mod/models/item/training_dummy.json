@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "dungeon-mod:item/dummy_scarecrow"
+    "layer0": "dungeon-mod:item/training_dummy"
   }
 }

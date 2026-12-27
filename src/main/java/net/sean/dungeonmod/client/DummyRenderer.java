@@ -1,6 +1,5 @@
 package net.sean.dungeonmod.client;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,19 +16,16 @@ import org.joml.Vector3f;
 /** Draws the training dummies, and rocks them when they're hit. */
 final class DummyRenderer extends EntityRenderer<Dummy, DummyRenderer.State> {
 	static final class State extends EntityRenderState {
-		private String look;
 		private float yaw, flash;
 		private float[] lean;
 	}
 
-	private final Map<String, Sculpt> looks = new HashMap<>();
+	private final Sculpt sculpt;
 
 	DummyRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 0.5F;
-		for (String look : Dummy.LOOKS) {
-			looks.put(look, Sculpt.load(context.getResourceManager(), look));
-		}
+		sculpt = Sculpt.load(context.getResourceManager(), "training_dummy");
 	}
 
 	@Override
@@ -40,7 +36,6 @@ final class DummyRenderer extends EntityRenderer<Dummy, DummyRenderer.State> {
 	@Override
 	public void extractRenderState(Dummy dummy, State state, float partial) {
 		super.extractRenderState(dummy, state, partial);
-		state.look = dummy.look();
 		state.yaw = dummy.getYRot();
 		state.lean = dummy.lean(partial);
 		state.flash = dummy.hurtTime > 7 ? 0.2F : 0;
@@ -54,7 +49,7 @@ final class DummyRenderer extends EntityRenderer<Dummy, DummyRenderer.State> {
 		// Its front is -z, so leaning forward is a turn below zero.
 		float[] lean = state.lean;
 		Sculpt.Pose pose = new Sculpt.Pose(Map.of("body", new Vector3f(-lean[0], 0, -lean[1]), "head", new Vector3f(-lean[2] * 1.4F, 0, -lean[3] * 1.4F)));
-		looks.get(state.look).submit(poses, collector, pose, state.lightCoords, OverlayTexture.pack(OverlayTexture.u(state.flash), OverlayTexture.v(false)));
+		sculpt.submit(poses, collector, pose, state.lightCoords, OverlayTexture.pack(OverlayTexture.u(state.flash), OverlayTexture.v(false)));
 		poses.popPose();
 	}
 }
