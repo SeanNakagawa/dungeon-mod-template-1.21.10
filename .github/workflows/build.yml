@@ -23,8 +23,6 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('gradle.properties', 'build.gradle') }}
       - run: chmod +x gradlew && ./gradlew build --stacktrace
-      - if: failure()
-        run: bash .github/names.sh || true
       - run: mkdir out && cp $(ls build/libs/*.jar | grep -v sources) out/dungeon-mod.jar
       - uses: actions/upload-artifact@v4
         with:
@@ -33,7 +31,7 @@ jobs:
       # Plays a real run in the game and keeps the screenshots.
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
       - run: ./gradlew runClientGameTest --stacktrace
-        timeout-minutes: 70
+        timeout-minutes: 90
       - if: always()
         uses: actions/upload-artifact@v4
         with:

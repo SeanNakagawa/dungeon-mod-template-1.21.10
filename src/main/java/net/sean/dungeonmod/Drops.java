@@ -25,7 +25,7 @@ public final class Drops {
 			Map.entry("reliquary", List.of(new Entry(ModItems.MORTAR, 0.08), new Entry(ModItems.TWIN_BAND, 0.06), new Entry(ModItems.WIDOWS_CHAIN, 0.05))),
 			Map.entry("aurelia", List.of(new Entry(ModItems.HOURGLASS, 0.12), new Entry(ModItems.MAGISTERS_EYE, 0.06), new Entry(ModItems.SINGULARITY, 0.04))),
 			Map.entry("Marrowbloom", List.of(new Entry(ModItems.BROKEN_CREST, 0.06))),
-			Map.entry("The Mycelial Choir", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 0.05))),
+			Map.entry("Mycelial Choir", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 0.05))),
 			Map.entry("Dreadringer", List.of(new Entry(ModItems.GATEBREAKER, 0.06))),
 			Map.entry("elite", List.of(new Entry(ModItems.BROKEN_CREST, 0.002), new Entry(ModItems.WARDENS_OATH, 0.001))),
 			Map.entry("secret", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 1), new Entry(ModItems.BROKEN_CREST, 1), new Entry(ModItems.WARDENS_OATH, 1), new Entry(ModItems.CRIMSON_CHALICE, 0.5), new Entry(ModItems.BELLOWS, 0.4), new Entry(ModItems.MORTAR, 0.4))));

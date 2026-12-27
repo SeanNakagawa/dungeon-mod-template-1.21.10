@@ -740,7 +740,7 @@ public final class Beasts {
 				}
 			}))), "dreadringer").body(3, 5.4, 0.72, 2).dies(8).made(Blocks.DEEPSLATE_BRICKS, SoundEvents.BELL_BLOCK, SoundEvents.DEEPSLATE_BREAK, SoundEvents.DEEPSLATE_STEP);
 
-	public static final Kind CHOIR = new Kind("choir", "The Mycelial Choir", fights("Miniboss", Archetype.Role.BACK, 1, 10, 0, 1, 0, 40, STAYS, FAR, 0, 22, floor -> List.of(
+	public static final Kind CHOIR = new Kind("choir", "Mycelial Choir", fights("Miniboss", Archetype.Role.BACK, 1, 10, 0, 1, 0, 40, STAYS, FAR, 0, 22, floor -> List.of(
 			// Every voice on its own beat, each one a ring from where it stands.
 			move("cacophony", 1.2, 6).range(0, 26).weight(1.4).every(120).onStrike(brain -> {
 				for (int i = 0; i < 6; i++) {

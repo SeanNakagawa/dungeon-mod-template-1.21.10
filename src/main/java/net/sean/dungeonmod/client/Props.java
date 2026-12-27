@@ -106,6 +106,9 @@ public final class Props {
 				}
 				Vec3 at = new Vec3(Mth.lerp(partial, before.x(), now.x()), Mth.lerp(partial, before.y(), now.y()), Mth.lerp(partial, before.z(), now.z()));
 				float yaw = Mth.rotLerp(partial, before.yaw(), now.yaw()), pitch = Mth.lerp(partial, before.pitch(), now.pitch());
+				if (at.distanceTo(camera) < 0.5 + now.size() * 0.6) {
+					continue; // right in your face, like the head of a flail on its way back
+				}
 				item(client, poses, collector, camera, at, shown.stack, yaw, pitch, now.spin(), now.size(), ticks + partial);
 			}
 			for (AbstractClientPlayer player : client.level.players()) {
