@@ -375,9 +375,8 @@ public class SystemsTest extends PlaythroughTest {
 						check(ask(server -> net.sean.dungeonmod.Disc.count()) == 0, "it never came back");
 					} else {
 						check(ask(server -> Thrown.stuck(hero(server))) == 1, "it should still be in there");
-						server(server -> hero(server).press(Slot.SECONDARY));
-						context.waitTicks(25);
-						check(ask(server -> Thrown.count()) == 0, "it never came back");
+						context.waitTicks(105);
+						check(ask(server -> Thrown.count()) == 0, "it should be gone after 5 seconds");
 					}
 				}
 				// And how fast it really goes when you hold the button.

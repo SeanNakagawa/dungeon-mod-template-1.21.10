@@ -1,6 +1,6 @@
 # Dungeon Mod
 
-Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, a mage with 44 spells, twelve ranged weapons with their own right clicks, placeholder balance everywhere, and ten floors of randomly generated catacombs with six bosses.
+Classes, a town, and co-op dungeon runs for Minecraft Java 26.3 (Fabric). Early days: a finished berserker, a mage with 44 spells, twelve ranged weapons with their own right clicks, placeholder balance everywhere, and ten floors of randomly generated catacombs with nine bosses.
 
 ## Play it
 
@@ -77,13 +77,13 @@ The main hand decides which one you have. Each type has one cooldown, so a secon
 
 | Weapon | Left click | Right click |
 | --- | --- | --- |
-| Shortsword | Slash, off hand, thrust, off hand, then both blades cross. Hits build **Momentum**, up to 10 stacks of 2% attack speed. Misses and waiting lose it | **Blade Flurry**: 8 strikes, 4 with one sword. Every two that land add a stack |
-| Dagger | Four quick strikes an attack. Much more likely to crit from behind. 10% slower with a different weapon in the other hand | **Phantom Rush**: a dash that makes whoever you pass bleed. Press again right away to go back to the exact spot. 15% attack speed until you do, or can't anymore |
+| Shortsword | Slash, off hand, thrust, off hand, then both blades cross. Hits build **Momentum**, up to 10 stacks of 2% attack speed. It only fades after 3 seconds without hitting anyone | **Blade Flurry**: 8 strikes, 4 with one sword. Every two that land add a stack |
+| Dagger | Four quick strikes an attack. Much more likely to crit from behind. 10% slower with a different weapon in the other hand | **Phantom Rush**: a dash that makes whoever you pass bleed. Press again within a second to go back to the exact spot, and only then the 7 second cooldown begins. 15% attack speed until you do, or can't anymore |
 | Flail | **Chain Strike**: out to 10 blocks, stops at the first enemy and knocks it onward, then reels back in. Pierce makes it go through more | **Chain Cyclone**: hold to spin it up, let go for a sweep. More charge is wider, further and harder |
 | Longsword | Wide, slow cleaves | **Defensive Stance**: hold to block the front. It uses **Guard Integrity** instead of a cooldown: 25% to raise it, broken at 0. Left click while blocking is a **Guard Counter** for 45% |
 | War Hammer | **Crushing Momentum**: swings side to side, and every swing builds a stage, hit or miss. Each is faster, 3 and 4 hit harder, and 4 knocks enemies down. The first swing stops in front of you, and after 1.5 seconds without another it goes back to dragging behind you | **Earthshatter**: uses all your Momentum. The more you had, the wider and harder |
 | Guard Spear | One precise thrust, 5 blocks. Whoever stands right behind takes half | **Lance Dash**: hold to charge for up to 4 seconds, steer with A and D, and carry up to five enemies. Let go to throw them off bleeding. Left click with 1 to 3 caught is the **Impaling Reversal**, with 4 or 5 the **Spear Vault**. Walls and bosses stop you |
-| Hook Swords | **Weaver**: seven quick cuts, the last one an X that bleeds. Every enemy hit fills the meter by 3% | **Hook Arts**, paid with the meter, see below |
+| Hook Swords | **Weaver**: seven quick cuts, the last one an X that bleeds. Every enemy hit fills the meter by 5% | **Hook Arts**, paid with the meter, see below |
 
 ### Ranged weapons
 
@@ -95,14 +95,14 @@ Left click shoots, right click does this. The numbers are under `marksman` in th
 | Shortbow | Quick arrows | **Fan Volley**: 9 arrows at once |
 | Crossbow | Hold to wind it up. Goes through 2 enemies and some armor | **Piercing Bolt**: loads a bolt that goes through 6 and most armor |
 | Repeating Crossbow | Hold for a steady stream | **Overload**: 4 seconds of faster fire, then a short rest |
-| Hand Crossbows | Left and right take turns | **Bolt Fan**: 7 bolts |
-| Heavy Ballista | Hold for a long time, then one huge bolt that kicks you back | **Anchor Shot**: sticks, then bursts, pushes and slows |
+| Hand Crossbows | Left and right take turns | **Bolt Fan**: hold up to 3 seconds with the crossbows crossed, let go to fling 9 bolts. The longer, the tighter, up to 1.5 seconds |
+| Heavy Ballista | Hold for a long time, then one huge bolt that kicks you back | **Anchor Shot**: a huge bolt that carries off up to 3 enemies and knocks everyone else aside. It blows up when it's full, on walls and bosses, or after 5 seconds |
 | Flintlock Rifle | Hits at once | **Scope**: 3.2 times zoom |
 | Flintlock Pistol | Hits at once | **Iron sights**: 1.5 times zoom and a steady hand |
-| Throwing Knife, Tomahawk, Javelin | Stay in enemies and walls | **Rend**: rips all of them out at once. More in one enemy is more damage each |
-| Chakram | Bounces up to 7 times | **Recall**: brings it back early |
+| Throwing Knife, Tomahawk, Javelin | Stay in enemies and walls | **Rend**: for 5 seconds you throw 15% faster, and everything you throw is ripped out at the end and hits a second time. Right click again to do it early |
+| Chakram | Bounces up to 7 times | **Recall**: brings it back early, 0.3 seconds after the throw at the soonest |
 | Cinder Bellows (Epic) | A cone of fire | **Backdraft**: one wide burst that throws them back |
-| Rivet Mortar (Epic) | A grenade that bounces and blows up | **Cluster Payload**: splits into 6 |
+| Rivet Mortar (Epic) | A grenade that bounces and blows up. Never crits | **Cluster Payload**: splits into 6 |
 
 - A shot in the head always crits. Your Crit Chance then becomes the chance for an **enhanced crit**, which adds twice as much.
 - Drawing a bow slows you down. Swapping weapons drops the charge, and doesn't reset any cooldown.
@@ -187,16 +187,29 @@ Upgrades that last until the run ends:
 - **A Runic Altar**: two cards, each with something good and something bad for the whole party until the run ends. One person at a time, one card per altar.
 - **A Wandering Peddler.**
 
+### Who lives there
+
+Everything in Crypt, Bones, Nest and Barracks rooms is from the Overgrown Catacombs, in 28 looks. Ember rooms still have Minecraft's own mobs. `/dungeon foe <name>` calls any of them.
+
+- **Everywhere**: Mossbound Skeleton, Briarhound, Gravebloom, Rotgrub, Sporeling, Briarbound, Relicbearer, Gravehook, Grave Archer, Ossuary Guard, Thorncrawler, Cryptweaver.
+- **From floor 2**: Gnarlerot, and the Candle Mourner, who calls back whoever died last unless you hurt her while she does. **From floor 3**: Pallwalker and Vigil Statue, which only moves while nobody looks at it.
+- **Minibosses**: Marrowbloom, the Dreadringer, and the Mycelial Choir.
+
+What they do is in `Beasts.java`, the three big ones are in `BeastFights.java`. Their models are in `sculpts`, and every move of theirs in `beasts`, recorded from the design pages.
+
 ### Bosses
 
 | Floor | Boss | The trick |
 | --- | --- | --- |
+| 1 | The Hollow Stag | Make it charge into a wall. While it's stunned it takes more damage. When it throws back its head, run |
 | 2 | The Unburied | Dodge his combo, then hit him while he's winded |
+| 3 and 7 | The Gate Warden | A bit of everything |
 | 4 | Old Root | Survive until its heart opens |
+| 5 | The Graven Reliquary | A tomb on legs. Jump over the rings, stay away from its doors when they open, and hit it after a crash |
 | 6 | The Chained Widow | Right click the stones under the gold lights until enough are lit at once, then hit her while she's chained |
 | 8 | The Brothers Hollow | Bring both down close together. A stand-in |
+| 9 | Aurelia, the Eternal Bloom | She gets older the more you hurt her, and her magic gets worse and bigger |
 | 10 | The Pale Magister | Beat his students to bring him down |
-| Others | The Gate Warden | A bit of everything |
 
 Beating the same boss 1, 5, 10, 25 and 50 times gives rewards to claim under U.
 

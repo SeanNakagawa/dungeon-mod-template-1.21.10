@@ -488,7 +488,7 @@ final class BeastFights {
 			});
 		}
 
-		/** Takes years from everyone near her. Get away, or hide. */
+		/** Takes years from everyone near her. Get away. */
 		private Attack drain() {
 			return new Attack("drain", 22, 62, 14).clip("drain", 0).range(0, 14).onWarn(brain -> Net.mark(level, Area.circle(brain.mob.getX(), brain.mob.getZ(), 9), brain.y(), 84, Net.HARM, false)).onActive((brain, tick) -> {
 				if (tick % 2 != 0) {
@@ -511,7 +511,7 @@ final class BeastFights {
 		/** Her signature. She turns the clock back over the whole arena until it slips. Then all the years come back at once. */
 		private Attack rejuvenation() {
 			return Beasts.move("rejuvenation", 6.5, 8).range(0, 60).onWarn(brain -> {
-				say("Desperate Rejuvenation", "Hurt her while the magic slips, then get behind something or far away");
+				say("Desperate Rejuvenation", "Hurt her while the magic slips, then get out of the circle");
 				Net.mark(level, Area.circle(MIDDLE.x, MIDDLE.z, 13), brain.y(), 130, Net.HARM, true);
 				brain.mob.teleportTo(MIDDLE.x, MIDDLE.y, MIDDLE.z);
 				petals(MIDDLE, 80);
