@@ -189,7 +189,7 @@ Upgrades that last until the run ends:
 
 ### Who lives there
 
-Everything in Crypt, Bones, Nest and Barracks rooms is from the Overgrown Catacombs, in 28 looks. Ember rooms still have Minecraft's own mobs. `/dungeon foe <name>` calls any of them.
+Everything in Crypt, Bones, Nest and Barracks rooms is from the Overgrown Catacombs, 16 kinds in 33 looks. Ember rooms still have Minecraft's own mobs. `/dungeon foe <name>` calls any of them.
 
 - **Everywhere**: Mossbound Skeleton, Briarhound, Gravebloom, Rotgrub, Sporeling, Briarbound, Relicbearer, Gravehook, Grave Archer, Ossuary Guard, Thorncrawler, Cryptweaver.
 - **From floor 2**: Gnarlerot, and the Candle Mourner, who calls back whoever died last unless you hurt her while she does. **From floor 3**: Pallwalker and Vigil Statue, which only moves while nobody looks at it.
