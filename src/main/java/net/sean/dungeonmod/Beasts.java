@@ -1266,7 +1266,9 @@ public final class Beasts {
 				brain.sound(SoundEvents.CHEST_OPEN, 1.4F, 0.7F);
 				Vec3 from = front(brain, 1.4).add(0, 1.8, 0);
 				for (int i = 0; i < 9; i++) {
-					Vec3 way = brain.ahead().yRot((float) nextWide(brain, 0.45)).add(0, nextWide(brain, 0.06) - 0.06, 0).normalize();
+					ServerPlayer target = brain.target(); // two of them go right at you, the rest wherever they like
+					Vec3 way = i < 2 && target != null ? target.getBoundingBox().getCenter().subtract(from).normalize()
+							: brain.ahead().yRot((float) nextWide(brain, 0.45)).add(0, nextWide(brain, 0.06) - 0.06, 0).normalize();
 					Bolt.from(brain.mob).at(from).speed(0.9 + i * 0.03).size(0.3).range(14).color(0xE0B94F).look(Items.GOLD_NUGGET, Net.Prop.TUMBLE, 1.1).quiet().onHit((player, far) -> brain.hurt((ServerPlayer) player, 8, Vec3.ZERO)).fire(way);
 				}
 			}))).body(2.2, 2.8, SIN, 1.63 * SIN).dies(3).made(Blocks.GOLD_BLOCK, SoundEvents.CREAKING_SWAY, SoundEvents.CREAKING_DEATH, SoundEvents.CHAIN_STEP);

@@ -111,6 +111,11 @@ public final class Dungeon {
 		}
 	}
 
+	/** Another world, so nobody has picked a floor yet. */
+	static void firstFloor() {
+		floor = 1;
+	}
+
 	public static void reset() {
 		phase = Phase.LOBBY;
 		timer = built = portal = 0;

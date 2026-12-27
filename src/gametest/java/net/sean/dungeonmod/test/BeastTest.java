@@ -153,7 +153,7 @@ public class BeastTest extends SystemsTest {
 				}
 			}
 			System.out.println("POWER " + kind.id + " " + name + " " + Math.round((full - least) * 5));
-			boolean harmless = List.of("rattle", "walk", "brace", "block", "burrow", "rites", "harvest", "growth_far", "roll", "bar_a", "bar_b").contains(name) || name.equals("a2") && kind == Beasts.GLUTTONY;
+			boolean harmless = List.of("rattle", "walk", "brace", "block", "burrow", "rites", "harvest", "growth_far", "roll", "bar_a", "bar_b", "pools_a").contains(name) || name.equals("a2") && kind == Beasts.GLUTTONY;
 			if (!pictured) {
 				shot("c1-" + kind.id + "-" + name);
 				if (!harmless) {

@@ -65,6 +65,7 @@ public class DungeonMod implements ModInitializer {
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Hero.forget(handler.player));
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Dungeon.reset();
+			Dungeon.firstFloor();
 			Hero.forgetAll();
 			Foe.clearAll();
 			Brain.clearAll();
