@@ -13,7 +13,7 @@ public final class Cutscenes {
 	private static final Set<UUID> watching = new HashSet<>(), skipping = new HashSet<>();
 	private static int left;
 	private static Runnable after;
-	private static boolean skipped;
+	private static boolean skipped, must, whole;
 	private static java.util.function.IntConsumer during;
 	private static int now;
 
@@ -28,9 +28,17 @@ public final class Cutscenes {
 		return left > 0 && watching.contains(player.getUUID());
 	}
 
+	/** The same, but everyone has to see all of it. */
+	static void playAll(String id, List<ServerPlayer> players, Vec3 at, float yaw, Runnable next) {
+		must = true;
+		play(id, players, at, yaw, next);
+	}
+
 	/** at is the middle of it and yaw is which way is forward. after runs when it's over, skipped or not. */
 	public static void play(String id, List<ServerPlayer> players, Vec3 at, float yaw, Runnable next) {
 		Cutscene cutscene = Cutscene.get(id);
+		whole = must;
+		must = false;
 		if (cutscene == null || players.isEmpty()) {
 			next.run();
 			return;
@@ -43,7 +51,7 @@ public final class Cutscenes {
 		after = next;
 		for (ServerPlayer player : players) {
 			watching.add(player.getUUID());
-			Net.tell(player, "cutscene", id + " " + at.x + " " + at.y + " " + at.z + " " + yaw);
+			Net.tell(player, "cutscene", id + " " + at.x + " " + at.y + " " + at.z + " " + yaw + (whole ? " whole" : ""));
 		}
 	}
 
@@ -58,7 +66,7 @@ public final class Cutscenes {
 	}
 
 	public static void vote(ServerPlayer player) {
-		if (isWatching(player) && skipping.add(player.getUUID())) {
+		if (!whole && isWatching(player) && skipping.add(player.getUUID())) {
 			tellVotes(player);
 		}
 	}
@@ -80,7 +88,7 @@ public final class Cutscenes {
 		if (during != null) {
 			during.accept(now++);
 		}
-		boolean everyone = skipping.containsAll(watching);
+		boolean everyone = skipping.containsAll(watching) && (!whole || watching.isEmpty());
 		if (--left <= 0 || everyone) {
 			skipped = everyone && left > 0;
 			online.stream().filter(p -> watching.contains(p.getUUID())).forEach(p -> Net.tell(p, "cutscene", ""));

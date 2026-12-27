@@ -424,10 +424,17 @@ final class Finale extends BeastFights.Fight {
 			}
 		}
 		scene.before.run();
-		Cutscenes.play(scene.film, watching, at, 0, () -> {
+		// The first time, you see how it goes. After that a vote skips it.
+		boolean known = watching.stream().allMatch(player -> Hero.of(player).progress.bosses.getOrDefault(boss.id(), 0) > 0);
+		Runnable after = () -> {
 			remove("creatures");
 			play(Cutscenes.wasSkipped() ? List.of() : scenes.subList(1, scenes.size()), then);
-		});
+		};
+		if (known) {
+			Cutscenes.play(scene.film, watching, at, 0, after);
+		} else {
+			Cutscenes.playAll(scene.film, watching, at, 0, after);
+		}
 		Cutscenes.during(tick -> cue(film[0], tick + from));
 	}
 

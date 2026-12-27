@@ -17,7 +17,7 @@ public final class CutscenePlayer {
 	private static double yaw;
 	private static int tick;
 	private static String votes = "";
-	private static boolean voted;
+	private static boolean voted, whole; // nobody skips this one
 	private static CameraType before;
 	private static long ended;
 	private static boolean follows; // right after another one, so the bars are already there
@@ -49,6 +49,7 @@ public final class CutscenePlayer {
 		follows = running;
 		votes = "";
 		voted = false;
+		whole = parts.length > 5;
 		before = client.options.getCameraType();
 		client.options.setCameraType(CameraType.THIRD_PERSON_BACK); // so you can see yourself in it
 		client.gui.setScreen(null);
@@ -75,7 +76,7 @@ public final class CutscenePlayer {
 			stop();
 			return;
 		}
-		if (client.options.keyJump.isDown() && !voted) { // your own vote, whoever else already pressed it
+		if (client.options.keyJump.isDown() && !voted && !whole) { // your own vote, whoever else already pressed it
 			voted = true;
 			ClientPlayNetworking.send(new Net.Act("skip", ""));
 		}
@@ -170,6 +171,9 @@ public final class CutscenePlayer {
 			if (part >= 0 && part <= 1) {
 				graphics.fill(0, 0, wide, high, (int) ((fade.in() ? 1 - part : part) * 255) << 24);
 			}
+		}
+		if (whole) {
+			return;
 		}
 		String skip = (voted ? "Waiting for the others" : "Press " + Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage().getString() + " to skip") + (votes.isEmpty() ? "" : ", " + votes + " ready");
 		graphics.text(font, skip, wide - font.width(skip) - 10, high - Math.max(12, bar / 2 + 4), 0xFFC3B2D1, true);

@@ -34,9 +34,9 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | Tab: party board | Health, kills, damage, healing and ultimates, in the dungeon |
 | Alt + click in the inventory | Locks an item so it can't be salvaged or moved by sorting |
 
-Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon essence <amount>`, `/dungeon unlock` (all floors), `/dungeon loot` (a random item), `/dungeon reward` (pick 1 of 3), `/dungeon foe <type> [modifier]` (one enemy to try things on), `/dungeon cutscene boss_intro`. `/dungeon upgrades` (unlock every permanent upgrade), `/dungeon ultimate` (fill it, and reset cooldowns), `/dungeon boss` (skip to this floor's boss), `/dungeon try <thing>` (put an event, a room modifier, an altar, peddler, trap or secret in the room you're in), `/dungeon reload` (read the balance file again).
+Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. With cheats on, for testing: `/dungeon xp <amount>`, `/dungeon coins <amount>`, `/dungeon essence <amount>`, `/dungeon unlock` (all floors), `/dungeon loot` (a random item), `/dungeon reward` (pick 1 of 3), `/dungeon foe <type> [modifier]` (one enemy to try things on), `/dungeon cutscene intro_throne_knight`. `/dungeon upgrades` (unlock every permanent upgrade), `/dungeon ultimate` (fill it, and reset cooldowns), `/dungeon boss` (skip to this floor's boss), `/dungeon try <thing>` (put an event, a room modifier, an altar, peddler, trap or secret in the room you're in), `/dungeon reload` (read the balance file again).
 
-Every item is in the Dungeon Mod tab of the creative menu.
+Every item is in the Dungeon Mod tab of the creative menu, and the 19 building blocks of the throne room have a tab of their own, Dungeon Blocks. Banners go under each other: the first is the top, the last the tip.
 
 Three training dummies stand by the dungeon gate. Everything works on them and shows its damage, and they never lose health or move. In creative, one punch with an empty hand breaks one. You can place more with the Training Dummy item.
 
@@ -193,23 +193,26 @@ Everything in Crypt, Bones, Nest and Barracks rooms is from the Overgrown Cataco
 
 - **Everywhere**: Mossbound Skeleton, Briarhound, Gravebloom, Rotgrub, Sporeling, Briarbound, Relicbearer, Gravehook, Grave Archer, Ossuary Guard, Thorncrawler, Cryptweaver.
 - **From floor 2**: Gnarlerot, and the Candle Mourner, who calls back whoever died last unless you hurt her while she does. **From floor 3**: Pallwalker and Vigil Statue, which only moves while nobody looks at it.
-- **Minibosses**: Marrowbloom, the Dreadringer, and the Mycelial Choir.
+- **Minibosses**: Marrowbloom, the Dreadringer, the Mycelial Choir, the Headsman (once its axe is stuck, hit it), the Lantern Procession (its fire keeps burning you), the Pallbearer (hit it while the lid is open), and the Gatekeeper (jump the first chain, crouch under the second).
 
-What they do is in `Beasts.java`, the three big ones are in `BeastFights.java`. Their models are in `sculpts`, and every move of theirs in `beasts`, recorded from the design pages.
+What they do is in `Beasts.java`. The bosses are in `BeastFights.java`, `Seraph.java` and `Finale.java`. Their models are in `sculpts`, and every move of theirs in `beasts`, recorded from the design pages.
 
 ### Bosses
 
 | Floor | Boss | The trick |
 | --- | --- | --- |
-| 1 | The Hollow Stag | Make it charge into a wall. While it's stunned it takes more damage. When it throws back its head, run |
-| 2 | The Unburied | Dodge his combo, then hit him while he's winded |
-| 3 and 7 | The Gate Warden | A bit of everything |
-| 4 | Old Root | Survive until its heart opens |
-| 5 | The Graven Reliquary | A tomb on legs. Jump over the rings, stay away from its doors when they open, and hit it after a crash |
-| 6 | The Chained Widow | Right click the stones under the gold lights until enough are lit at once, then hit her while she's chained |
-| 8 | The Brothers Hollow | Bring both down close together. A stand-in |
-| 9 | Aurelia, the Eternal Bloom | She gets older the more you hurt her, and her magic gets worse and bigger |
-| 10 | The Pale Magister | Beat his students to bring him down |
+| 1 | The Unburied | Dodge his combo, then hit him while he's winded. A stand-in |
+| 2 | The Hollow Stag | Make it charge into a wall. While it's stunned it takes more damage. When it throws back its head, run |
+| 3 | Old Root | Survive until its heart opens. A stand-in |
+| 4 | The Graven Reliquary | A tomb on legs. Jump over the rings, stay away from its doors when they open, and hit it after a crash |
+| 5 | The Chained Widow | Right click the stones under the gold lights until enough are lit at once, then hit her while she's chained. A stand-in |
+| 6 | The Hanged Seraph | Nothing hurts the stone. Wait for the vines between two pieces to stretch and turn red, and cut those. Six times, piece by piece |
+| 7 | The Brothers Hollow | Bring both down close together. A stand-in |
+| 8 | Aurelia, the Eternal Bloom | She gets older the more you hurt her, and her magic gets worse and bigger |
+| 9 | The Pale Magister | Beat his students to bring him down. A stand-in |
+| 10 | The Throne Knight, and then the Grand Wizard | Below |
+
+**Floor 10** has a room of its own. The Knight stays on his throne and sends the Seven Sins: nothing kills them, so survive for a minute. When he gets up, jump over his first swing. Beat him, and the story takes over until the Wizard's fight begins. The first time everyone sees all of it, after that a vote skips it. Below 30% health the Wizard starts Reclamation: tear the Reclaimed apart within 50 seconds, or nobody walks out.
 
 Beating the same boss 1, 5, 10, 25 and 50 times gives rewards to claim under U.
 
@@ -276,7 +279,9 @@ Brain.give(mob)
 
 Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon`, and smaller ones for regular enemies: `strike`, `stab`, `lunge`, `snipe`, `burst`, `hex`, `mend`, `shelter`. The first number is mostly the warning time in ticks (20 is a second). Ground warnings come from the same shape as the hit, so what you see is what hurts. For a new attack, use `new Attack(...)` and copy one from `Attacks.java`.
 
-**A cutscene.** One line per shot in `Cutscene.java`: how long, where the camera starts and looks, where it ends and looks. Play it with `Cutscenes.play`.
+**A cutscene.** One line per shot in `Cutscene.java`: how long, where the camera starts and looks, where it ends and looks. Play it with `Cutscenes.play`. The ones on floor 10 were filmed on the design page: cameras and lines are in `data/dungeon-mod/films.json`, and `Finale.java` says who's in them.
+
+**Someone who only stands there.** `Actor.place` puts any model anywhere and has it do any of its moves. Nothing can hit it. `Grow.java` has roots, vines, thorns, flowers and cages.
 
 **A spell or ability.** Add it in `Abilities.java`. `Spell.java` and `Bolt.java` have the building blocks: beams, zones, chains, fans, rings and projectiles. `Status.java` has burn, bleed, chill, freeze, stun, weak and exposed.
 
@@ -321,7 +326,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Secrets.java`, `Altar.java`, `Merchant.java`, `Npc.java`: things to find, and people who sell.
 - `Aim.java`, `Pings.java`, `Combos.java`: picking a target, pings, and combined ultimates.
 - `Layout.java`: plans a dungeon: sizes per floor, room shapes, doors, and what each room is.
-- `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
+- `Rooms.java`: turns the plan into blocks, and builds the arena. `Hall.java` builds the throne room, and `HallBlocks.java` has its blocks. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
 - `LootRules.java`, `FloorItem.java`: the loot filter, and who can see what's on the floor.
 - `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `MarksmanTest` and `SpellTest` try every ranged weapon and every spell, and `DummyTest` hits the training dummies. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
