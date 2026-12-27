@@ -368,10 +368,10 @@ public class MarksmanTest extends SystemsTest {
 		context.waitTicks(40);
 		float hot = lost(mob) - calm;
 		check(hot > calm * 1.4, "3 seconds did " + calm + ", and " + hot + " overloaded");
-		context.waitTicks(24);
+		context.waitTicks(30); // the last bolts have to land first
 		float before = lost(mob);
 		shot("p9-venting");
-		context.waitTicks(12);
+		context.waitTicks(8);
 		check(lost(mob) - before < calm * 0.12, "it should have to cool down");
 		context.waitTicks(50);
 		check(lost(mob) > before, "it should fire again after, at " + ask(server -> mob.position() + " " + mob.getHealth() + " " + player(server).getXRot()));

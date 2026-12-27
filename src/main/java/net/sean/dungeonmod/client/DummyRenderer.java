@@ -43,7 +43,7 @@ final class DummyRenderer extends EntityRenderer<Dummy, DummyRenderer.State> {
 		state.look = dummy.look();
 		state.yaw = dummy.getYRot();
 		state.lean = dummy.lean(partial);
-		state.flash = dummy.hurtTime > 6 ? 0.35F : 0;
+		state.flash = dummy.hurtTime > 7 ? 0.2F : 0;
 	}
 
 	@Override

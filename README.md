@@ -38,6 +38,8 @@ Commands: `/dungeon town`, `/dungeon ready`, `/dungeon kit`, `/dungeon leave`. W
 
 Every item is in the Dungeon Mod tab of the creative menu.
 
+Three training dummies stand by the dungeon gate. Everything works on them and shows its damage, and they never lose health or move. In creative, one punch with an empty hand breaks one. You can place more from the creative menu.
+
 Don't run it together with the tricking mod yet. They use some of the same keys.
 
 ## Classes, stats and skills
@@ -275,6 +277,8 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 **A magic weapon.** An item in `ModItems.java` with a school, and its spell in `Casts.java`.
 
+**Something with its own model.** `client/Sculpt.java` draws them: boxes on bones, each side with its own painted pixels. The model is in `assets/dungeon-mod/sculpts`, and its picture in `textures/entity`. `Dummy.java` and `client/DummyRenderer.java` show how one is used.
+
 **A spell.** Its rules, numbers and description are together in `Magic.java`. How it looks is in `spells/`, which is generated, so change it there only for small things.
 
 **A right click for a weapon.** An `Ability` at the top of `Abilities.java`, its type in `secondary` there, and what it does in `Arms.java`.
@@ -307,4 +311,4 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Rooms.java`: turns the plan into blocks, and builds the arena. `Places.java` builds the town.
 - `client/`: the screens, bars, damage numbers, ground warnings, camera and animations.
 - `LootRules.java`, `FloorItem.java`: the loot filter, and who can see what's on the floor.
-- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `MarksmanTest` and `SpellTest` try every ranged weapon and every spell. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
+- `src/gametest`: plays the mod by itself on every push. `PlaythroughTest` does whole runs, and `SystemsTest` tries every weapon, enemy type and modifier, and a run with a second player. `MarksmanTest` and `SpellTest` try every ranged weapon and every spell, and `DummyTest` hits the training dummies. `ExpansionTest` goes through schools, upgrades, events, modifiers, altars, secrets, every boss and combined ultimates.
