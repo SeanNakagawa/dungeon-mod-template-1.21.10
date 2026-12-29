@@ -17,6 +17,7 @@ public final class Ride {
 	private static final double GRAVITY = 0.0325;
 
 	private static Mode mode = Mode.NONE;
+	private static boolean jumped, after;
 	private static int time, until, stuck;
 	private static float yaw, turning, turn, begin;
 	private static double speed;
@@ -34,6 +35,18 @@ public final class Ride {
 	/** Whether the mouse does nothing. */
 	public static boolean holdsHead() {
 		return mode == Mode.LANCE || mode == Mode.HOLD || mode == Mode.SLAM;
+	}
+
+	/** Velocity Vault has its own jump, which the server does. True while it's waiting for one. */
+	public static boolean takesJump() {
+		boolean down = Minecraft.getInstance().options.keyJump.isDown(), on = ClientState.get(Net.Field.STORED) > 0;
+		if (on && down && !jumped) {
+			ClientPlayNetworking.send(new Net.Act("vault", ""));
+		}
+		boolean held = down && jumped && !on && after; // still the same press as the one that went off
+		after = on || held;
+		jumped = down;
+		return on || held;
 	}
 
 	/** For testing. */

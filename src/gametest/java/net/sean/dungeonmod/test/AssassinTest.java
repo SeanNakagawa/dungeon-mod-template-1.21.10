@@ -58,7 +58,7 @@ public class AssassinTest extends SystemsTest {
 	// ---- Helpers ----
 
 	/** Ready to go: daggers out, this ability on its button, and this much Velocity. */
-	private void ready(String ability, Slot slot, float velocity) {
+	protected void ready(String ability, Slot slot, float velocity) {
 		hold(ModItems.DAGGER);
 		server(server -> {
 			calm(server);
@@ -73,20 +73,20 @@ public class AssassinTest extends SystemsTest {
 		context.waitTicks(1);
 	}
 
-	private Vec3 where() {
+	protected Vec3 where() {
 		return ask(server -> player(server).position());
 	}
 
-	private float lost(Mob mob) {
+	protected float lost(Mob mob) {
 		return ask(server -> 5000 - mob.getHealth());
 	}
 
-	private boolean isUp(String ability) {
+	protected boolean isUp(String ability) {
 		return ask(server -> hero(server).cooldownLeft(Abilities.get(ability)) <= 0);
 	}
 
 	/** Press, then the left click that picks whoever is in the middle. */
-	private void pick(Slot slot) {
+	protected void pick(Slot slot) {
 		press(slot);
 		context.waitTicks(4);
 		press(Slot.PRIMARY);
@@ -94,7 +94,7 @@ public class AssassinTest extends SystemsTest {
 
 	// ---- The branch ----
 
-	private void tree() {
+	protected void tree() {
 		hold(ModItems.DAGGER);
 		server(server -> {
 			hero(server).become(HeroClass.BERSERKER);
@@ -296,7 +296,7 @@ public class AssassinTest extends SystemsTest {
 		check(lost(alone) > 0, "alone, it should take both");
 	}
 
-	private void calmly() {
+	protected void calmly() {
 		server(SystemsTest::calm);
 		context.waitTicks(3);
 	}

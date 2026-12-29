@@ -28,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class Assassin {
 	public static final String FLASHSTEP = "flashstep", RICOCHET = "ricochet", DEAD_STOP = "dead_stop", EYEWALL = "eyewall";
+	private static final Set<String> OURS = Set.of(FLASHSTEP, RICOCHET, DEAD_STOP, EYEWALL, Assaults.UPDRAFT, Assaults.REWIND, Assaults.VAULT, Assaults.SONIC_BREAK, Assaults.PERFORATION, Assaults.CROSSCUT,
+			Assaults.AFTERSHOCK, Assaults.WINDBREAK, Assaults.CHAIN_REACTION, Assaults.THOUSANDFOLD, Assaults.NEGATIVE_ZONE, Assaults.INCISION);
 	/** The skill that turns the bar on, and the choice that opens the branch. */
 	public static final String VELOCITY = "velocity", PATH = "assassin";
 
@@ -39,7 +41,7 @@ public final class Assassin {
 	final class Trip {
 		private final List<Vec3> path = new ArrayList<>();
 		private final Map<Integer, List<Runnable>> events = new HashMap<>();
-		private final Vec3 from = hero.player.position();
+		private Vec3 from = hero.player.position();
 		private Vec3 last = from;
 		private int at;
 		private boolean fixed; // the bar doesn't move while this runs
@@ -70,6 +72,35 @@ public final class Assassin {
 			return this;
 		}
 
+		/** Starts here instead of where the server last saw them, for one that follows another. */
+		Trip from(Vec3 at) {
+			from = last = at;
+			return this;
+		}
+
+		/** The bar stands still, and this is what they show meanwhile. */
+		Trip fixed(int action) {
+			fixed = true;
+			this.action = action;
+			return this;
+		}
+
+		/** What happens instead of the rest if they're stopped. */
+		Trip cut(Runnable what) {
+			cut = what;
+			return this;
+		}
+
+		Vec3 end() {
+			return last;
+		}
+
+		/** After this many ticks. */
+		Trip at(int tick, Runnable what) {
+			events.computeIfAbsent(tick, key -> new ArrayList<>()).add(what);
+			return this;
+		}
+
 		/** Once they're this far. */
 		Trip then(Runnable what) {
 			events.computeIfAbsent(path.size(), tick -> new ArrayList<>()).add(what);
@@ -82,6 +113,7 @@ public final class Assassin {
 	}
 
 	private final Hero hero;
+	final Assaults more;
 	private int now;
 	private float velocity;
 	private boolean full, learned;
@@ -93,6 +125,7 @@ public final class Assassin {
 
 	Assassin(Hero hero) {
 		this.hero = hero;
+		more = new Assaults(hero, this);
 	}
 
 	private static Config.Assassin config() {
@@ -109,6 +142,7 @@ public final class Assassin {
 	}
 
 	static void abilities() {
+		Assaults.abilities();
 		Abilities.add(Ability.of(FLASHSTEP, "Flashstep", "flashstep", PALE, 0, 0, "Dash the way you're moving, around whoever is in between. Holds up to 4 charges. Full Velocity: everyone you pass is nudged aside.", hero -> hero.assassin.flashstep()));
 		Abilities.explain(FLASHSTEP, null, "7 blocks in a tenth of a second", "No damage", "One charge every 3 seconds, up to 4", "Goes through enemies only when there's no gap", "You can still be hit on the way");
 		Abilities.add(Ability.aimed(RICOCHET, "Ricochet", "ricochet", PALE, 0, 160, Aim.Side.ENEMY, 12, "Bounce off one enemy to the next, then back to where you started. Full Velocity: one more enemy.", (hero, target) -> hero.assassin.ricochet(target)));
@@ -145,6 +179,19 @@ public final class Assassin {
 		return learned ? velocity / 100 * config().speed / 100 : 0;
 	}
 
+	/** For testing: whether something is moving them, percent stored for Velocity Vault, and how Chain Reaction shares its strikes. */
+	public boolean isMoving() {
+		return trip != null;
+	}
+
+	public int stored() {
+		return more.shownStored() - 1;
+	}
+
+	public static List<Integer> shares(List<Mob> mobs, int strikes) {
+		return List.copyOf(Assaults.share(mobs, strikes).values());
+	}
+
 	/** For testing. */
 	public void set(float percent) {
 		velocity = percent;
@@ -163,7 +210,7 @@ public final class Assassin {
 	}
 
 	/** A movement ability went off. */
-	private void boost() {
+	void boost() {
 		if (learned && now - boostedAt >= config().boostRest) {
 			boostedAt = now;
 			velocity = Math.min(100, velocity + config().boost);
@@ -232,6 +279,27 @@ public final class Assassin {
 				step();
 			}
 		}
+		more.tick();
+	}
+
+	boolean isBusy() {
+		return trip != null;
+	}
+
+	/** Where they are on their way right now. */
+	Vec3 end() {
+		return trip == null ? hero.player.position() : trip.at == 0 || trip.path.isEmpty() ? trip.from : trip.path.get(Math.min(trip.at, trip.path.size()) - 1);
+	}
+
+	/** Done early, right where they are. */
+	void stopHere() {
+		if (trip != null) {
+			Vec3 here = end();
+			trip.last = here;
+			finish(trip);
+			Net.tell(hero.player, "ride", "stop");
+			hero.unbusy();
+		}
 	}
 
 	private void step() {
@@ -271,10 +339,11 @@ public final class Assassin {
 			hero.arms.act(Arms.FREE);
 			Net.tell(hero.player, "ride", "stop");
 			look(null, 0);
+			hero.unbusy();
 		}
 	}
 
-	private void start(Trip next) {
+	void start(Trip next) {
 		trip = next;
 		hero.busyFor(next.path.size());
 		hero.noFallFor(next.path.size() + 20);
@@ -291,6 +360,7 @@ public final class Assassin {
 
 	void reset() {
 		halt();
+		more.reset();
 		velocity = 0;
 		full = false;
 		steps = 4;
@@ -300,7 +370,7 @@ public final class Assassin {
 	// ---- What the buttons need to know ----
 
 	static boolean isOurs(Ability ability) {
-		return ability != null && (ability.id().equals(FLASHSTEP) || ability.id().equals(RICOCHET) || ability.id().equals(DEAD_STOP) || ability.id().equals(EYEWALL));
+		return ability != null && OURS.contains(ability.id());
 	}
 
 	void refill() {
@@ -337,8 +407,8 @@ public final class Assassin {
 		}
 		return switch (ability.id()) {
 			case FLASHSTEP -> (bend = bend()) == null ? "" : null;
-			case RICOCHET, DEAD_STOP -> beside(hero.player.position(), target, 0.8) == null ? "You can't reach it" : null;
-			default -> null;
+			case RICOCHET, DEAD_STOP, Assaults.PERFORATION, Assaults.THOUSANDFOLD -> beside(hero.player.position(), target, 0.8) == null ? "You can't reach it" : null;
+			default -> more.problem(ability);
 		};
 	}
 
@@ -348,16 +418,16 @@ public final class Assassin {
 		return hero.player.getBoundingBox().move(at.subtract(hero.player.position())).deflate(0.02);
 	}
 
-	private boolean fits(Vec3 at) {
+	boolean fits(Vec3 at) {
 		return hero.world().noCollision(hero.player, box(at));
 	}
 
-	private static Vec3 body(Vec3 feet) {
+	static Vec3 body(Vec3 feet) {
 		return feet.add(0, 0.95, 0);
 	}
 
 	/** As far that way as there's room, a little at a time, up small steps. */
-	private Vec3 sweep(Vec3 from, Vec3 way, double far) {
+	Vec3 sweep(Vec3 from, Vec3 way, double far) {
 		Vec3 at = from;
 		int parts = Math.max(1, (int) Math.ceil(far / 0.2));
 		for (int i = 0; i < parts; i++) {
@@ -374,7 +444,7 @@ public final class Assassin {
 	}
 
 	/** Whether the whole body fits all the way. */
-	private boolean clear(Vec3 from, Vec3 to) {
+	boolean clear(Vec3 from, Vec3 to) {
 		int parts = Math.max(1, (int) Math.ceil(from.distanceTo(to) / 0.25));
 		for (int i = 1; i <= parts; i++) {
 			if (!fits(from.lerp(to, i / (double) parts))) {
@@ -385,7 +455,7 @@ public final class Assassin {
 	}
 
 	/** This spot, or the closest free one within 2 blocks, or null. */
-	private Vec3 free(Vec3 at) {
+	Vec3 free(Vec3 at) {
 		if (fits(at)) {
 			return at;
 		}
@@ -401,7 +471,7 @@ public final class Assassin {
 	}
 
 	/** Where to stand next to someone, on the side they'd come from or else another one. gap is the room between the two. null when there's no way. */
-	private Vec3 beside(Vec3 from, LivingEntity mob, double gap) {
+	Vec3 beside(Vec3 from, LivingEntity mob, double gap) {
 		Vec3 to = from.subtract(mob.position()).multiply(1, 0, 1);
 		to = to.lengthSqr() < 0.01 ? hero.ahead().scale(-1) : to.normalize();
 		double far = mob.getBbWidth() / 2 + 0.3 + gap;
@@ -416,20 +486,20 @@ public final class Assassin {
 		return null;
 	}
 
-	private boolean sees(Vec3 from, Mob mob) {
+	boolean sees(Vec3 from, Mob mob) {
 		return hero.world().clip(new ClipContext(body(from), mob.getBoundingBox().getCenter(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, hero.player)).getType() == HitResult.Type.MISS;
 	}
 
-	private List<Mob> near(Vec3 center, double radius) {
+	List<Mob> near(Vec3 center, double radius) {
 		return Spell.around(hero.world(), center, radius).stream().filter(mob -> !Brain.isUntouchable(mob) && !Grip.isHeld(mob)).toList();
 	}
 
 	/** Big enemies stay where they are. */
-	private static boolean isHeavy(Mob mob) {
+	static boolean isHeavy(Mob mob) {
 		return Brain.isSteady(mob) || Dungeon.isMini(mob);
 	}
 
-	private static void shove(Mob mob, Vec3 speed) {
+	static void shove(Mob mob, Vec3 speed) {
 		double weight = 1 - mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
 		if (!isHeavy(mob) && weight > 0) {
 			mob.setDeltaMovement(speed.scale(weight));
@@ -437,7 +507,7 @@ public final class Assassin {
 		}
 	}
 
-	private static int legTicks(Vec3 from, Vec3 to) {
+	static int legTicks(Vec3 from, Vec3 to) {
 		return Math.max(2, (int) Math.round(from.distanceTo(to) / 4.5));
 	}
 
@@ -445,19 +515,21 @@ public final class Assassin {
 
 	/** What a Net.Gust shows. The rest of what it means is in client/Gusts. */
 	public static final class Gust {
-		/** TRAIL is afterimages and wind along the points. CONE is broken air, from the first point toward the second. RING spreads out around the first, flat against the second. SLASH is one cut. CIRCLE is wind around the first point. BLUR shakes them in place. */
-		public static final int TRAIL = 0, CONE = 1, RING = 2, SLASH = 3, CIRCLE = 4, BLUR = 5, STAND = 6, PULL = 7, STORM = 8, LANE = 9, STRAIN = 10;
+		/** TRAIL is afterimages and wind along the points. CONE is broken air, from the first point toward the second. RING spreads out around the first, flat against the second. SLASH is one cut. CIRCLE is wind around the first point. BLUR shakes them in place.
+		 * PULL is air rushing in to the first point. STORM is far too many of them around it. RISE is a column of air. TURNS is the corners of a zigzag. SIDES is wind coming in to a line, LINE a line
+		 * of pressed air and SNAP the same one shutting. BURST is a ball of broken air. CUTS is a lane that keeps cutting. */
+		public static final int TRAIL = 0, CONE = 1, RING = 2, SLASH = 3, CIRCLE = 4, BLUR = 5, STAND = 6, PULL = 7, STORM = 8, CUTS = 9, STRAIN = 10, RISE = 11, TURNS = 12, SIDES = 13, LINE = 14, SNAP = 15, BURST = 16;
 
 		private Gust() {
 		}
 	}
 
-	private void gust(int kind, float power, int ticks, int color, Vec3... points) {
+	void gust(int kind, float power, int ticks, int color, Vec3... points) {
 		Net.gust(hero.player, new Net.Gust(hero.player.getId(), kind, hero.player.getRandom().nextInt(1 << 20), ticks, power, color, List.of(points)));
 	}
 
 	/** One leg of a dash: afterimages, wind, broken air and the sound of it. */
-	private void trail(List<Vec3> points, int ticks, boolean strong) {
+	void trail(List<Vec3> points, int ticks, boolean strong) {
 		gust(Gust.TRAIL, strong ? 2 : 1, ticks, PALE, points.toArray(Vec3[]::new));
 		Vec3 from = points.getFirst(), way = points.get(1).subtract(from);
 		if (way.lengthSqr() > 0.01) {
@@ -467,7 +539,7 @@ public final class Assassin {
 	}
 
 	/** The first dash gets the whole crack. Ones right after it only snap. */
-	private void crack(Vec3 at, boolean strong, float pitch) {
+	void crack(Vec3 at, boolean strong, float pitch) {
 		boolean soon = now - crackedAt < 8;
 		crackedAt = now;
 		float change = pitch * (0.95F + hero.player.getRandom().nextFloat() * 0.1F);
@@ -480,18 +552,18 @@ public final class Assassin {
 	}
 
 	/** Their camera stays on this spot instead of following every dash. null gives it back. */
-	private void look(Vec3 at, double far) {
+	void look(Vec3 at, double far) {
 		Net.tell(hero.player, "calm", at == null ? "" : at.x + " " + at.y + " " + at.z + " " + far);
 	}
 
-	private void slash(Mob mob, float size) {
+	void slash(Mob mob, float size) {
 		Vec3 at = mob.getBoundingBox().getCenter();
 		gust(Gust.SLASH, size, 5, WHITE, at, at.subtract(hero.player.position()));
 		hero.soundAt(at, Sounds.SLASH, 0.5F, 0.9F + hero.player.getRandom().nextFloat() * 0.3F);
 	}
 
 	/** One of many quick hits. Only the first on each enemy sets off what hits normally set off. */
-	private static Hit many(double strength, Set<Mob> done, Mob mob) {
+	static Hit many(double strength, Set<Mob> done, Mob mob) {
 		Hit hit = Hit.melee(strength).push(null);
 		return done.add(mob) ? hit : hit.light();
 	}

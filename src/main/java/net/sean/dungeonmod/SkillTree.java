@@ -50,7 +50,20 @@ public final class SkillTree {
 		ability("ricochet", 5, 0, 4, Slot.ABILITY_2, Assassin.RICOCHET, Assassin.PATH);
 		ability("dead_stop", 5, 1, 4, Slot.ABILITY_2, Assassin.DEAD_STOP, Assassin.PATH);
 		special(Kind.PASSIVE, Assassin.VELOCITY, "Velocity", "velocity", 6, 0, 5, "Running and movement abilities fill a bar, and the fuller it is the faster you run. From 80% your Assassin abilities go off in a stronger version. It holds for a moment when you stop, longer while you keep hitting. Getting hit costs you some.", "flashstep", "ricochet", "dead_stop");
-		ability("eyewall", 9, -2, 10, Slot.ULTIMATE, Assassin.EYEWALL, Assassin.VELOCITY);
+		// Three directions: staying in motion, one enemy, many enemies. You can cross over from the one next to it.
+		ability("updraft", 7, -2, 8, Slot.ABILITY_1, Assaults.UPDRAFT, Assassin.VELOCITY);
+		ability("rewind", 8, -2, 9, Slot.ABILITY_1, Assaults.REWIND, "updraft", "perforation");
+		ability("eyewall", 9, -2, 10, Slot.ULTIMATE, Assassin.EYEWALL, "rewind", "chain_reaction");
+		ability("velocity_vault", 10, -2, 12, Slot.ABILITY_2, Assaults.VAULT, "eyewall", "thousandfold_assault");
+		ability("sonic_break", 7, 0, 8, Slot.ABILITY_2, Assaults.SONIC_BREAK, Assassin.VELOCITY);
+		ability("perforation", 8, 0, 9, Slot.ABILITY_2, Assaults.PERFORATION, "sonic_break", "rewind", "aftershock");
+		ability("chain_reaction", 9, 0, 10, Slot.ULTIMATE, Assaults.CHAIN_REACTION, "perforation", "eyewall", "negative_zone");
+		ability("thousandfold_assault", 10, 0, 12, Slot.ULTIMATE, Assaults.THOUSANDFOLD, "chain_reaction", "velocity_vault", "windbreak");
+		ability("crosscut", 7, 2, 8, Slot.ABILITY_1, Assaults.CROSSCUT, Assassin.VELOCITY);
+		ability("aftershock", 8, 2, 9, Slot.ABILITY_1, Assaults.AFTERSHOCK, "crosscut", "perforation");
+		ability("negative_zone", 9, 2, 10, Slot.ULTIMATE, Assaults.NEGATIVE_ZONE, "aftershock", "chain_reaction");
+		ability("windbreak", 10, 2, 12, Slot.ABILITY_2, Assaults.WINDBREAK, "negative_zone", "thousandfold_assault");
+		ability("terminal_incision", 11, 0, 14, Slot.ULTIMATE, Assaults.INCISION, "velocity_vault", "thousandfold_assault", "windbreak");
 
 		start(HeroClass.MAGE);
 		stat("focus", "Focus", "star", 0, 0, 5, 1, StatBlock.of(Stat.ARCANA, 4));

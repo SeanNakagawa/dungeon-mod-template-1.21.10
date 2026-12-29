@@ -149,6 +149,12 @@ public final class Hud {
 				}
 			}
 		}
+		int stored = ClientState.get(Field.STORED) - 1; // for Velocity Vault
+		if (stored >= 0) {
+			int rise = (high - 2) * stored / 100;
+			graphics.fill(x - 4, top, x - 1, top + high, EDGE);
+			graphics.fill(x - 3, end - rise, x - 2, end, 0xFFFFC46B);
+		}
 		int notch = end - (high - 2) * 80 / 100;
 		graphics.fill(x - 1, notch, x + 6, notch + 1, full ? 0xFFFFFFFF : 0xFFC3B2D1);
 	}
@@ -189,6 +195,7 @@ public final class Hud {
 		} else if (mana < price(ability)) {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
 		}
+		going(graphics, ability, x, y + 20, 20);
 		if (ability.id().equals(net.sean.dungeonmod.Assassin.FLASHSTEP)) {
 			String charges = Integer.toString(Math.max(0, ClientState.get(Field.STEPS) - 1));
 			graphics.text(font, charges, x + 19 - font.width(charges), y + 12, INK, true);
@@ -248,7 +255,17 @@ public final class Hud {
 			String text = charge + "%";
 			graphics.text(font, text, x + 13 - font.width(text) / 2, y + 9, INK, true);
 		}
+		going(graphics, skill(3), x, y + 26, 26);
 		label(graphics, font, Slot.ULTIMATE, x + 13, y - 9);
+	}
+
+	/** How long an ability that's still going has left, along the bottom of its icon. */
+	private static void going(GuiGraphicsExtractor graphics, Ability ability, int x, int bottom, int wide) {
+		int which = ClientState.get(Field.GOING) - 1;
+		if (which >= 0 && Abilities.all().indexOf(ability) == which) {
+			graphics.fill(x, bottom - 3, x + wide, bottom, EDGE);
+			graphics.fill(x + 1, bottom - 2, x + 1 + (wide - 2) * ClientState.get(Field.GOING_LEFT) / 100, bottom - 1, 0xFFFFC46B);
+		}
 	}
 
 	/** Whatever the button is bound to, shortened to fit. */

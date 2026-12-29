@@ -413,8 +413,10 @@ public final class Net {
 		REND,
 		/** Percent of the time left to go straight to the axe's slam. */
 		SLAM,
-		/** Velocity in percent plus 1 while it's unlocked and on, whether it counts as full, and Flashstep's charges plus 1 while it's on a button. */
-		VELOCITY, FULL_SPEED, STEPS
+		/** Velocity in percent plus 1 while it's unlocked and on, whether it counts as full, and Flashstep's charges plus 1. */
+		VELOCITY, FULL_SPEED, STEPS, 
+		/** The Assassin ability that's in the middle of something plus 1, percent of its time that's left, and percent stored for Velocity Vault plus 1. */
+		GOING, GOING_LEFT, STORED
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -475,6 +477,7 @@ public final class Net {
 						Dungeon.fight().grab(context.player());
 					}
 				}
+				case "vault" -> hero.assassin.more.jump();
 				case "release" -> hero.release();
 				case "let_go" -> hero.arms.release(payload.which);
 				case "unhook" -> hero.arms.hooks.unhook(payload.which);
@@ -544,6 +547,10 @@ public final class Net {
 		put(values, Field.VELOCITY, hero.assassin.isLearned() ? 1 + Math.round(hero.assassin.velocity()) : 0);
 		put(values, Field.FULL_SPEED, hero.assassin.isFull() ? 1 : 0);
 		put(values, Field.STEPS, 1 + hero.assassin.charges());
+		String going = hero.assassin.more.active();
+		put(values, Field.GOING, going == null ? 0 : 1 + all.indexOf(Abilities.get(going)));
+		put(values, Field.GOING_LEFT, going == null ? 0 : hero.assassin.more.activeLeft());
+		put(values, Field.STORED, hero.assassin.more.shownStored());
 		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));

@@ -28,7 +28,7 @@ import org.joml.Vector3f;
  */
 public final class Gusts {
 	/** Never more than this on screen. The oldest go first. */
-	private static final int IMAGES = 260, STRIPS = 500;
+	private static final int IMAGES = 320, STRIPS = 700;
 	private static final int PALE = 0xDCE8F8;
 
 	/** What a body is doing in an afterimage. */
@@ -110,7 +110,101 @@ public final class Gusts {
 					strip(new Vec3[] {start, start.lerp(end, 0.33), start.lerp(end, 0.66), end}, 0.035F, now + random.nextInt(60), 130, 170, 0.5F, gust.color());
 				}
 			}
-			case Gust.BLUR -> BLURS.add(new Blur(gust.entity(), now + gust.ticks() * 50L, gust.power()));
+			case Gust.BLUR -> {
+				BLURS.removeIf(blur -> blur.entity == gust.entity());
+				if (gust.ticks() > 0) {
+					BLURS.add(new Blur(gust.entity(), now + gust.ticks() * 50L, gust.power()));
+				}
+			}
+			case Gust.RISE -> {
+				double high = second.y - first.y;
+				for (int i = 0; i < 5; i++) {
+					image(first.add(0, high * i / 5, 0), who == null ? 0 : who.getYRot(), Pose.RISE, 0, weapon, now + i * 30L, 300 + i * 40, 0.3F, gust.color(), new Vec3(0, 0.3, 0));
+				}
+				for (int i = 0; i < 9 * gust.power(); i++) { // threads that twist upward
+					double a = random.nextDouble() * Math.PI * 2, far = 0.35 + random.nextDouble() * 0.6, twist = 1.5 + random.nextDouble();
+					Vec3[] line = new Vec3[10];
+					for (int k = 0; k < line.length; k++) {
+						double t = k / 9.0, b = a + twist * t;
+						line[k] = first.add(Math.cos(b) * far * (1 - t * 0.4), t * (high + 1) * (0.7 + 0.3 * random.nextDouble()), Math.sin(b) * far * (1 - t * 0.4));
+					}
+					strip(line, 0.05F, now + random.nextInt(80), 200, 260, 0.45F, gust.color());
+				}
+			}
+			case Gust.TURNS -> { // a ring of broken air and a cut at every corner
+				for (int i = 1; i < points.size() - 1; i++) {
+					long when = now + (long) gust.ticks() * 50 * i / (points.size() - 1);
+					Vec3 at = points.get(i).add(0, 0.95, 0), way = points.get(i + 1).subtract(points.get(i));
+					if (way.lengthSqr() > 0.01) {
+						ring(at, way.normalize(), 0.2F, 0.8F * gust.power(), 0.15F, when, 260, 0.4F, gust.color());
+						slash(at, way, 1.3F, gust.color(), when, 200, random);
+						image(points.get(i), yaw(way), i % 2 == 0 ? Pose.CUT_LEFT : Pose.CUT_RIGHT, 1, weapon, when, 420, 0.4F, gust.color(), Vec3.ZERO);
+					}
+				}
+			}
+			case Gust.SIDES -> { // wind coming in from both sides
+				Vec3 way = second.subtract(first), side = new Vec3(-way.z, 0, way.x).normalize();
+				for (int i = 0; i < 30 * gust.power(); i++) {
+					Vec3 middle = first.add(way.scale(random.nextDouble())).add(0, 0.2 + random.nextDouble() * 1.8, 0), out = side.scale(random.nextBoolean() ? 1 : -1);
+					Vec3 start = middle.add(out.scale(3 + random.nextDouble() * 2)), end = middle.add(out.scale(0.4)).add(way.normalize().scale(1.2));
+					strip(new Vec3[] {start, start.lerp(end, 0.35), start.lerp(end, 0.7), end}, 0.045F, now + random.nextInt(150), 200, 200, 0.45F, gust.color());
+				}
+			}
+			case Gust.LINE -> { // hangs there and gets thinner and brighter until it goes
+				int time = gust.ticks() * 50;
+				for (int i = 0; i < 6; i++) {
+					double t = i / 5.0;
+					strip(line(first, second, (1 - t) * 0.5, random), 0.03F + 0.05F * (float) t * gust.power(), now + (long) (time * t * 0.8), i == 0 ? 120 : 1, time / 3, 0.35F + 0.35F * (float) t, gust.color());
+				}
+			}
+			case Gust.SNAP -> {
+				Vec3 way = second.subtract(first), side = new Vec3(-way.z, 0, way.x).normalize();
+				strip(line(first, second, 0, random), 0.3F * gust.power(), now, 1, 260, 0.75F, 0xF4F8FF);
+				int parts = Math.max(3, (int) (way.length() / 1.6));
+				for (int i = 0; i <= parts; i++) {
+					Vec3 at = first.add(way.scale(i / (double) parts));
+					ring(at, way.normalize(), 0.2F, 1.5F * gust.power(), 0.2F, now + i * 8L, 320, 0.36F, gust.color());
+					for (int k = -1; k <= 1; k += 2) {
+						Vec3 out = at.add(side.scale(k * (1.4 + random.nextDouble()))).add(0, random.nextDouble() - 0.4, 0);
+						strip(new Vec3[] {out, out.lerp(at, 0.5), at}, 0.05F, now, 70, 160, 0.6F, gust.color());
+					}
+				}
+			}
+			case Gust.BURST -> {
+				for (int i = 0; i < 46; i++) {
+					double a = random.nextDouble() * Math.PI * 2, up = random.nextDouble() * 1.1 - 0.05;
+					Vec3 way = new Vec3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
+					Vec3 start = first.add(way.scale(0.6)), end = first.add(way.scale(gust.power() * (0.6 + random.nextDouble() * 0.5)));
+					strip(new Vec3[] {start, start.lerp(end, 0.33), start.lerp(end, 0.66), end}, 0.09F, now + random.nextInt(40), 110, 260, 0.6F, gust.color());
+				}
+				for (int i = 0; i < 3; i++) {
+					double a = random.nextDouble() * Math.PI;
+					ring(first, new Vec3(Math.cos(a), 0.3, Math.sin(a)).normalize(), 0.4F, gust.power() * 0.75F, 0.5F, now + i * 30L, 380, 0.26F, gust.color());
+				}
+			}
+			case Gust.PULL -> { // threads that spiral in, faster and faster
+				int time = gust.ticks() * 50, many = Math.min(90, (int) (gust.ticks() * 5));
+				for (int i = 0; i < many; i++) {
+					double a = random.nextDouble() * Math.PI * 2, far = gust.power() * (0.5 + random.nextDouble() * 0.5), up = 0.1 + random.nextDouble() * 2.2;
+					Vec3[] line = new Vec3[9];
+					for (int k = 0; k < line.length; k++) {
+						double t = k / 8.0, b = a + t * 1.1, out = far * (1 - t * 0.93);
+						line[k] = first.add(Math.cos(b) * out, up + (1 - up) * t, Math.sin(b) * out);
+					}
+					double when = Math.sqrt(random.nextDouble());
+					strip(line, 0.05F, now + (long) (when * Math.max(1, time - 220)), 220, 160, 0.3F + 0.3F * (float) when, gust.color());
+				}
+			}
+			case Gust.STORM -> storm(first, gust, weapon, now, random);
+			case Gust.CUTS -> {
+				int time = gust.ticks() * 50;
+				Vec3 way = second.subtract(first), ahead = way.normalize(), side = new Vec3(-way.z, 0, way.x).normalize();
+				for (int i = 0; i < gust.ticks() * 2; i++) {
+					Vec3 at = first.add(way.scale(random.nextDouble())).add(side.scale((random.nextDouble() - 0.5) * gust.power())).add(0, 0.3 + random.nextDouble() * 1.6, 0);
+					double a = random.nextDouble() * Math.PI * 2;
+					slash(at, ahead.scale(Math.cos(a)).add(side.scale(Math.sin(a))), 0.9F + random.nextFloat() * 0.7F, gust.color(), now + random.nextInt(Math.max(1, time - 150)), 170, random);
+				}
+			}
 			default -> {
 			}
 		}
@@ -165,6 +259,38 @@ public final class Gusts {
 			line[i] = at.add(across.scale(Math.sin(a) * size)).add(ahead.scale((Math.cos(a) - 0.75) * size * 0.8));
 		}
 		strip(line, 0.11F * size, now, 70, life, 0.85F, color);
+	}
+
+	/** A straight line, a little off to one side or the other. */
+	private static Vec3[] line(Vec3 from, Vec3 to, double off, Random random) {
+		Vec3 way = to.subtract(from), out = new Vec3(-way.z, 0, way.x).normalize().scale((random.nextDouble() - 0.5) * 2 * off).add(0, (random.nextDouble() - 0.5) * 2 * off, 0);
+		Vec3[] line = new Vec3[8];
+		for (int i = 0; i < line.length; i++) {
+			line[i] = from.lerp(to, i / 7.0).add(out);
+		}
+		return line;
+	}
+
+	/** Far too many of them around one spot, each with this weapon's own kind of attack, all closing in. The second point is the radius away. */
+	private static void storm(Vec3 center, Net.Gust gust, WeaponType weapon, long now, Random random) {
+		int time = gust.ticks() * 50, many = (int) (gust.ticks() * 4 * gust.power());
+		boolean heavy = weapon == WeaponType.HAMMER || weapon == WeaponType.AXE, stabs = weapon == WeaponType.SPEAR;
+		float size = weapon == WeaponType.DAGGER ? 1 : weapon == WeaponType.LONGSWORD || weapon == WeaponType.CHAIN || weapon == WeaponType.HAMMER ? 2 : 1.4F;
+		for (int i = 0; i < many; i++) {
+			double a = random.nextDouble() * Math.PI * 2, far = 1.4 + random.nextDouble() * 3.4, up = random.nextInt(4) == 0 ? random.nextDouble() * 1.6 : 0;
+			Vec3 at = center.add(Math.cos(a) * far, up, Math.sin(a) * far), in = center.subtract(at).multiply(1, 0, 1).normalize();
+			long when = now + (long) (random.nextDouble() * time);
+			Pose pose = heavy ? Pose.CHOP : stabs ? Pose.THRUST : random.nextBoolean() ? Pose.CUT_RIGHT : Pose.CUT_LEFT;
+			image(at, yaw(in), pose, 1, weapon, when, 330, 0.3F, gust.color(), in.scale(0.9));
+			if (i % 2 == 0) {
+				Vec3 hit = at.add(in.scale(1.1)).add(0, 1, 0);
+				if (stabs) {
+					strip(line(hit.subtract(in), hit.add(in.scale(2)), 0.1, random), 0.07F, when + 40, 60, 170, 0.75F, 0xF4F8FF);
+				} else {
+					slash(hit, in, size * (0.8F + random.nextFloat() * 0.4F), 0xF4F8FF, when + 40, 190, random);
+				}
+			}
+		}
 	}
 
 	/** Wind around a circle, and the runner's afterimages all along it. power is the radius, and the second point's x how far they turn each tick. */

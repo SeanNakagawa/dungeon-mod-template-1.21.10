@@ -701,6 +701,9 @@ public class Hero {
 			return;
 		}
 		pressing = slot;
+		if (assassin.more.press(slot)) {
+			return;
+		}
 		if (slot == Slot.PRIMARY && aiming == null && arms.primary()) {
 			return;
 		}
@@ -775,7 +778,7 @@ public class Hero {
 		hush(slot, 8);
 	}
 
-	private void hush(Slot slot, int ticks) {
+	void hush(Slot slot, int ticks) {
 		quiet = slot;
 		quietUntil = now + ticks;
 	}
@@ -833,7 +836,7 @@ public class Hero {
 		}
 		if (pay(ability)) {
 			if (Assassin.isOurs(ability)) {
-				hush(pressing, 4); // the same press comes a few times
+				hush(pressing, ability.id().equals(Assassin.FLASHSTEP) ? 4 : 8); // the same press comes a few times
 			}
 			ability.cast().accept(this);
 			casted(ability);
@@ -958,6 +961,7 @@ public class Hero {
 			return true;
 		}
 		if (source.is(DamageTypeTags.IS_FALL) && (now < noFallUntil || leapStart >= 0 || Dungeon.isHere(player)) || isSafe()) {
+			assassin.more.slip(source);
 			return false;
 		}
 		lastHurt = now;
@@ -1088,6 +1092,11 @@ public class Hero {
 	/** Can't attack or cast. */
 	public void busyFor(int ticks) {
 		busyUntil = Math.max(busyUntil, now + ticks);
+	}
+
+	/** Whatever they were in the middle of ended early. */
+	void unbusy() {
+		busyUntil = Math.min(busyUntil, now);
 	}
 
 	public void noFallFor(int ticks) {

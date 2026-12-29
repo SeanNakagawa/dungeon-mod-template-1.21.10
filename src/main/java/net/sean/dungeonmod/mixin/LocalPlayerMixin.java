@@ -18,5 +18,8 @@ public class LocalPlayerMixin {
 			player.zza = 0;
 			player.setJumping(false);
 		}
+		if (Ride.takesJump()) {
+			((LocalPlayer) (Object) this).setJumping(false);
+		}
 	}
 }

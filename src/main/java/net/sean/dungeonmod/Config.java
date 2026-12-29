@@ -251,6 +251,33 @@ public final class Config {
 		public double deadStop = 0.8, thrown = 1.05;
 		public int eyewallTicks = 60;
 		public double eyewall = 0.7, eyewallFull = 0.95;
+
+		public double updraftHeight = 6;
+		public int updraftSafe = 10;
+		public int rewindTicks = 120, rewindCooldown = 280;
+		/** Velocity Vault: percent stored for each block you run, and how far it takes you empty and full. */
+		public float vaultPerBlock = 3.6F;
+		public int vaultTicks = 100, vaultCooldown = 240;
+		public double vaultNear = 5, vaultFar = 16, vaultJump = 1, vaultLand = 2, vaultLandMore = 2;
+		public double sonicNear = 9, sonicFar = 13, sonic = 2.2, sonicFull = 2.9;
+		public double crosscut = 15, crosscutPass = 0.7, crosscutFull = 0.75;
+		public double windbreak = 10, windbreakHit = 0.8, windbreakFull = 1;
+		public double aftershockNear = 8, aftershockFar = 12, aftershock = 2.8, aftershockFull = 3.6;
+		public int aftershockTicks = 16;
+		public double perforation = 0.75, perforationLast = 1.2;
+		/** Each of the 21 or 32 cuts. */
+		public double chainReaction = 0.5;
+		public int zoneCharge = 24;
+		public double zoneDash = 20, zone = 6, zoneFull = 8;
+		/** Each of about 20 hits on the main target. Slower weapons hit less often and harder. */
+		public double thousand = 0.4, thousandEnd = 5.3, thousandEndFull = 6.5;
+		public int thousandTicks = 60;
+		/** Terminal Incision: ticks to wait before the first click counts, and before it ends by itself. */
+		public int incisionCharge = 8, incisionWait = 80, incisionTicks = 40;
+		public double incisionNear = 14, incisionFar = 18, incision = 0.5, incisionFull = 0.6;
+		/** Percent of the ultimate it costs to call it off, and whether that still works after the first cut. */
+		public float cancelPrice = 25;
+		public boolean cancelBetweenCuts = false;
 	}
 
 	public static final class Pings {
