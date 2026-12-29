@@ -667,6 +667,10 @@ public class ExpansionTest extends SystemsTest {
 	private void modifier(RoomModifier modifier) {
 		room();
 		check(ask(server -> Dungeon.force(player(server), modifier.name())), "couldn't start it");
+		if (modifier == RoomModifier.CURSED_GROUND || modifier == RoomModifier.FRAGILE_REALITY) {
+			// These two are about where you stand, and a pack can shove you out of the door before anything happens.
+			server(server -> Dungeon.mobs().forEach(mob -> Status.put(mob, Status.STUN, 1200, 1, 0, null)));
+		}
 		context.waitTicks(20);
 		shot("e22-" + modifier.name().toLowerCase(java.util.Locale.ROOT));
 		switch (modifier) {
@@ -676,7 +680,6 @@ public class ExpansionTest extends SystemsTest {
 				check(ask(server -> Dungeon.mobs().size()) > now, "nobody came");
 			}
 			case CURSED_GROUND -> {
-				// Getting knocked around counts as moving, so it can take a while.
 				waitFor(server -> Status.has(player(server), Status.CURSED), 400, "standing still should curse you");
 			}
 			case ARCANE_INSTABILITY -> check(ask(server -> hero(server).stats().get(Stat.THRIFT)) >= 35, "abilities don't cost less");
