@@ -330,6 +330,7 @@ public class AureliaTest extends BeastTest {
 		boolean both = false; // one attack, but the other hand joins in most of the time
 		for (int i = 0; i < 3 && !both; i++) {
 			attack(her, "f1-both" + i, "bolt", 12, 40, 66);
+			context.waitTicks(16); // the clock runs on after she's done
 			both = ask(server -> Status.has(player(server), Status.CURSED));
 		}
 		check(both, "she only ever does one thing at a time");
