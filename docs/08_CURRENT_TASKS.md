@@ -48,7 +48,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Enemy and boss scaling up to 6 players
 - Stat cap values (the code has caps, nobody confirmed them)
 - How long a floor and a boss should take
-- Plans for sound and music (the mod has no sound files of its own)
+- Plans for music, and for sound beyond the Assassin's and the Vanguard's (theirs are the mod's only own sound files so far)
 - Which floors, bosses and classes have been played
 - Whether the spear goes through the Knight's chest or stomach
 - Aurelia: who the people in the life vessels were
