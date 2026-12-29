@@ -74,6 +74,25 @@ Ultimates: Eyewall (run a storm around everyone), Chain Reaction (21 or 32 cuts 
 
 The levels and all numbers are a first guess.
 
+### The Vanguard
+
+Another path in the Berserker's tree, all about force: stand in the middle of them, take their hits and give them back. Only its first part is in the game so far. All abilities work with any weapon.
+
+**Defiance** is its passive. Every awake enemy within 6 blocks that you can see fills one of six notches (a miniboss three, a boss four), and each notch is 3.5% more melee damage and 2.5% less damage taken. It holds for 2 seconds after they're gone.
+
+| Ability | What it does |
+| --- | --- |
+| Groundbreaker | A 4 block hop the way you're moving, fists into the ground. Standing still it's a stomp that hits farther and stops small enemies' attacks |
+| Bulldoze | 2 seconds straight through them, A and D steer. Ends in a blow that's stronger for each one you ran into |
+| Power Absorption | Arms up: stops 55% from the front, and what it stops charges your next weapon hit. Press again to lower them |
+| Iron Bastion | On one knee for up to 4 seconds, 70% less damage from everywhere. Everything you took goes back out in one blast. Press again to let go early |
+
+The energy on your arms shows how much is stored. A full charge adds 2.5 times a normal hit, 2 blocks of reach and a throw, and lasts 6 seconds.
+
+Everything that makes hits on you smaller adds up, to 75% at most, or 85% while a block is up.
+
+The levels and all numbers are a first guess.
+
 ## Weapons and gear
 
 | Group | Types |
@@ -338,6 +357,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
 - `Assassin.java`, `Assaults.java`: Velocity, finding a way without passing through walls, and the Assassin's abilities. `client/Gusts.java` draws the wind and afterimages, `client/Calm.java` holds the camera still during the fast ones, and `Sounds.java` has the mod's own sounds, made by `tools/make_sounds.py`.
+- `Vanguard.java`: Defiance, the stored charge, and the Vanguard's abilities. `client/Energy.java` draws the energy on their arms and `client/Force.java` the dust, sparks and stone.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
 - `Axe.java`: the axe's right click.
