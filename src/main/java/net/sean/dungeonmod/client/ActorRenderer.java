@@ -10,6 +10,8 @@ import net.sean.dungeonmod.Actor;
 
 /** Draws someone who's only there to be looked at, the same way as everyone else. */
 final class ActorRenderer extends EntityRenderer<Actor, BeastRenderer.State> {
+	private static final java.util.Set<String> BIG = java.util.Set.of("spillar", "ballroom", "ballroom_clock", "great_mirror", "cloth_great", "cloth_side", "loose", "locks");
+
 	ActorRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
@@ -21,7 +23,7 @@ final class ActorRenderer extends EntityRenderer<Actor, BeastRenderer.State> {
 
 	@Override
 	protected AABB getBoundingBoxForCulling(Actor actor, float partial) {
-		return actor.getBoundingBox().inflate(actor.move().startsWith("story") || actor.look().equals("spillar") ? 48 : 16);
+		return actor.getBoundingBox().inflate(actor.move().startsWith("story") || BIG.contains(actor.look()) ? 48 : 16);
 	}
 
 	@Override
@@ -30,7 +32,7 @@ final class ActorRenderer extends EntityRenderer<Actor, BeastRenderer.State> {
 		state.look = actor.look();
 		state.move = actor.move();
 		state.stance = "idle";
-		state.yaw = actor.getYRot();
+		state.yaw = net.minecraft.util.Mth.rotLerp(partial, actor.yRotO, actor.getYRot());
 		state.size = actor.size();
 		state.age = (actor.tickCount + partial) / 20;
 		state.seconds = actor.seconds(partial);

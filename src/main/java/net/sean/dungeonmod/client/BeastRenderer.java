@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.sean.dungeonmod.Beast;
@@ -26,6 +27,8 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		String look = "", move = "", stance = "idle";
 		float yaw, size, age, step, going, seconds, since;
 		boolean hurt, whole;
+		String[] aura;
+		float auraSeconds;
 	}
 
 	BeastRenderer(EntityRendererProvider.Context context) {
@@ -59,12 +62,25 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		state.hurt = beast.hurtTime > 0;
 		state.stance = beast.stance();
 		state.whole = false;
+		state.aura = beast.aura();
+		state.auraSeconds = beast.auraSeconds(partial);
 	}
 
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		super.submit(state, poses, collector, camera);
 		draw(state, poses, collector);
+		if (state.aura != null && !state.move.equals("hidden")) {
+			Moves moves = Moves.of(state.aura[0]);
+			Matrix4f[][] pose = moves.pose("idle", 0, 0, 0, state.aura[1], state.auraSeconds, 1);
+			poses.pushPose();
+			poses.rotate(Axis.YP.rotationDegrees(180 - Float.parseFloat(state.aura[2])));
+			poses.scale(Float.parseFloat(state.aura[3]), 1 + (Float.parseFloat(state.aura[3]) - 1) * 0.4F, Float.parseFloat(state.aura[3]));
+			for (int i = 0; i < pose.length; i++) {
+				moves.models[i].submit(poses, collector, pose[i], LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+			}
+			poses.popPose();
+		}
 	}
 
 	static void draw(State state, PoseStack poses, SubmitNodeCollector collector) {
@@ -77,7 +93,7 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		float strength = move == null ? 0 : Math.min(1, state.since / 3);
 		if (state.whole) {
 			strength = move == null ? 0 : 1;
-		} else if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst") && !state.move.equals("collapse") && !state.move.equals("off")) {
+		} else if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst") && !state.move.equals("collapse") && !state.move.equals("off") && !state.move.equals("cut")) {
 			strength = Math.min(strength, Mth.clamp((move.length() - state.seconds) * 5, 0, 1));
 		}
 		Matrix4f[][] pose = moves.pose(state.stance, state.age, state.step, state.going, state.move, state.seconds, strength);

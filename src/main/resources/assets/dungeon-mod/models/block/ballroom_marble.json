@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "dungeon-mod:block/ballroom_marble"
+ }
+}

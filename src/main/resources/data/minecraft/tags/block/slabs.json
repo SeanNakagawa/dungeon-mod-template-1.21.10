@@ -1,6 +1,8 @@
 {
  "values": [
   "dungeon-mod:vault_stone_slab",
-  "dungeon-mod:hall_slate_slab"
+  "dungeon-mod:hall_slate_slab",
+  "dungeon-mod:ballroom_marble_slab",
+  "dungeon-mod:old_vault_slab"
  ]
 }

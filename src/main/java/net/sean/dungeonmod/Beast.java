@@ -40,6 +40,11 @@ public class Beast extends Mob {
 	/** What it does when it does nothing. Usually idle. */
 	private static final EntityDataAccessor<String> STANCE = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.STRING);
 
+	/** Something around it with a move of its own, like Aurelia's Dial: its look, the move, where that starts and which way it faces. Empty for nothing. */
+	private static final EntityDataAccessor<String> AURA = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Integer> AURAS = SynchedEntityData.defineId(Beast.class, EntityDataSerializers.INT);
+	private int surrounded;
+
 	// On the client: when the move began, how far into a step it is, and how much it's walking.
 	private int began;
 	private float step, stepWas, going, goingWas;
@@ -64,6 +69,8 @@ public class Beast extends Mob {
 		builder.define(MOVE, "");
 		builder.define(COUNT, 0);
 		builder.define(STANCE, "idle");
+		builder.define(AURA, "");
+		builder.define(AURAS, 0);
 	}
 
 	public String look() {
@@ -88,6 +95,21 @@ public class Beast extends Mob {
 	public Beast stand(String stance) {
 		entityData.set(STANCE, stance);
 		return this;
+	}
+
+	/** Puts something around it, or takes it away with an empty look. yaw is which way that faces, whatever the body does. */
+	public void surround(String look, String move, float yaw, double size) {
+		entityData.set(AURA, look.isEmpty() ? "" : look + " " + move + " " + yaw + " " + size);
+		entityData.set(AURAS, entityData.get(AURAS) + 1);
+	}
+
+	/** Its look, its move, its yaw and its size, or nothing. */
+	public String[] aura() {
+		return entityData.get(AURA).isEmpty() ? null : entityData.get(AURA).split(" ");
+	}
+
+	public float auraSeconds(float partial) {
+		return Math.max(0, tickCount - surrounded + partial) / 20F;
 	}
 
 	public void play(String move) {
@@ -138,6 +160,8 @@ public class Beast extends Mob {
 			refreshDimensions();
 		} else if (COUNT.equals(data)) {
 			began = tickCount;
+		} else if (AURAS.equals(data)) {
+			surrounded = tickCount;
 		}
 	}
 

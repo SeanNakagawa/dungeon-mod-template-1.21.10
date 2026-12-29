@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "dungeon-mod:block/ballroom_pillar",
+  "end": "dungeon-mod:block/ballroom_pillar_top"
+ }
+}

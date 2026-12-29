@@ -35,6 +35,9 @@ public final class Combat {
 		}
 		if (Brain.isUntouchable(mob)) {
 			Net.number(level, mob, 0, IMMUNE, 0xB8B8C8, SHIELD_ICON);
+			if (Dungeon.fight() != null) {
+				Dungeon.fight().warded(hero, mob, hit);
+			}
 			return false;
 		}
 		Gear.Weapon weapon = hit.weapon == null ? Gear.held(player) : hit.weapon;
@@ -85,6 +88,9 @@ public final class Combat {
 			Reactions.check(hero, mob, hit, damage);
 		}
 		Run.dealt(hero, mob, Math.min(damage, left));
+		if (Dungeon.fight() != null) {
+			Dungeon.fight().landed(hero, mob, Math.min(damage, left));
+		}
 		Evolution.hit(hero, mob, hit, Math.min(damage, left), crit);
 		if (!hit.proc) {
 			hero.struck(new Perk.Struck(hero, mob, hit, damage, crit));

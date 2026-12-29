@@ -1371,8 +1371,31 @@ public final class Beasts {
 			.made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.CREAKING_SWAY, SoundEvents.RAVAGER_DEATH, SoundEvents.RAVAGER_STEP);
 	public static final Kind RELIQUARY = new Kind("reliquary", "The Graven Reliquary", Archetype.BRUISER, "reliquary_a", "reliquary_b", "reliquary_c", "reliquary_b2").body(5, 7, 0.85, 1.8).dies(10.5)
 			.made(Blocks.MOSSY_COBBLESTONE, SoundEvents.DEEPSLATE_HIT, SoundEvents.DEEPSLATE_BREAK, SoundEvents.DEEPSLATE_STEP);
-	public static final Kind AURELIA = new Kind("aurelia", "Aurelia", Archetype.BRUISER, "aurelia_1", "aurelia_2", "aurelia_3").body(0.9, 3, 1.45, 2).dies(6)
+	public static final Kind AURELIA = new Kind("aurelia", "Aurelia", Archetype.BRUISER, "aurelia_1", "aurelia_2", "aurelia_3").body(0.9, 3, 1.45, 2).dies(1)
 			.made(Blocks.AMETHYST_BLOCK, SoundEvents.WITCH_HURT, SoundEvents.WITCH_DEATH, SoundEvents.WOOL_STEP);
+	/** What she made for herself: someone to dress her, something to look at, and the last one who asked for her hand. */
+	public static final Kind HANDMAID = new Kind("handmaid", "Porcelain Handmaid", fights("Bruiser", Archetype.Role.FRONT, 0.7, 5, 0.27, 0, 0, 1.9, Footwork.ADVANCE, CLOSE, 0, 20, floor -> List.of(
+			lane(move("stab", 0.6, 1.5), 1.2, 3.2, 11, 0.25, NOTHING))), "handmaid").body(0.8, 1.9, 1, 1.9).dies(1.5).made(Blocks.QUARTZ_BLOCK, SoundEvents.DECORATED_POT_HIT, SoundEvents.DECORATED_POT_BREAK, SoundEvents.WOOL_STEP);
+	public static final Kind MIRROR_MOTH = new Kind("mirror_moth", "Vanity Moth", fights("Caster", Archetype.Role.BACK, 0.45, 0, 0.3, 0, 3.5, 6, Footwork.KEEP_AWAY, FAR, 0.15, 26, floor -> List.of(
+			cone(move("flash", 0.75, 1.7), 70, 6.5, 9, 0.1, NOTHING).onStrike(brain -> {
+				hit(brain, brain.aim, 9, 0.1, NOTHING);
+				Vec3 at = brain.mob.position().add(0, 1.4, 0);
+				for (double far = 0.6; far < 6.5; far += 0.6) {
+					Vec3 there = at.add(brain.ahead().scale(far));
+					brain.level().sendParticles(new DustParticleOptions(0xDDE2F6, 1.3F), there.x, there.y, there.z, (int) (2 + far), far * 0.22, 0.25, far * 0.22, 0);
+				}
+				brain.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.4F, 1.7F);
+			}))), "mirror_moth").body(0.9, 2, 1, 2.6).dies(1.4).made(Blocks.GLASS, SoundEvents.GLASS_HIT, SoundEvents.GLASS_BREAK, SoundEvents.WOOL_STEP);
+	public static final Kind KEPT_ONE = new Kind("kept_one", "Kept One", fights("Skirmisher", Archetype.Role.FRONT, 0.55, 0, 0.31, 0, 0, 3.4, Footwork.SURROUND, WEAK, 0.1, 22, floor -> List.of(
+			leap(move("leap", 0.6, 1.8), 0.45, 0, 5.5, 1.3, 12, NOTHING))), "kept_one").body(0.9, 1.4, 1, 3).dies(1.5).made(Blocks.GLASS, SoundEvents.GLASS_HIT, SoundEvents.GLASS_BREAK, SoundEvents.SPIDER_STEP);
+	static final List<Kind> SERVANTS = List.of(HANDMAID, MIRROR_MOTH, KEPT_ONE);
+
+	/** Someone she keeps alive to drink from, wound into the roots under the ceiling. */
+	static final Kind VESSEL = new Kind("vessel", "Life Vessel", Archetype.BRUISER, "vessel_a", "vessel_b").body(2, 5.6, 1.25, 1).dies(1)
+			.made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_BREAK, SoundEvents.ROOTED_DIRT_STEP);
+	/** A third of the curtain she draws across the floor. */
+	static final Kind CURTAIN = new Kind("curtain", "Drawn Curtain", Archetype.BRUISER, "curtain").body(2.3, 7, 1, 1).dies(1.2)
+			.made(Blocks.NETHER_WART_BLOCK, SoundEvents.WOOL_HIT, SoundEvents.WOOL_BREAK, SoundEvents.WOOL_STEP);
 
 	public static final Kind SERAPH = new Kind("hanged_seraph", "The Hanged Seraph", Archetype.BRUISER, "seraph_0", "seraph_1", "seraph_2", "seraph_3", "seraph_4", "seraph_5").body(2.6, 6.4, 1, 3.4).dies(8)
 			.made(Blocks.STONE_BRICKS, SoundEvents.STONE_HIT, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_STEP);
@@ -1386,11 +1409,13 @@ public final class Beasts {
 	static final Kind KNOT = new Kind("knot", "Knot", Archetype.BRUISER, "crown").body(1.3, 2.2, 1, 1).dies(1).made(Blocks.MUDDY_MANGROVE_ROOTS, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_BREAK, SoundEvents.ROOTED_DIRT_STEP);
 
 	/** Models nobody fights: they stand around, or belong to a scene. */
-	private static final List<String> SCENERY = List.of("seraph_rest", "spear", "spillar", "throne", "creatures");
+	private static final List<String> SCENERY = List.of("seraph_rest", "spear", "spillar", "throne", "creatures", "ballroom", "ballroom_clock", "vessel_root", "cloth_side", "cloth_great", "great_mirror", "shard",
+			"dial_1", "dial_2", "dial_3", "locks", "loose", "gaze");
 
 	static {
 		SERAPH.death = "off";
-		KNIGHT.death = WIZARD.death = AMALGAM.death = KNOT.death = "hidden";
+		KNIGHT.death = WIZARD.death = AMALGAM.death = KNOT.death = AURELIA.death = VESSEL.death = "hidden";
+		CURTAIN.death = "cut";
 		CRYPTWEAVER.death = "burst";
 		CHOIR.death = "death_tear";
 		RELIQUARY.death = "death_front";

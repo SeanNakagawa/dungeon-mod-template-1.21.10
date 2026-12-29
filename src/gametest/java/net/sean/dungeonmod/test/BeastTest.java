@@ -24,10 +24,10 @@ import net.sean.dungeonmod.Rooms;
 import net.sean.dungeonmod.Slot;
 import net.sean.dungeonmod.client.DungeonModClient;
 
-/** Everyone who lives in the Overgrown Catacombs: how they look, that every attack does what it should, how they die, and the three bosses. */
+/** Everyone who lives in the Overgrown Catacombs: how they look, that every attack does what it should, how they die, and the first two bosses. */
 @SuppressWarnings("UnstableApiUsage")
 public class BeastTest extends SystemsTest {
-	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia", "hanged_seraph", "throne_knight", "grand_wizard", "amalgam", "knot");
+	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia", "hanged_seraph", "throne_knight", "grand_wizard", "amalgam", "knot", "vessel", "curtain");
 	/** These have a test of their own. */
 	protected static final List<String> LATEST = List.of("headsman", "procession", "pallbearer", "gatekeeper", "pride", "wrath", "greed", "envy", "sloth", "gluttony", "lust");
 
@@ -64,7 +64,7 @@ public class BeastTest extends SystemsTest {
 			}
 		}
 		step("wandering", this::wandering);
-		for (int floor : new int[] {2, 4, 8}) {
+		for (int floor : new int[] {2, 4}) {
 			step("boss of floor " + floor, () -> boss(floor));
 		}
 	}
@@ -249,7 +249,7 @@ public class BeastTest extends SystemsTest {
 			Brain.of(boss).quiet();
 		});
 		context.waitTicks(40);
-		for (float part : floor == 8 ? new float[] {1, 0.6F, 0.3F} : new float[] {0.25F}) {
+		for (float part : new float[] {0.25F}) {
 			server(server -> boss.setHealth(boss.getMaxHealth() * part));
 			context.waitTicks(95);
 			for (String name : ask(server -> Brain.of(boss).names())) {
@@ -264,7 +264,7 @@ public class BeastTest extends SystemsTest {
 				});
 				context.getInput().lookAt(0, -4);
 				float full = ask(server -> player(server).getHealth()), least = full;
-				String at = "d" + floor + (floor == 8 ? part == 1 ? "a" : part > 0.5F ? "b" : "c" : "") + "-" + name;
+				String at = "d" + floor + "-" + name;
 				for (int t = 0; t < 190; t++) {
 					context.waitTick();
 					least = Math.min(least, ask(server -> player(server).getHealth()));

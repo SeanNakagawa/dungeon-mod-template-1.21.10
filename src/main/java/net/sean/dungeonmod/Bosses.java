@@ -24,7 +24,7 @@ public final class Bosses {
 			new Boss("widow", "The Chained Widow", "She asked for the chains", 5, 0x9FE8E0, BossFights.Widow::new),
 			new Boss("hanged_seraph", "The Hanged Seraph", "It never stands. Something holds it up", 6, 0xB9B4A2, Seraph::new),
 			new Boss("twins", "The Brothers Hollow", "Bury one, and the other digs", 7, 0xFFB43C, BossFights.Twins::new),
-			new Boss("aurelia", "Aurelia, the Eternal Bloom", "She has been young for a very long time", 8, 0x9A6BEA, BeastFights.Aurelia::new),
+			new Boss("aurelia", "Aurelia, the Eternal Bloom", "She has been young for a very long time", 8, 0x9A6BEA, Aurelia::new),
 			new Boss("magister", "The Pale Magister", "He wanted the quiet", 9, 0x9B7BFF, BossFights.Magister::new),
 			new Boss("throne_knight", "The Throne Knight", "King of everything down here, he says", 10, 0xE0B94F, Finale::new));
 

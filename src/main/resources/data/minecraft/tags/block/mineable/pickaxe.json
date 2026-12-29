@@ -15,6 +15,20 @@
   "dungeon-mod:vault_rib_stairs",
   "dungeon-mod:hall_slate_stairs",
   "dungeon-mod:hall_slate_slab",
-  "dungeon-mod:royal_brazier"
+  "dungeon-mod:royal_brazier",
+  "dungeon-mod:ballroom_floor",
+  "dungeon-mod:ballroom_floor_dark",
+  "dungeon-mod:ballroom_panel",
+  "dungeon-mod:ballroom_damask",
+  "dungeon-mod:ballroom_trim",
+  "dungeon-mod:ballroom_marble",
+  "dungeon-mod:ballroom_ivory",
+  "dungeon-mod:ballroom_plaster",
+  "dungeon-mod:ballroom_carpet",
+  "dungeon-mod:old_vault_bricks",
+  "dungeon-mod:old_vault_bricks_dark",
+  "dungeon-mod:ballroom_marble_slab",
+  "dungeon-mod:old_vault_slab",
+  "dungeon-mod:ballroom_pillar"
  ]
 }

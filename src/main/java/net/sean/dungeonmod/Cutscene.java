@@ -74,6 +74,13 @@ public final class Cutscene {
 						.shot(85, -7, 1.2, -11, 0, 4.6, 0, -4.5, 1.6, -11.5, 0, 5.2, 0).title(122, 44, boss.name(), boss.title()).fade(172, 8, false);
 				continue;
 			}
+			if (boss.id().equals("aurelia")) { // hers was filmed, and only needs her name
+				get("intro_aurelia").fade(0, 14, true).title(128, 50, boss.name(), boss.title()).fade(178, 10, false);
+				get("aurelia_fall").fade(0, 8, true);
+				get("aurelia_mirror").fade(0, 6, true);
+				get("aurelia_death").fade(0, 8, true).fade(168, 12, false);
+				continue;
+			}
 			if (boss.id().equals("hollow_stag") || boss.id().equals("reliquary")) { // these don't fit in the usual picture
 				new Cutscene("intro_" + boss.id()).fade(22, 14, true)
 						.shot(70, 13, 2, -17, 0, 4, 0, 7, 2.5, -15, 0, 5, 0)

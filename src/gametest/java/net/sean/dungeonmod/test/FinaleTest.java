@@ -25,7 +25,7 @@ import net.sean.dungeonmod.Hit;
 public class FinaleTest extends BeastTest {
 	@Override
 	protected void all() {
-		step("blocks", () -> check(ask(server -> HallBlocks.items().size()) == 19, "some blocks are missing"));
+		step("blocks", () -> check(ask(server -> HallBlocks.items().size()) == 33, "some blocks are missing"));
 		step("creative tab", () -> {
 			server(server -> player(server).setGameMode(net.minecraft.world.level.GameType.CREATIVE));
 			context.waitTicks(5);

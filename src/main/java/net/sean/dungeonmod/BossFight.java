@@ -29,6 +29,8 @@ public abstract class BossFight {
 		public int color;
 		public boolean sealed;
 		public List<Double> marks = new ArrayList<>();
+		/** Whether whoever sees this can get hold of something right now, by holding right click. */
+		public boolean grab;
 	}
 
 	protected ServerLevel level;
@@ -87,6 +89,37 @@ public abstract class BossFight {
 		return bodies.contains(mob) && bodies.stream().noneMatch(body -> body != mob && body.isAlive());
 	}
 
+	/** Someone hit a mob that nothing can hurt right now. */
+	void warded(Hero hero, Mob mob, Hit hit) {
+	}
+
+	/** A hit went through, on any mob in the fight. */
+	void landed(Hero hero, Mob mob, float damage) {
+	}
+
+	/** Whether this player is close to something they can hold on to. */
+	boolean canGrab(ServerPlayer player) {
+		return false;
+	}
+
+	/** They're holding right click there. Comes every tick. */
+	void grab(ServerPlayer player) {
+	}
+
+	/** They did something else with their hands. */
+	void letGo(ServerPlayer player) {
+	}
+
+	/** What happens around its intro, tick by tick, or null. */
+	java.util.function.IntConsumer intro() {
+		return null;
+	}
+
+	/** Whether everyone has to see its scenes to the end, because somebody here never has. */
+	final boolean mustWatch() {
+		return Dungeon.fighters(level).stream().anyMatch(player -> Hero.of(player).progress.bosses.getOrDefault(boss.id(), 0) == 0);
+	}
+
 	/** Something in the arena was right clicked. */
 	boolean click(ServerPlayer player, BlockPos pos) {
 		return false;
@@ -139,8 +172,15 @@ public abstract class BossFight {
 
 	/** Puts the bar on everyone's screen, or takes it away. */
 	static void show(List<ServerPlayer> players, BossFight fight) {
-		String text = fight == null ? "" : GSON.toJson(fight.bar());
-		players.forEach(player -> Net.tell(player, "boss", text));
+		if (fight == null) {
+			players.forEach(player -> Net.tell(player, "boss", ""));
+			return;
+		}
+		Bar bar = fight.bar();
+		for (ServerPlayer player : players) {
+			bar.grab = fight.canGrab(player);
+			Net.tell(player, "boss", GSON.toJson(bar));
+		}
 	}
 
 	// ---- Pieces for fights ----

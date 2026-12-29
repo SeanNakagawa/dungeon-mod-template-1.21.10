@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "dungeon-mod:block/old_vault_slab"
+  },
+  "type=top": {
+   "model": "dungeon-mod:block/old_vault_slab_top"
+  },
+  "type=double": {
+   "model": "dungeon-mod:block/old_vault_bricks"
+  }
+ }
+}

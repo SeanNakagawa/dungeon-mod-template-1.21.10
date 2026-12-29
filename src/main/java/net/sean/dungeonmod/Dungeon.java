@@ -102,7 +102,7 @@ public final class Dungeon {
 			return;
 		}
 		kept = on;
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds())) {
+		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds(), Ballroom.bounds())) {
 			for (int x = (int) Math.floor(place.minX) >> 4; x <= (int) Math.floor(place.maxX) >> 4; x++) {
 				for (int z = (int) Math.floor(place.minZ) >> 4; z <= (int) Math.floor(place.maxZ) >> 4; z++) {
 					level.setChunkForced(x, z, on);
@@ -577,7 +577,12 @@ public final class Dungeon {
 			if (slices < Rooms.ARENA_SLICES) {
 				Rooms.buildArena(level, slices++, floor);
 			} else {
-				Hall.build(level, slices++ - Rooms.ARENA_SLICES);
+				int slice = slices++ - Rooms.ARENA_SLICES;
+				if (floor == Ballroom.FLOOR) {
+					Ballroom.build(level, slice);
+				} else {
+					Hall.build(level, slice);
+				}
 			}
 		}
 		if (built <= Rooms.EDGES && built > 0) {
@@ -590,7 +595,7 @@ public final class Dungeon {
 		if (timer > 0) {
 			return;
 		}
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds())) {
+		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds(), Ballroom.bounds())) {
 			level.getEntitiesOfClass(Mob.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(ItemEntity.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(Actor.class, place).forEach(Entity::discard);
@@ -637,7 +642,7 @@ public final class Dungeon {
 		Run run = Run.now();
 		run.ticks++;
 		List<ServerPlayer> fighters = here(server, true);
-		for (ServerPlayer player : Downed.tick(fighters)) {
+		for (ServerPlayer player : Cutscenes.isPlaying() ? List.<ServerPlayer>of() : Downed.tick(fighters)) { // nobody bleeds out while a scene plays
 			out(player);
 		}
 		int late = run.limit - run.ticks;
@@ -835,24 +840,24 @@ public final class Dungeon {
 		return true;
 	}
 
-	// ---- Where the boss is. Floor 10 has a room of its own, see Hall ----
+	// ---- Where the boss is. Floors 8 and 10 have a room of their own, see Ballroom and Hall ----
 
 	private static int arenaSlices() {
-		return Rooms.ARENA_SLICES + (floor == Layout.FLOORS ? Hall.SLICES : 0);
+		return Rooms.ARENA_SLICES + (floor == Layout.FLOORS ? Hall.SLICES : floor == Ballroom.FLOOR ? Ballroom.SLICES : 0);
 	}
 
 	/** The middle of where the boss of this floor is fought. */
 	public static Vec3 middle() {
-		return floor == Layout.FLOORS ? Hall.MIDDLE : Rooms.ARENA;
+		return floor == Layout.FLOORS ? Hall.MIDDLE : floor == Ballroom.FLOOR ? Ballroom.MIDDLE : Rooms.ARENA;
 	}
 
 	static Vec3 arenaSpawn() {
-		return floor == Layout.FLOORS ? Hall.SPAWN : Rooms.ARENA_SPAWN;
+		return floor == Layout.FLOORS ? Hall.SPAWN : floor == Ballroom.FLOOR ? Ballroom.SPAWN : Rooms.ARENA_SPAWN;
 	}
 
 	/** Where the way out opens. */
 	public static Vec3 exit() {
-		return floor == Layout.FLOORS ? Hall.EXIT : Rooms.EXIT;
+		return floor == Layout.FLOORS ? Hall.EXIT : floor == Ballroom.FLOOR ? Ballroom.EXIT : Rooms.EXIT;
 	}
 
 	/** Puts someone somewhere, looking toward the throne. */
@@ -898,12 +903,24 @@ public final class Dungeon {
 		boss = which.fight().get();
 		boss.begin(which, level, floor, fighters.size());
 		boss.bodies().forEach(body -> homes.put(body, layout.boss.id));
-		Cutscenes.play("intro_" + which.id(), fighters, middle(), 0, () -> {
+		Runnable begins = () -> {
 			if (boss != null) {
 				boss.wake();
-				level.playSound(null, boss.main().blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2, 0.6F);
+				if (boss.intro() == null) {
+					level.playSound(null, boss.main().blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 2, 0.6F);
+				}
 			}
-		});
+		};
+		if (boss.intro() != null) {
+			if (boss.mustWatch()) {
+				Cutscenes.playAll("intro_" + which.id(), fighters, middle(), 0, begins);
+			} else {
+				Cutscenes.play("intro_" + which.id(), fighters, middle(), 0, begins);
+			}
+			Cutscenes.during(boss.intro());
+		} else {
+			Cutscenes.play("intro_" + which.id(), fighters, middle(), 0, begins);
+		}
 	}
 
 	private static void enter(ServerLevel level, Layout.Room room, List<ServerPlayer> fighters) {

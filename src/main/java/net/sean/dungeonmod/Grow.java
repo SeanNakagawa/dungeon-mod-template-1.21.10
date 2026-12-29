@@ -28,7 +28,11 @@ public enum Grow {
 	/** One straight flash of green. */
 	LANCE,
 	/** The same in fire. */
-	FLAME;
+	FLAME,
+	/** Somebody's life, in small golden lights that run from one place to another. size is how bright it is, and 1 is normal. */
+	LIFE,
+	/** One pulse of it, all the way through. */
+	PULSE;
 
 	public static final int KEYED = 1 << 20;
 

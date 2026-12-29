@@ -136,5 +136,19 @@
   "block.dungeon-mod.royal_carpet_edge": "Royal Carpet Edge",
   "block.dungeon-mod.royal_banner": "Royal Banner",
   "block.dungeon-mod.royal_brazier": "Royal Brazier",
-  "itemGroup.dungeon-mod.blocks": "Dungeon Blocks"
+  "itemGroup.dungeon-mod.blocks": "Dungeon Blocks",
+  "block.dungeon-mod.ballroom_floor": "Ballroom Floor",
+  "block.dungeon-mod.ballroom_floor_dark": "Dark Ballroom Floor",
+  "block.dungeon-mod.ballroom_panel": "Ballroom Panel",
+  "block.dungeon-mod.ballroom_damask": "Ballroom Damask",
+  "block.dungeon-mod.ballroom_trim": "Ballroom Trim",
+  "block.dungeon-mod.ballroom_marble": "Ballroom Marble",
+  "block.dungeon-mod.ballroom_ivory": "Ballroom Ivory",
+  "block.dungeon-mod.ballroom_plaster": "Ballroom Plaster",
+  "block.dungeon-mod.ballroom_carpet": "Ballroom Carpet",
+  "block.dungeon-mod.old_vault_bricks": "Old Vault Bricks",
+  "block.dungeon-mod.old_vault_bricks_dark": "Dark Old Vault Bricks",
+  "block.dungeon-mod.ballroom_marble_slab": "Ballroom Marble Slab",
+  "block.dungeon-mod.old_vault_slab": "Old Vault Slab",
+  "block.dungeon-mod.ballroom_pillar": "Ballroom Pillar"
 }

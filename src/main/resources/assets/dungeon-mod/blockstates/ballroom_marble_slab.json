@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "dungeon-mod:block/ballroom_marble_slab"
+  },
+  "type=top": {
+   "model": "dungeon-mod:block/ballroom_marble_slab_top"
+  },
+  "type=double": {
+   "model": "dungeon-mod:block/ballroom_marble"
+  }
+ }
+}

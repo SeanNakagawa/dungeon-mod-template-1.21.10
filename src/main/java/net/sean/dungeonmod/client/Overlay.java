@@ -235,6 +235,10 @@ final class Overlay {
 			prompt(graphics, font, Hud.key(Slot.SECONDARY), "Cancel", x, y + 15, 0x4A4052);
 			return;
 		}
+		if (ClientState.boss.grab) {
+			prompt(graphics, font, Hud.key(Slot.SECONDARY), "Hold and walk back", x, y, 0x8D8078);
+			return;
+		}
 		int combo = ClientState.get(Field.COMBO) - 1;
 		if (combo >= 0 && combo < Combos.ALL.size() && client.level.getEntity(ClientState.get(Field.COMBO_WITH)) instanceof LivingEntity partner) {
 			Combos.Combo one = Combos.ALL.get(combo);

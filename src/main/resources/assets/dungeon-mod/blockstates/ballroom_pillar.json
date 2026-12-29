@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "dungeon-mod:block/ballroom_pillar"
+  },
+  "axis=x": {
+   "model": "dungeon-mod:block/ballroom_pillar",
+   "x": 90,
+   "y": 90
+  },
+  "axis=z": {
+   "model": "dungeon-mod:block/ballroom_pillar",
+   "x": 90
+  }
+ }
+}

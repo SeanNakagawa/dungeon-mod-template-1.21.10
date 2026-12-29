@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 public class Actor extends Entity {
 	private static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, DungeonMod.id("actor"));
 	public static final EntityType<Actor> TYPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, KEY,
-			EntityType.Builder.<Actor>of(Actor::new, MobCategory.MISC).sized(0.1F, 0.1F).clientTrackingRange(12).noSave().build(KEY));
+			EntityType.Builder.<Actor>of(Actor::new, MobCategory.MISC).sized(0.1F, 0.1F).clientTrackingRange(12).updateInterval(1).noSave().build(KEY));
 
 	private static final EntityDataAccessor<String> LOOK = SynchedEntityData.defineId(Actor.class, EntityDataSerializers.STRING);
 	/** The move, where in it to start in seconds, and how fast it goes. */
@@ -34,6 +35,7 @@ public class Actor extends Entity {
 	private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(Actor.class, EntityDataSerializers.FLOAT);
 
 	private int began;
+	private final InterpolationHandler gliding = new InterpolationHandler(this, 2);
 
 	public Actor(EntityType<? extends Actor> type, Level level) {
 		super(type, level);
@@ -84,6 +86,19 @@ public class Actor extends Entity {
 	public float seconds(float partial) {
 		String[] parts = entityData.get(MOVE).split(" ");
 		return parts.length < 3 ? 0 : Float.parseFloat(parts[1]) + Math.max(0, tickCount - began + partial) / 20F * Float.parseFloat(parts[2]);
+	}
+
+	@Override
+	public InterpolationHandler getInterpolation() {
+		return gliding;
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (level().isClientSide()) {
+			gliding.interpolate();
+		}
 	}
 
 	@Override

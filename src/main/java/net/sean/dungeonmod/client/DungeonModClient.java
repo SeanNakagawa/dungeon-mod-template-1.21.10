@@ -369,6 +369,9 @@ public class DungeonModClient implements ClientModInitializer {
 					client.gui.setScreen(new GateScreen());
 					continue;
 				}
+				if (slot == Slot.SECONDARY && ClientState.boss.grab) {
+					continue; // they're holding on to something
+				}
 				if (slot == Slot.SECONDARY && canClick()) {
 					continue; // that click was for the chest
 				}
@@ -394,6 +397,9 @@ public class DungeonModClient implements ClientModInitializer {
 		}
 		while (SKILLS.consumeClick()) {
 			client.gui.setScreen(new SkillScreen());
+		}
+		if (ClientState.boss.grab && KEYS.get(Slot.SECONDARY).isDown() && fighting() && client.gui.screen() == null) {
+			ClientPlayNetworking.send(new Net.Act("grab", ""));
 		}
 		if (guarding) { // every tick, for as long as it's down
 			if (KEYS.get(Slot.SECONDARY).isDown() && fighting() && client.gui.screen() == null) {

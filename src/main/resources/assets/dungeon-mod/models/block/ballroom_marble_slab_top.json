@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "dungeon-mod:block/ballroom_marble",
+  "top": "dungeon-mod:block/ballroom_marble",
+  "side": "dungeon-mod:block/ballroom_marble"
+ }
+}

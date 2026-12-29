@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "dungeon-mod:block/old_vault_bricks",
+  "top": "dungeon-mod:block/old_vault_bricks",
+  "side": "dungeon-mod:block/old_vault_bricks"
+ }
+}

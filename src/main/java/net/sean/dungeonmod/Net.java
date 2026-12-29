@@ -413,6 +413,9 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Chart.TYPE, Chart.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (payload, context) -> {
 			if (payload.slot >= 0 && payload.slot < Slot.values().length) {
+				if (Dungeon.fight() != null && payload.slot != Slot.SECONDARY.ordinal() && payload.slot != Slot.READY.ordinal()) {
+					Dungeon.fight().letGo(context.player());
+				}
 				Hero.of(context.player()).press(Slot.values()[payload.slot]);
 			}
 		});
@@ -430,6 +433,11 @@ public final class Net {
 				case "reset" -> hero.resetSkills();
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
+				case "grab" -> {
+					if (Dungeon.fight() != null && Dungeon.isUp(context.player()) && !Cutscenes.isPlaying()) {
+						Dungeon.fight().grab(context.player());
+					}
+				}
 				case "release" -> hero.release();
 				case "let_go" -> hero.arms.release(payload.which);
 				case "unhook" -> hero.arms.hooks.unhook(payload.which);

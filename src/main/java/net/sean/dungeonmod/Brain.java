@@ -93,6 +93,20 @@ public final class Brain {
 		return this;
 	}
 
+	/** Whatever was still going to happen doesn't. */
+	Brain forget() {
+		later.clear();
+		attack = null;
+		resting = pause;
+		return this;
+	}
+
+	/** Rests this long before it does anything else. */
+	Brain breathe(int ticks) {
+		resting = Math.max(resting, ticks);
+		return this;
+	}
+
 	/** Stops attacking until this is called with false. */
 	Brain halt(boolean on) {
 		halted = on;
@@ -320,8 +334,12 @@ public final class Brain {
 		return mob.getY();
 	}
 
-	/** How high the floor is somewhere else. Only the throne room has more than one height. */
+	/** How high the floor is somewhere else. Only the throne room and the ballroom have more than one height. */
 	public double y(double x, double z) {
+		if (Ballroom.contains(mob.position())) { // over there it's also about who's up on the gallery
+			double high = level().players().stream().filter(player -> Math.hypot(player.getX() - x, player.getZ() - z) < 3).mapToDouble(net.minecraft.world.entity.Entity::getY).max().orElse(0);
+			return Ballroom.floor(new net.minecraft.world.phys.Vec3(x, high, z));
+		}
 		return inHall() ? Hall.MIDDLE.y + Hall.floor(z - Hall.MIDDLE.z) : y();
 	}
 

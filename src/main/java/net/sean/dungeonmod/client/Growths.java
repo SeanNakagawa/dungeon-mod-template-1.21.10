@@ -28,7 +28,7 @@ public final class Growths {
 	static final int ROOT = 0, VINE = 1, BONE = 2, PETAL = 3, LIGHT = 4, IRON = 5, GRASS = 6, SPORE = 7;
 	static final int BRIGHT = LightCoordsUtil.FULL_BRIGHT;
 
-	private record One(Net.Growth what, Grow kind, long from, int light) {
+	private record One(Net.Growth what, Grow kind, long from, int light, long until) {
 	}
 
 	private static final List<One> ALL = new ArrayList<>();
@@ -54,8 +54,8 @@ public final class Growths {
 			}
 		}
 		Grow kind = Grow.values()[what.kind()];
-		boolean shines = kind == Grow.STREAM || kind == Grow.LANCE || kind == Grow.FLAME;
-		ALL.add(new One(what, kind, from, shines ? BRIGHT : LightCoordsUtil.getLightCoords(level, BlockPos.containing(what.x(), what.y() + 1, what.z()))));
+		boolean shines = kind == Grow.STREAM || kind == Grow.LANCE || kind == Grow.FLAME || kind == Grow.LIFE || kind == Grow.PULSE;
+		ALL.add(new One(what, kind, from, shines ? BRIGHT : LightCoordsUtil.getLightCoords(level, BlockPos.containing(what.x(), what.y() + 1, what.z())), Util.getMillis() + what.ticks() * 50L));
 	}
 
 	static void clear() {
@@ -68,14 +68,14 @@ public final class Growths {
 				return;
 			}
 			long now = Util.getMillis();
-			ALL.removeIf(one -> now - one.from > one.what.ticks() * 50L && (one.what.key() == 0 || now - one.from > one.what.ticks() * 50L + 400));
+			ALL.removeIf(one -> now > one.until + (one.what.key() == 0 ? 0 : 400));
 			Vec3 camera = context.levelState().cameraRenderState.pos;
 			PoseStack poses = context.poseStack();
 			for (One one : ALL) {
 				poses.pushPose();
 				poses.translate(one.what.x() - camera.x, one.what.y() - camera.y, one.what.z() - camera.z);
 				Vector3f to = new Vector3f((float) (one.what.x2() - one.what.x()), (float) (one.what.y2() - one.what.y()), (float) (one.what.z2() - one.what.z()));
-				float t = (now - one.from) / 1000F, life = one.what.ticks() / 20F;
+				float t = (now - one.from) / 1000F, life = one.kind == Grow.LIFE ? (one.until - one.from) / 1000F : one.what.ticks() / 20F;
 				context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.entityCutout(TEXTURE), (last, buffer) -> draw(last, buffer, one, to, t, life));
 				poses.popPose();
 			}
@@ -214,6 +214,24 @@ public final class Growths {
 				for (int i = -2; i <= 2 && g > 0.1F; i++) {
 					Vector3f root = new Vector3f(side).mul(i * 0.1F).add(hand), tip = new Vector3f(way).mul(0.36F - Math.abs(i) * 0.05F).add(root).add(new Vector3f(side).mul(i * 0.05F)).add(0, -0.12F, 0);
 					rope(last, buffer, new Vector3f[] {root, tip}, 0.035F, 0.6F, BONE, -1, light, 0, i);
+				}
+			}
+			case LIFE, PULSE -> {
+				boolean pulse = one.kind == Grow.PULSE;
+				float g = pulse ? 1 : Math.min(ease(t / 0.4F), Mth.clamp((life - t) / 0.3F, 0, 1)), long_ = to.length();
+				Vector3f[] line = curve(40, none, new Vector3f(to).mul(0.35F).add(0, 0.13F * long_, 0), new Vector3f(to).mul(0.7F).add(0, 0.08F * long_, 0), to);
+				int many = pulse ? 16 : Mth.clamp((int) (long_ * 2.2F), 24, 64);
+				for (int i = 0; i < many; i++) {
+					float at = pulse ? t / life * 1.3F - i * 0.018F : (t * 0.07F + i / (float) many) % 1;
+					if (at < 0 || at >= 1) {
+						continue;
+					}
+					float along = at * 39.99F, beat = pulse ? 2.4F * (1 - i / 16F) : 0.6F + 0.7F * (float) Math.pow(Math.max(0, Math.sin(at * 22 - t * 4.2F)), 3), big = 0.075F * beat * size * g;
+					Vector3f here = new Vector3f(line[(int) along]).lerp(line[(int) along + 1], along % 1);
+					double turn = i * 2.4 + t * 2;
+					here.add((float) Math.cos(turn) * 0.12F, (float) Math.sin(turn) * 0.12F, (float) Math.sin(turn * 0.7) * 0.12F);
+					Vector3f way = new Vector3f(line[(int) along + 1]).sub(line[(int) along]).normalize(big * 1.5F);
+					rope(last, buffer, new Vector3f[] {new Vector3f(here).sub(way), new Vector3f(here).add(way)}, big, 1, BONE, i % 4 == 1 ? 0xFFB9D873 : pulse ? 0xFFFFE9A8 : 0xFFF2C95A, BRIGHT, 0, i);
 				}
 			}
 			case LANCE, FLAME -> {

@@ -32,7 +32,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Blocks for building. The throne room uses them beside the game's own, and they have a tab of their own in the creative menu. */
+/** Blocks for building. The throne room and the ballroom use them beside the game's own, and they have a tab of their own in the creative menu. */
 public final class HallBlocks {
 	private static final List<Item> ITEMS = new ArrayList<>();
 
@@ -45,6 +45,14 @@ public final class HallBlocks {
 			SLATE_SLAB = block("hall_slate_slab", SlabBlock::new, stone());
 	public static final Block INLAY = block("royal_inlay", Block::new, stone()), RELIEF = block("royal_relief", Block::new, stone()), TRIM = block("royal_trim", Block::new, stone());
 	public static final Block CARPET = block("royal_carpet", Carpet::new, cloth()), CARPET_EDGE = block("royal_carpet_edge", CarpetEdge::new, cloth());
+	/** The ballroom's: everything that's whole, and the old catacomb above it. */
+	public static final Block BALLROOM_FLOOR = block("ballroom_floor", Block::new, stone()), BALLROOM_FLOOR_DARK = block("ballroom_floor_dark", Block::new, stone()),
+			BALLROOM_PANEL = block("ballroom_panel", Block::new, stone()), BALLROOM_DAMASK = block("ballroom_damask", Block::new, stone()), BALLROOM_TRIM = block("ballroom_trim", Block::new, stone()),
+			BALLROOM_MARBLE = block("ballroom_marble", Block::new, stone()), BALLROOM_MARBLE_SLAB = block("ballroom_marble_slab", SlabBlock::new, stone()),
+			BALLROOM_PILLAR = block("ballroom_pillar", RotatedPillarBlock::new, stone()), BALLROOM_IVORY = block("ballroom_ivory", Block::new, stone()),
+			BALLROOM_PLASTER = block("ballroom_plaster", Block::new, stone()), BALLROOM_CARPET = block("ballroom_carpet", Block::new, stone());
+	public static final Block OLD_VAULT = block("old_vault_bricks", Block::new, stone()), OLD_VAULT_DARK = block("old_vault_bricks_dark", Block::new, stone()),
+			OLD_VAULT_SLAB = block("old_vault_slab", SlabBlock::new, stone());
 	public static final Block BANNER = block("royal_banner", Banner::new, cloth().noCollision());
 	public static final Block BRAZIER = block("royal_brazier", Brazier::new, stone().lightLevel(state -> 15).noOcclusion());
 
