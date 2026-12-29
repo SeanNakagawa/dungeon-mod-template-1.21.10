@@ -55,6 +55,7 @@ Phases at 66% and 33%. **Hexbolt**: three small when young, one huge when old ·
 
 - **Changed attacks:** Life Drain and Desperate Rejuvenation no longer heal her, only her face or her reflections turn young for a moment. Servants are the Porcelain Handmaid, Vanity Moth and Kept One, instead of Briarhounds and a Gravebloom.
 - **New attacks:** Drawn Curtain (blocks the way to a vessel), Held Gaze (a beam on whoever stands still), Loose Runes and Shard Recall (stand between the lines).
+- **Two at once** (after Sean's playtest, 29 Dec): from part 3 on, Hexbolt and Withering Curse sometimes come together, more often as she ages. From part 4 on, bolts burst where they end, and Life Drain throws bolts at whoever runs.
 - **Colors:** gold is stolen life and never hurts. Violet, magenta and sick green are hers and always do.
 
 ## The story
