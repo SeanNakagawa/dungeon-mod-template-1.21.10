@@ -190,7 +190,8 @@ public class VanguardTest extends SystemsTest {
 		server(server -> hero(server).buff("test", StatBlock.of(Stat.TOUGHNESS, 75), 400));
 		context.waitTicks(2);
 		close("lost at the limit of a block", struck(mob, 0.5), 0.5 * 0.15, 0.01);
-		context.waitTicks(60);
+		press(Slot.ABILITY_2);
+		context.waitTicks(5);
 		close("lost at the limit without one", struck(mob, 0.5), 0.5 * 0.25, 0.01);
 	}
 
@@ -213,7 +214,7 @@ public class VanguardTest extends SystemsTest {
 		System.out.println("POWER stomp: " + lost(near));
 
 		ready(ModItems.BERSERKER_AXE, Vanguard.GROUNDBREAKER, Slot.ABILITY_1);
-		Mob ahead = target(6, 0);
+		Mob ahead = target(11, 0);
 		Vec3 from = where();
 		double before = ask(server -> ahead.getZ());
 		context.getInput().holdKey(options -> options.keyUp);
@@ -585,7 +586,8 @@ public class VanguardTest extends SystemsTest {
 			press(Slot.ABILITY_2);
 			context.waitTicks(10);
 			check(context.computeOnClient(client -> !client.options.getCameraType().isFirstPerson()), "the camera should step back");
-			context.waitTicks(65);
+			press(Slot.ABILITY_2);
+			context.waitTicks(20);
 			check(context.computeOnClient(client -> client.options.getCameraType().isFirstPerson()), "and go back in after");
 			camera(CameraType.THIRD_PERSON_BACK);
 		}
