@@ -364,8 +364,8 @@ public class SystemsTest extends PlaythroughTest {
 				shot("80-" + type.id() + (Gear.has(new ItemStack(item), Trait.HOMING) ? "-homing" : ""));
 				camera(CameraType.THIRD_PERSON_BACK);
 				context.waitTicks(type == WeaponType.TOME ? 24 : 16);
-				for (int i = 0; i < 2 && type == WeaponType.REPEATER && ask(server -> mob.getHealth()) >= full; i++) {
-					server(server -> hero(server).press(Slot.PRIMARY)); // its bolts wobble, so one can miss
+				for (int i = 0; i < 2 && (type == WeaponType.REPEATER || type == WeaponType.PISTOL) && ask(server -> mob.getHealth()) >= full; i++) {
+					server(server -> hero(server).press(Slot.PRIMARY)); // these stray a little by design, so one can miss
 					context.waitTicks(16);
 				}
 				check(ask(server -> mob.getHealth()) < full, "did no damage from " + ahead + " blocks");
