@@ -178,7 +178,6 @@ public class AssaultsTest extends AssassinTest {
 	private void vault() {
 		for (int velocity : BOTH) {
 			Vec3 from = use("velocity_vault", Slot.ABILITY_2, velocity);
-			Mob beside = target(-1, 2);
 			press(Slot.ABILITY_2);
 			context.waitTicks(10);
 			context.getInput().holdKey(options -> options.keyUp);
@@ -189,6 +188,8 @@ public class AssaultsTest extends AssassinTest {
 			System.out.println("POWER vault " + velocity + " stored " + stored);
 			check(stored > (velocity > 0 ? 35 : 8), "stored " + stored);
 			Vec3 before = where();
+			Mob beside = target(-0.5, 2), there = target(velocity == 0 ? 6.5 : 10.5, 2);
+			context.waitTicks(1);
 			context.getInput().pressKey(options -> options.keyJump);
 			context.waitTicks(7);
 			shot("t03-vault-" + velocity + "-b");
@@ -197,7 +198,9 @@ public class AssaultsTest extends AssassinTest {
 			shot("t03-vault-" + velocity + "-c");
 			context.waitTicks(16);
 			double far = where().z - before.z;
-			System.out.println("POWER vault " + velocity + " went " + far + ", hit " + lost(beside));
+			System.out.println("POWER vault " + velocity + " went " + far + ", hit " + lost(beside) + " and " + lost(there));
+			check(lost(beside) > 0 == velocity > 0, "the burst at the jump is for full Velocity: " + lost(beside));
+			check(lost(there) > 0 == velocity > 0, "and so is the one at the landing: " + lost(there));
 			check(far > 4 && far < 17, "went " + far);
 			check(!isUp("velocity_vault"), "no cooldown");
 			calmly();
