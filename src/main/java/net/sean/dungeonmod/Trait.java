@@ -8,7 +8,7 @@ import java.util.Locale;
  */
 public enum Trait {
 	HOMING("Seeker", "Shots chase their target until they hit it or a wall."),
-	BLOOD_PACT("Blood Pact", "When you're out of mana, abilities cost health instead, at a tenth of the price."),
+	BLOOD_PACT("Blood Pact", "When you're out of mana, abilities cost health instead, at a tenth of the price. Abilities need no mana right now, so it has nothing to do."),
 	FINAL_STAND("Final Stand", "Below 20% health: 50% damage reduction and 50% more damage for 10 seconds. Once per dungeon."),
 	THORNS("Bramble", "Enemies that hit you up close take some of it back."),
 	LODESTONE("Lodestone", "Coins and loot fly to you from three times as far."),

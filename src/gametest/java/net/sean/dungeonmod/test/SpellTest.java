@@ -74,7 +74,7 @@ public class SpellTest extends SystemsTest {
 			step("ward", this::ward);
 			step("healing", this::healing);
 			step("own eyes", this::eyes);
-			step("right click costs mana and waits", this::cost);
+			step("right click costs no mana and waits", this::cost);
 		}
 		if (!problems.isEmpty()) {
 			throw new AssertionError(problems.size() + " problems:\n" + String.join("\n", problems));
@@ -361,7 +361,7 @@ public class SpellTest extends SystemsTest {
 		float mana = ask(server -> hero(server).mana()), health = 6;
 		context.getInput().pressMouse(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
 		context.waitTicks(8);
-		check(ask(server -> hero(server).mana()) < mana - 5, "it was free");
+		check(ask(server -> hero(server).mana()) >= mana, "abilities cost no mana for now");
 		check(ask(server -> hero(server).cooldownLeft(Abilities.get("siphon"))) > 60, "it has no cooldown");
 		context.waitTicks(50);
 		check(lost(mob) > 0 && ask(server -> player(server).getHealth()) > health, "it should heal from what it takes");

@@ -117,11 +117,40 @@ public final class Hud {
 
 		extra(graphics, client.font, middle - 91 - (player.getOffhandItem().isEmpty() ? 26 : 55), bottom - 21, mana);
 		Meters.draw(graphics, client.font, middle);
+		velocity(graphics, middle + 92, bottom);
 		int x = middle + 98 + (player.getOffhandItem().isEmpty() ? 0 : 2);
 		ability(graphics, client.font, x, bottom - 21, Slot.SECONDARY, 0, mana);
 		ability(graphics, client.font, x + 21, bottom - 21, Slot.ABILITY_1, 1, mana);
 		ability(graphics, client.font, x + 42, bottom - 21, Slot.ABILITY_2, 2, mana);
 		ultimate(graphics, client.font, x + 66, bottom - 27);
+	}
+
+	private static int price(Ability ability) {
+		return net.sean.dungeonmod.Config.get().abilitiesCostMana ? ability.mana() : 0;
+	}
+
+	/** Velocity: upright, just left of the abilities. The notch is where the stronger versions start. */
+	private static void velocity(GuiGraphicsExtractor graphics, int x, int bottom) {
+		int shown = ClientState.get(Field.VELOCITY) - 1, high = 34, top = bottom - 1 - high;
+		if (shown < 0) {
+			return;
+		}
+		boolean full = ClientState.get(Field.FULL_SPEED) > 0;
+		graphics.fill(x, top, x + 5, top + high, full ? 0xFFF4F8FF : EDGE);
+		graphics.fill(x + 1, top + 1, x + 4, top + high - 1, EDGE);
+		int tall = (high - 2) * shown / 100, end = top + high - 1;
+		graphics.fill(x + 1, end - tall, x + 4, end, full ? 0xFFE6F1FF : 0xFF7F9DC4);
+		graphics.fill(x + 1, end - tall, x + 2, end, full ? 0xFFFFFFFF : 0xFFA9C2E2);
+		if (full) { // streaks that run up it
+			for (int i = 0; i < 3; i++) {
+				int at = (int) ((net.minecraft.util.Util.getMillis() / 14 + i * 11) % (high - 2));
+				if (at < tall - 3) {
+					graphics.fill(x + 1 + i, end - at - 4, x + 2 + i, end - at, 0xFF8FB4E8);
+				}
+			}
+		}
+		int notch = end - (high - 2) * 80 / 100;
+		graphics.fill(x - 1, notch, x + 6, notch + 1, full ? 0xFFFFFFFF : 0xFFC3B2D1);
 	}
 
 	/** One of the HUD's numbered fields, counting from the first of its kind. */
@@ -157,8 +186,12 @@ public final class Hud {
 			graphics.fill(x + 1, y + 19 - Math.round(18F * left / full), x + 19, y + 19, 0xC0120B19);
 			String seconds = Integer.toString((left + 19) / 20);
 			graphics.text(font, seconds, x + 10 - font.width(seconds) / 2, y + 6, INK, true);
-		} else if (mana < ability.mana()) {
+		} else if (mana < price(ability)) {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
+		}
+		if (ability.id().equals(net.sean.dungeonmod.Assassin.FLASHSTEP)) {
+			String charges = Integer.toString(Math.max(0, ClientState.get(Field.STEPS) - 1));
+			graphics.text(font, charges, x + 19 - font.width(charges), y + 12, INK, true);
 		}
 		label(graphics, font, slot, x + 10, y - 9);
 	}
@@ -178,7 +211,7 @@ public final class Hud {
 			graphics.fill(x + 1, y + 19 - Math.round(18F * left / full), x + 19, y + 19, 0xC0120B19);
 			String seconds = Integer.toString((left + 19) / 20);
 			graphics.text(font, seconds, x + 10 - font.width(seconds) / 2, y + 6, INK, true);
-		} else if (mana < ability.mana()) {
+		} else if (mana < price(ability)) {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
 		}
 		label(graphics, font, Slot.EXTRA, x + 10, y - 9);

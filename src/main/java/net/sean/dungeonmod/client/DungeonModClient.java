@@ -161,6 +161,7 @@ public class DungeonModClient implements ClientModInitializer {
 				}
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(Net.Gust.TYPE, (payload, context) -> Gusts.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Effects.TYPE, (payload, context) -> Overlay.effects(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
@@ -189,6 +190,8 @@ public class DungeonModClient implements ClientModInitializer {
 			Growths.clear();
 			SpellView.clear();
 			Ride.stop();
+			Calm.stop();
+			Gusts.clear();
 			GuardView.stop();
 			Sights.stop();
 			Overlay.clear();
@@ -211,6 +214,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Props.register();
 		Chains.register();
 		Swings.register();
+		Gusts.register();
 		Growths.register();
 		SpellView.register();
 		Sights.register();
@@ -294,6 +298,7 @@ public class DungeonModClient implements ClientModInitializer {
 					pushTicks = Math.max(0, pushTicks - 1);
 				}
 			}
+			case "calm" -> Calm.set(client, text);
 			case "ride" -> Ride.start(client.player, text);
 			case "notice" -> { // words, smaller words, and maybe a color
 				String[] parts = text.split("\\|");
@@ -346,6 +351,8 @@ public class DungeonModClient implements ClientModInitializer {
 		lean(player);
 		Carried.tick(client);
 		GuardView.tick(client);
+		Calm.tick(client);
+		Gusts.tick(client);
 		Sights.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;

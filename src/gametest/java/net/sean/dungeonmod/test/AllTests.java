@@ -10,7 +10,7 @@ public class AllTests implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		List<String> problems = new ArrayList<>();
-		for (FabricClientGameTest test : List.of(new AureliaTest(), new FinaleTest(), new DummyTest(), new SpellTest(), new PlaythroughTest(), new ExpansionTest(), new SystemsTest(), new MarksmanTest(), new WeaponsTest(), new ArmsTest(), new BeastTest())) {
+		for (FabricClientGameTest test : List.of(new AureliaTest(), new FinaleTest(), new DummyTest(), new SpellTest(), new PlaythroughTest(), new ExpansionTest(), new SystemsTest(), new MarksmanTest(), new WeaponsTest(), new ArmsTest(), new AssassinTest(), new BeastTest())) {
 			String name = test.getClass().getSimpleName(), asked = String.valueOf(System.getenv("DUNGEON_TESTS"));
 			if (asked.contains("[only ") && !asked.contains(name)) {
 				continue;

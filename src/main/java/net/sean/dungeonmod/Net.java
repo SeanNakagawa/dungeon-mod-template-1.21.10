@@ -208,6 +208,39 @@ public final class Net {
 		}
 	}
 
+	/** Wind and afterimages, see Assassin.Gust for the kinds and client/Gusts for how they look. */
+	public record Gust(int entity, int kind, int seed, int ticks, float power, int color, List<net.minecraft.world.phys.Vec3> points) implements CustomPacketPayload {
+		public static final Type<Gust> TYPE = new Type<>(DungeonMod.id("gust"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Gust> CODEC = StreamCodec.of((buf, g) -> {
+			buf.writeVarInt(g.entity);
+			buf.writeVarInt(g.kind);
+			buf.writeVarInt(g.seed);
+			buf.writeVarInt(g.ticks);
+			buf.writeFloat(g.power);
+			buf.writeInt(g.color);
+			buf.writeVarInt(g.points.size());
+			for (net.minecraft.world.phys.Vec3 point : g.points) {
+				buf.writeDouble(point.x);
+				buf.writeDouble(point.y);
+				buf.writeDouble(point.z);
+			}
+		}, buf -> {
+			int entity = buf.readVarInt(), kind = buf.readVarInt(), seed = buf.readVarInt(), ticks = buf.readVarInt();
+			float power = buf.readFloat();
+			int color = buf.readInt(), many = Math.min(400, buf.readVarInt());
+			List<net.minecraft.world.phys.Vec3> points = new java.util.ArrayList<>();
+			for (int i = 0; i < many; i++) {
+				points.add(new net.minecraft.world.phys.Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()));
+			}
+			return new Gust(entity, kind, seed, ticks, power, color, points);
+		});
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** A number that pops off whoever got hit. */
 	public record Number(int on, double x, double y, double z, int amount, int style, int color, int icon) implements CustomPacketPayload {
 		public static final Type<Number> TYPE = new Type<>(DungeonMod.id("number"));
@@ -379,7 +412,9 @@ public final class Net {
 		/** Percent of Rend that's left. */
 		REND,
 		/** Percent of the time left to go straight to the axe's slam. */
-		SLAM
+		SLAM,
+		/** Velocity in percent plus 1 while it's unlocked and on, whether it counts as full, and Flashstep's charges plus 1 while it's on a button. */
+		VELOCITY, FULL_SPEED, STEPS
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -404,6 +439,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Crack.TYPE, Crack.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Growth.TYPE, Growth.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Gust.TYPE, Gust.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);
@@ -430,6 +466,7 @@ public final class Net {
 				case "class" -> hero.become(HeroClass.byId(payload.which));
 				case "learn" -> hero.learn(payload.which);
 				case "equip" -> hero.equip(payload.which);
+				case "toggle" -> hero.toggle(payload.which);
 				case "reset" -> hero.resetSkills();
 				case "boon" -> hero.choose(payload.which);
 				case "skip" -> Cutscenes.vote(context.player());
@@ -504,6 +541,9 @@ public final class Net {
 		put(values, Field.STUCK, type.isThrown() && type != WeaponType.CHAKRAM ? Thrown.waiting(hero) : 0);
 		put(values, Field.REND, hero.shots.shownRend());
 		put(values, Field.SLAM, hero.arms.axe.shownSlam());
+		put(values, Field.VELOCITY, hero.assassin.isLearned() ? 1 + Math.round(hero.assassin.velocity()) : 0);
+		put(values, Field.FULL_SPEED, hero.assassin.isFull() ? 1 : 0);
+		put(values, Field.STEPS, 1 + hero.assassin.charges());
 		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));
@@ -624,6 +664,10 @@ public final class Net {
 
 	static void form(ServerPlayer player, Motion motion, float ticks, float start) {
 		around(player, new Form(player.getId(), motion == null ? 0 : motion.ordinal() + 1, ticks, start));
+	}
+
+	static void gust(ServerPlayer player, Gust gust) {
+		around(player, gust);
 	}
 
 	static void cast(ServerPlayer player, Cast cast) {

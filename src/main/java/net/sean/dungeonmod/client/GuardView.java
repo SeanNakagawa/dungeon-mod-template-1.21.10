@@ -47,7 +47,7 @@ public final class GuardView {
 
 	/** Moves that turn the whole body around, or that you have to see from outside. */
 	private static boolean wide(int action) {
-		return action == Arms.CHARGING || action == Arms.FINISHING || action == Arms.TURNING || action == Arms.THROWING;
+		return action == Arms.CHARGING || action == Arms.FINISHING || action == Arms.TURNING || action == Arms.THROWING || action == Arms.STORMING;
 	}
 
 	/** How far back the camera is, from 0 at your eyes to 1. */

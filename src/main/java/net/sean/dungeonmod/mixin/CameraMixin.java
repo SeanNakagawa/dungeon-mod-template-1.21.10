@@ -47,6 +47,10 @@ public abstract class CameraMixin {
 		if (view != null) {
 			setRotation(view.yaw(), view.pitch());
 			setPosition(view.position());
+		} else if (entity == net.minecraft.client.Minecraft.getInstance().player && net.sean.dungeonmod.client.Calm.isOn()) {
+			// Dashing all over the place: the camera keeps to one spot, and doesn't jump with every step.
+			setPosition(net.sean.dungeonmod.client.Calm.camera(entity, yRot, xRot, partial));
+			detached = net.sean.dungeonmod.client.Calm.away(partial) > 0.9F;
 		} else if (detached && entity == net.minecraft.client.Minecraft.getInstance().player && net.sean.dungeonmod.client.GuardView.away(partial) < 1) {
 			// On the way back behind your shoulder, or in again.
 			float away = net.sean.dungeonmod.client.GuardView.away(partial);

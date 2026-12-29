@@ -92,19 +92,24 @@ public final class Combat {
 			Dungeon.fight().landed(hero, mob, Math.min(damage, left));
 		}
 		Evolution.hit(hero, mob, hit, Math.min(damage, left), crit);
-		if (!hit.proc) {
+		if (hit.weapon != null && !hit.proc) {
+			hero.assassin.landed();
+		}
+		if (!hit.proc && !hit.light) {
 			hero.struck(new Perk.Struck(hero, mob, hit, damage, crit));
 		}
 		if (mob.isDeadOrDying()) {
 			hero.slew(mob, hit);
 		}
 		hero.gainMana(hit.mana);
-		if (hit.kind == Formulas.Kind.MELEE && !hit.echo && !hit.proc && player.getRandom().nextFloat() * 100 < stats.get(Stat.MULTI_HIT)) {
+		if (hit.kind == Formulas.Kind.MELEE && !hit.echo && !hit.proc && !hit.light && player.getRandom().nextFloat() * 100 < stats.get(Stat.MULTI_HIT)) {
 			Hit second = hit.again();
 			hero.after(3, () -> hit(hero, mob, second));
 		}
-		hero.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
-		if (hit.kind != Formulas.Kind.MAGIC && stats.get(Stat.LIFESTEAL) > 0) {
+		if (!hit.free) {
+			hero.chargeUltimate(damage * ULTIMATE_PER_DAMAGE);
+		}
+		if (hit.kind != Formulas.Kind.MAGIC && !hit.light && stats.get(Stat.LIFESTEAL) > 0) {
 			hero.receive(Math.min(damage, left) / Formulas.SHOWN * stats.get(Stat.LIFESTEAL) / 100, hero);
 		}
 		if (crit) {

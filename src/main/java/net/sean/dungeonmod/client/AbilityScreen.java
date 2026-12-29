@@ -317,8 +317,11 @@ public class AbilityScreen extends Screen {
 		if (ability.ultimate()) {
 			return "Charges as you fight";
 		}
+		if (ability.id().equals(net.sean.dungeonmod.Assassin.FLASHSTEP)) {
+			return "4 charges, 3s each";
+		}
 		String wait = ability.cooldown() == 0 ? "No cooldown" : (ability.cooldown() % 20 == 0 ? Integer.toString(ability.cooldown() / 20) : String.format(java.util.Locale.ROOT, "%.1f", ability.cooldown() / 20F)) + "s cooldown";
-		return ability.mana() > 0 ? ability.mana() + " mana, " + wait : wait;
+		return net.sean.dungeonmod.Config.get().abilitiesCostMana && ability.mana() > 0 ? ability.mana() + " mana, " + wait : wait;
 	}
 
 	private List<Component> tip(Card card) {

@@ -595,10 +595,12 @@ public class SystemsTest extends PlaythroughTest {
 			server(server -> {
 				Hero hero = hero(server);
 				hero.recharge();
+				net.sean.dungeonmod.Config.get().abilitiesCostMana = true; // off for now, but it should still work if it comes back
 				hero.gainMana(-hero.mana());
 				float before = hero.player.getHealth();
 				int cost = hero.equipped(Slot.ABILITY_1).mana();
 				hero.press(Slot.ABILITY_1);
+				net.sean.dungeonmod.Config.get().abilitiesCostMana = false;
 				float lost = (before - hero.player.getHealth()) * Formulas.SHOWN;
 				check(hero.cooldownLeft(hero.equipped(Slot.ABILITY_1)) > 0, "it should cast without mana");
 				check(Math.abs(lost - cost * 0.1F) < 0.2, "cost " + lost + " health instead of " + cost * 0.1F);

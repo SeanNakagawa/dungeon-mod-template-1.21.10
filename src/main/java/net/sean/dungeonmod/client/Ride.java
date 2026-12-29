@@ -10,7 +10,7 @@ import net.sean.dungeonmod.Slot;
 
 /** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple, the throw and the axe's pull. The server says when, your own game does the moving. */
 public final class Ride {
-	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL }
+	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL, PATH }
 
 	/** Which way the camera looks during the throw, tick by tick, compared to where it started. */
 	private static final float[] AROUND = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6F, 11.9F, 25.7F, 42, 58.3F, 72.7F, 87.7F, 104.2F, 120.9F, 136.4F, 149.5F, 158.7F, 164.6F, 169.9F, 174.4F, 177.7F, 179.7F, 180};
@@ -20,6 +20,7 @@ public final class Ride {
 	private static int time, until, stuck;
 	private static float yaw, turning, turn, begin;
 	private static double speed;
+	private static final java.util.List<Vec3> path = new java.util.ArrayList<>();
 	private static Vec3 spot = Vec3.ZERO, flight = Vec3.ZERO, last = Vec3.ZERO;
 
 	private Ride() {
@@ -76,6 +77,18 @@ public final class Ride {
 				mode = Mode.PULL;
 				until = Math.max(1, Integer.parseInt(parts[3]));
 				flight = new Vec3(Double.parseDouble(parts[1]) / until, 0, Double.parseDouble(parts[2]) / until);
+			}
+			case "path" -> { // where to be after each tick, one after the other
+				mode = Mode.PATH;
+				path.clear();
+				for (int i = 1; i + 2 < parts.length; i += 3) {
+					path.add(new Vec3(Double.parseDouble(parts[i]), Double.parseDouble(parts[i + 1]), Double.parseDouble(parts[i + 2])));
+				}
+				player.setDeltaMovement(path.isEmpty() ? Vec3.ZERO : path.getFirst().subtract(player.position()));
+			}
+			case "stop" -> {
+				mode = Mode.NONE;
+				player.setDeltaMovement(Vec3.ZERO);
 			}
 			case "slam" -> {
 				mode = Mode.SLAM;
@@ -173,6 +186,14 @@ public final class Ride {
 				player.setDeltaMovement(step.x, Math.min(0, moving.y), step.z);
 				if (time >= 47) {
 					mode = Mode.NONE;
+				}
+			}
+			case PATH -> {
+				if (time >= path.size()) {
+					player.setDeltaMovement(moving.multiply(0.1, 0, 0.1));
+					mode = Mode.NONE;
+				} else {
+					player.setDeltaMovement(path.get(time).subtract(at));
 				}
 			}
 			case PULL -> {

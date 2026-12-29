@@ -20,6 +20,11 @@ public final class Hit {
 	float armor;
 	boolean echo; // the second half of a Multi-Hit
 
+	/** One of a quick series: does its damage, but doesn't set off what hits normally set off. */
+	boolean light;
+	/** Part of an ultimate, which doesn't charge the next one. */
+	boolean free;
+
 	/** Set off by a perk, a set or an item. Can't set off any more of them. */
 	boolean proc;
 
@@ -55,6 +60,8 @@ public final class Hit {
 		copy.armor = armor;
 		copy.echo = true;
 		copy.proc = proc;
+		copy.light = light;
+		copy.free = free;
 		return copy;
 	}
 
@@ -62,6 +69,17 @@ public final class Hit {
 	public Hit proc() {
 		proc = true;
 		mana = 0;
+		return this;
+	}
+
+	Hit light() {
+		light = true;
+		mana = 0;
+		return this;
+	}
+
+	Hit ultimate() {
+		free = true;
 		return this;
 	}
 

@@ -171,7 +171,7 @@ public class SkillScreen extends Screen {
 			graphics.outline(-out, -out, out * 2, out * 2, color);
 			graphics.outline(-out - 1, -out - 1, out * 2 + 2, out * 2 + 2, color);
 		}
-		if (node.isAbility()) { // abilities stand out as diamonds behind the square
+		if (node.isAbility() || node.kind() != SkillTree.Kind.NORMAL) { // abilities stand out as diamonds behind the square
 			graphics.pose().pushMatrix();
 			graphics.pose().rotate((float) Math.PI / 4);
 			graphics.fill(-13, -13, 13, 13, edge);
@@ -186,6 +186,11 @@ public class SkillScreen extends Screen {
 			String text = rank + "/" + node.ranks();
 			graphics.fill(-font.width(text) / 2 - 2, NODE - 4, font.width(text) / 2 + 2, NODE + 6, 0xFF120B19);
 			graphics.text(font, text, -font.width(text) / 2, NODE - 3, full ? 0xFFFFD35C : 0xFFFFFFFF, false);
+		} else if (node.isPassive() && rank > 0) {
+			boolean off = track().off.contains(node.id());
+			String text = off ? "Off" : "On";
+			graphics.fill(-font.width(text) / 2 - 2, NODE - 4, font.width(text) / 2 + 2, NODE + 6, off ? 0xFF55486A : 0xFF1F7A2E);
+			graphics.text(font, text, -font.width(text) / 2, NODE - 3, 0xFFFFFFFF, false);
 		} else if (equipped) {
 			graphics.fill(-font.width("On") / 2 - 2, NODE - 4, font.width("On") / 2 + 2, NODE + 6, 0xFF1F7A2E);
 			graphics.text(font, "On", -font.width("On") / 2, NODE - 3, 0xFFFFFFFF, false);
@@ -246,6 +251,8 @@ public class SkillScreen extends Screen {
 			lines.add(Component.literal("Goes on " + Hud.key(node.slot())).withStyle(ChatFormatting.GRAY));
 		} else {
 			lines.add(Component.literal(node.name()).withStyle(ChatFormatting.YELLOW));
+			font.getSplitter().splitLines(node.about(), 200, net.minecraft.network.chat.Style.EMPTY)
+					.forEach(line -> lines.add(Component.literal(line.getString()).withStyle(ChatFormatting.GRAY)));
 			node.perRank().values().forEach((stat, amount) -> {
 				String now = rank > 0 ? stat.showChange(amount * rank) + " " + stat.label : stat.showChange(amount) + " " + stat.label + " each";
 				String next = rank > 0 && rank < node.ranks() ? "  next " + stat.showChange(amount * (rank + 1)) : "";
@@ -256,6 +263,8 @@ public class SkillScreen extends Screen {
 		if (node.isAbility() && rank > 0) {
 			boolean on = inUse(node.ability());
 			lines.add(Component.literal(on ? "In use" : "Click to use").withStyle(ChatFormatting.AQUA));
+		} else if (node.isPassive() && rank > 0) {
+			lines.add(Component.literal(track().off.contains(node.id()) ? "Click to switch it on" : "Click to switch it off").withStyle(ChatFormatting.AQUA));
 		} else if (problem == null) {
 			lines.add(Component.literal("Click to learn, 1 point").withStyle(ChatFormatting.AQUA));
 		} else {
@@ -325,6 +334,9 @@ public class SkillScreen extends Screen {
 			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(node.isAbility() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F));
 		} else if (node.isAbility() && track().rank(node) > 0) {
 			act("equip", node.ability());
+			StatsPanel.tap(minecraft);
+		} else if (node.isPassive() && track().rank(node) > 0) {
+			act("toggle", node.id());
 			StatsPanel.tap(minecraft);
 		}
 	}

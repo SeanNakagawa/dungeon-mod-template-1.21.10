@@ -114,9 +114,9 @@ public final class Formulas {
 		return 1 + Math.max(0, stats.get(Stat.LUCK)) / 100;
 	}
 
-	/** What an ability costs with Mana Efficiency. */
+	/** What an ability costs with Mana Efficiency. Nothing for now: abilities only have to recharge. */
 	public static int cost(int mana, StatBlock stats) {
-		return Math.max(0, Math.round(mana * (1 - stats.get(Stat.THRIFT) / 100)));
+		return !Config.get().abilitiesCostMana ? 0 : Math.max(0, Math.round(mana * (1 - stats.get(Stat.THRIFT) / 100)));
 	}
 
 	/** XP to get from this level to the next. */

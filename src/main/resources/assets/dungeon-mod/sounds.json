@@ -1,0 +1,94 @@
+{
+  "crack": {
+    "sounds": [
+      "dungeon-mod:crack1",
+      "dungeon-mod:crack2",
+      "dungeon-mod:crack3"
+    ],
+    "subtitle": "subtitles.dungeon-mod.crack"
+  },
+  "crack_full": {
+    "sounds": [
+      "dungeon-mod:crack_full1",
+      "dungeon-mod:crack_full2",
+      "dungeon-mod:crack_full3"
+    ],
+    "subtitle": "subtitles.dungeon-mod.crack_full"
+  },
+  "snap": {
+    "sounds": [
+      "dungeon-mod:snap1",
+      "dungeon-mod:snap2",
+      "dungeon-mod:snap3"
+    ],
+    "subtitle": "subtitles.dungeon-mod.snap"
+  },
+  "slash": {
+    "sounds": [
+      "dungeon-mod:slash1",
+      "dungeon-mod:slash2",
+      "dungeon-mod:slash3"
+    ],
+    "subtitle": "subtitles.dungeon-mod.slash"
+  },
+  "whoosh": {
+    "sounds": [
+      "dungeon-mod:whoosh1",
+      "dungeon-mod:whoosh2"
+    ],
+    "subtitle": "subtitles.dungeon-mod.whoosh"
+  },
+  "wind": {
+    "sounds": [
+      "dungeon-mod:wind"
+    ]
+  },
+  "roar": {
+    "sounds": [
+      "dungeon-mod:roar"
+    ],
+    "subtitle": "subtitles.dungeon-mod.roar"
+  },
+  "full_speed": {
+    "sounds": [
+      "dungeon-mod:full_speed"
+    ],
+    "subtitle": "subtitles.dungeon-mod.full_speed"
+  },
+  "boom": {
+    "sounds": [
+      "dungeon-mod:boom"
+    ],
+    "subtitle": "subtitles.dungeon-mod.boom"
+  },
+  "hum": {
+    "sounds": [
+      "dungeon-mod:hum"
+    ],
+    "subtitle": "subtitles.dungeon-mod.hum"
+  },
+  "inhale": {
+    "sounds": [
+      "dungeon-mod:inhale"
+    ],
+    "subtitle": "subtitles.dungeon-mod.inhale"
+  },
+  "clap": {
+    "sounds": [
+      "dungeon-mod:clap"
+    ],
+    "subtitle": "subtitles.dungeon-mod.clap"
+  },
+  "strike": {
+    "sounds": [
+      "dungeon-mod:strike"
+    ],
+    "subtitle": "subtitles.dungeon-mod.strike"
+  },
+  "storm": {
+    "sounds": [
+      "dungeon-mod:storm"
+    ],
+    "subtitle": "subtitles.dungeon-mod.storm"
+  }
+}

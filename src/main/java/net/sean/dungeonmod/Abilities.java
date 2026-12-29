@@ -397,6 +397,7 @@ public final class Abilities {
 
 	static {
 		Magic.register();
+		Assassin.abilities();
 	}
 
 	private Abilities() {

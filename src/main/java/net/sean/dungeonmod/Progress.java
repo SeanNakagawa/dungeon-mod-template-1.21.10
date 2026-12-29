@@ -20,6 +20,8 @@ public final class Progress {
 		/** Slot name to ability id, only for slots that were changed. */
 		public Map<String, String> picks = new HashMap<>();
 		public boolean kit;
+		/** Passive skills they switched off. */
+		public List<String> off = new ArrayList<>();
 		/** Permanent upgrades in this class's slots. */
 		public List<String> equipped = new ArrayList<>();
 		/** Run rewards they want to come up, or null while it's left to the game. */

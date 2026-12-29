@@ -92,6 +92,7 @@ public class Hero {
 	public final Orbs orbs = new Orbs(this);
 	public final Arms arms = new Arms(this);
 	public final Shots shots = new Shots(this);
+	public final Assassin assassin = new Assassin(this);
 	/** When each kind of weapon can attack again. Putting one away and taking it back out doesn't change that. */
 	private final Map<WeaponType, Integer> ready = new java.util.EnumMap<>(WeaponType.class);
 	private WeaponType heldType;
@@ -120,6 +121,7 @@ public class Hero {
 	/** The game sends a press a few times to be sure, so the button that just started or ended aiming has to rest. */
 	private Slot quiet;
 	private int quietUntil;
+	private Slot pressing;
 
 	private Hero(ServerPlayer player) {
 		this.player = player;
@@ -285,6 +287,17 @@ public class Hero {
 		save();
 	}
 
+	/** Switches a passive skill on or off. */
+	public void toggle(String id) {
+		SkillTree.Node node = SkillTree.find(heroClass(), id);
+		if (node != null && node.isPassive() && progress.track().rank(node) > 0) {
+			if (!progress.track().off.remove(id)) {
+				progress.track().off.add(id);
+			}
+			save();
+		}
+	}
+
 	/** The ability, or a slot and an ability with a colon between them. Without a slot it goes where the skill tree says. */
 	public void equip(String what) {
 		String[] parts = what.split(":");
@@ -368,6 +381,7 @@ public class Hero {
 		if (!Dungeon.isFighting(player)) {
 			progress.track().nodes.clear();
 			progress.track().picks.clear();
+			progress.track().off.clear();
 			save();
 		}
 	}
@@ -454,6 +468,7 @@ public class Hero {
 		float before = player.getMaxHealth();
 		modify(Attributes.MAX_HEALTH, "max_health", Math.max(10, stats.get(Stat.MAX_HEALTH)) / Formulas.SHOWN - 20, AttributeModifier.Operation.ADD_VALUE);
 		modify(Attributes.MOVEMENT_SPEED, "move_speed", stats.get(Stat.MOVE_SPEED) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		modify(Attributes.MOVEMENT_SPEED, "velocity", assassin.speed(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		boolean crawling = Downed.is(player);
 		modify(Attributes.MOVEMENT_SPEED, "crawling", crawling ? -0.75 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		modify(Attributes.JUMP_STRENGTH, "crawling", crawling ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -510,6 +525,7 @@ public class Hero {
 		granted = true;
 		mana = stats.get(Stat.MANA);
 		ultimate = 100;
+		assassin.refill();
 		cooldowns.clear();
 		busyUntil = 0;
 	}
@@ -526,6 +542,7 @@ public class Hero {
 		orbs.callBack();
 		arms.reset();
 		shots.reset();
+		assassin.reset();
 		Status.cleanse(player);
 		Net.play(player, null);
 		refresh();
@@ -540,6 +557,7 @@ public class Hero {
 		orbs.callBack();
 		arms.reset();
 		shots.reset();
+		assassin.reset();
 		Downed.stand(player);
 		arms.hooks.empty();
 		boons.clear();
@@ -652,6 +670,7 @@ public class Hero {
 		orbs.tick();
 		arms.tick();
 		shots.tick();
+		assassin.tick();
 		Net.update(this);
 	}
 
@@ -681,6 +700,7 @@ public class Hero {
 				|| Status.has(player, Status.STUN) || Status.has(player, Status.FREEZE)) {
 			return;
 		}
+		pressing = slot;
 		if (slot == Slot.PRIMARY && aiming == null && arms.primary()) {
 			return;
 		}
@@ -752,8 +772,12 @@ public class Hero {
 	}
 
 	private void hush(Slot slot) {
+		hush(slot, 8);
+	}
+
+	private void hush(Slot slot, int ticks) {
 		quiet = slot;
-		quietUntil = now + 8;
+		quietUntil = now + ticks;
 	}
 
 	public Ability equipped(Slot slot) {
@@ -781,6 +805,20 @@ public class Hero {
 				&& (mana >= Formulas.cost(ability.mana(), stats) || Gear.has(player, Trait.BLOOD_PACT)));
 	}
 
+	/** True when there's no point: no room, or nobody to hit. That costs nothing. */
+	private boolean refuses(Ability ability, net.minecraft.world.entity.LivingEntity target) {
+		String problem = canCast(ability) ? assassin.problem(ability, target) : null;
+		if (problem == null) {
+			return false;
+		}
+		if (!problem.isEmpty()) {
+			player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(problem));
+		}
+		sound(SoundEvents.DISPENSER_FAIL, 0.6F, 1.4F);
+		hush(pressing);
+		return true;
+	}
+
 	private void cast(Ability ability) {
 		if (ability.aim() != null) { // first they pick someone, see confirm
 			if (canCast(ability)) {
@@ -790,7 +828,13 @@ public class Hero {
 			}
 			return;
 		}
+		if (refuses(ability, null)) {
+			return;
+		}
 		if (pay(ability)) {
+			if (Assassin.isOurs(ability)) {
+				hush(pressing, 4); // the same press comes a few times
+			}
 			ability.cast().accept(this);
 			casted(ability);
 		}
@@ -802,6 +846,9 @@ public class Hero {
 		net.minecraft.world.entity.LivingEntity target = Aim.find(player, ability.aim(), ability.range());
 		if (target == null) {
 			sound(SoundEvents.DISPENSER_FAIL, 0.6F, 1.4F);
+			return;
+		}
+		if (refuses(ability, target)) {
 			return;
 		}
 		aiming = null;
@@ -885,11 +932,17 @@ public class Hero {
 		if (ability == null) {
 			return 0;
 		}
+		if (assassin.left(ability) >= 0) {
+			return assassin.left(ability);
+		}
 		Cooldown cooldown = cooldowns.get(ability.id());
 		return cooldown == null ? 0 : Math.max(0, cooldown.ready - now);
 	}
 
 	public int cooldownFull(Ability ability) {
+		if (assassin.left(ability) >= 0) {
+			return assassin.rest(ability);
+		}
 		Cooldown cooldown = cooldowns.get(ability.id());
 		return cooldown == null ? Math.max(1, ability.cooldown()) : cooldown.full;
 	}
@@ -1245,6 +1298,7 @@ public class Hero {
 		if (Downed.is(player) || !player.isAlive()) {
 			return;
 		}
+		assassin.hurt();
 		for (Perk perk : List.copyOf(perks.values())) {
 			if (perk.onHurt != null && rested(perk) && perk.hurtWhen.test(this)) {
 				rest(perk);

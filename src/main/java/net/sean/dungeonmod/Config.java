@@ -232,6 +232,27 @@ public final class Config {
 		public double clusterRadius = 2.4, clusterStrength = 0.45;
 	}
 
+	/** The Berserker's speedster. Velocity is in percent, times in ticks, and strengths are compared to a normal swing. */
+	public static final class Assassin {
+		/** Percent a second while you move, and for a movement ability at most once every boostRest. */
+		public float gain = 10, boost = 25;
+		public int boostRest = 60;
+		/** How long it holds after you stop or hit something, and how long all of it takes to drain. */
+		public int grace = 30, drainTicks = 60;
+		public float lostWhenHit = 10;
+		/** Where the stronger versions start, and where you lose them again. */
+		public float full = 80, leavesFull = 65;
+		/** Percent of extra speed with a full bar, on top of the Move Speed cap. */
+		public float speed = 40;
+
+		public int stepTicks = 60;
+		public double stepDistance = 7;
+		public double ricochet = 1.5;
+		public double deadStop = 0.8, thrown = 1.05;
+		public int eyewallTicks = 60;
+		public double eyewall = 0.7, eyewallFull = 0.95;
+	}
+
 	public static final class Pings {
 		/** Seconds before the same player can ping again. */
 		public float rest = 2;
@@ -254,6 +275,8 @@ public final class Config {
 		public float attack = 1.15F;
 	}
 
+	/** Whether abilities and spells use mana. Off for now, for every class: they only have to recharge. */
+	public boolean abilitiesCostMana = false;
 	public Run run = new Run();
 	public Events events = new Events();
 	public RoomModifiers roomModifiers = new RoomModifiers();
@@ -266,6 +289,7 @@ public final class Config {
 	public Scoring scoring = new Scoring();
 	public Weapons weapons = new Weapons();
 	public Marksman marksman = new Marksman();
+	public Assassin assassin = new Assassin();
 	public Pings pings = new Pings();
 	public Combos combos = new Combos();
 	public Collections collections = new Collections();

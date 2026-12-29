@@ -11,10 +11,18 @@ import java.util.Map;
  * change: the screen, the saving and the point counting all read from these lists. Current nodes are placeholders.
  */
 public final class SkillTree {
+	/** A PATH is a direction for the whole class. You can only be on one of them until you reset. */
+	public enum Kind { NORMAL, PASSIVE, PATH }
+
 	/** needs is any of the nodes that lead here. An empty one can always be bought. */
-	public record Node(String id, String name, String icon, int x, int y, int ranks, int level, List<String> needs, StatBlock perRank, Slot slot, String ability) {
+	public record Node(String id, String name, String icon, int x, int y, int ranks, int level, List<String> needs, StatBlock perRank, Slot slot, String ability, Kind kind, String about) {
 		public boolean isAbility() {
 			return ability != null;
+		}
+
+		/** Works by itself, and can be switched off. */
+		public boolean isPassive() {
+			return kind == Kind.PASSIVE;
 		}
 	}
 
@@ -35,6 +43,14 @@ public final class SkillTree {
 		ability("endless", 0, -3, 12, Slot.ULTIMATE, "endless_rage", "frenzy", "leech");
 		stat("iron_will", "Iron Will", "shield", -1, 2, 3, 6, StatBlock.of(Stat.DEFENSE, 8), "thick_skin");
 		stat("second_wind", "Second Wind", "star", 1, 2, 2, 10, StatBlock.of(Stat.HEAVENBLESSED, 4), "thick_skin");
+
+		// The Assassin, off to the right. The levels are a first guess.
+		special(Kind.PATH, Assassin.PATH, "Assassin", "assassin", 4, 0, 4, "A path for the whole class: speed. You're hard to catch, hit from every side, and get out again. You can only be on one path until you reset your skills.", "might");
+		ability("flashstep", 5, -1, 4, Slot.ABILITY_1, Assassin.FLASHSTEP, Assassin.PATH);
+		ability("ricochet", 5, 0, 4, Slot.ABILITY_2, Assassin.RICOCHET, Assassin.PATH);
+		ability("dead_stop", 5, 1, 4, Slot.ABILITY_2, Assassin.DEAD_STOP, Assassin.PATH);
+		special(Kind.PASSIVE, Assassin.VELOCITY, "Velocity", "velocity", 6, 0, 5, "Running and movement abilities fill a bar, and the fuller it is the faster you run. From 80% your Assassin abilities go off in a stronger version. It holds for a moment when you stop, longer while you keep hitting. Getting hit costs you some.", "flashstep", "ricochet", "dead_stop");
+		ability("eyewall", 9, -2, 10, Slot.ULTIMATE, Assassin.EYEWALL, Assassin.VELOCITY);
 
 		start(HeroClass.MAGE);
 		stat("focus", "Focus", "star", 0, 0, 5, 1, StatBlock.of(Stat.ARCANA, 4));
@@ -102,12 +118,17 @@ public final class SkillTree {
 	}
 
 	private static void stat(String id, String name, String icon, int x, int y, int ranks, int level, StatBlock perRank, String... needs) {
-		building.add(new Node(id, name, icon, x, y, ranks, level, List.of(needs), perRank, null, null));
+		building.add(new Node(id, name, icon, x, y, ranks, level, List.of(needs), perRank, null, null, Kind.NORMAL, ""));
+	}
+
+	/** A rule instead of a number. */
+	private static void special(Kind kind, String id, String name, String icon, int x, int y, int level, String about, String... needs) {
+		building.add(new Node(id, name, icon, x, y, 1, level, List.of(needs), StatBlock.NONE, null, null, kind, about));
 	}
 
 	private static void ability(String id, int x, int y, int level, Slot slot, String ability, String... needs) {
 		Ability made = Abilities.get(ability);
-		building.add(new Node(id, made.name(), made.icon(), x, y, 1, level, List.of(needs), StatBlock.NONE, slot, ability));
+		building.add(new Node(id, made.name(), made.icon(), x, y, 1, level, List.of(needs), StatBlock.NONE, slot, ability, Kind.NORMAL, ""));
 	}
 
 	public static List<Node> of(HeroClass hero) {
@@ -129,6 +150,9 @@ public final class SkillTree {
 		}
 		if (!node.needs.isEmpty() && node.needs.stream().noneMatch(id -> track.nodes.getOrDefault(id, 0) > 0)) {
 			return "Unlock a skill next to it first";
+		}
+		if (node.kind == Kind.PATH && of(hero).stream().anyMatch(other -> other != node && other.kind == Kind.PATH && track.rank(other) > 0)) {
+			return "You already chose another path. Reset to change it";
 		}
 		if (Formulas.level(track.xp) < node.level) {
 			return "Needs level " + node.level;
