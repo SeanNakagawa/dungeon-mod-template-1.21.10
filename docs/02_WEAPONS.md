@@ -14,7 +14,7 @@ Numbers for right clicks and special mechanics are in `Config.java` under `weapo
 |---|---|---|---|
 | Shortsword (1H) | 30 / 7 / 3.3 | 5-step combo. Hits build **Momentum**: 10 stacks of 2% attack speed, fades after 3 s without a hit (misses don't cost any) | **Blade Flurry**, 8 s: 8 strikes with two swords, 4 with one. Every two hits add a stack |
 | Dagger (1H) | 17 / 4 / 2.7 | 4 quick strikes. +40% crit chance from behind | **Phantom Rush**, 7 s: dash through enemies, they bleed. Press again within 1 s to return. The cooldown only starts after that. 15% attack speed meanwhile |
-| Axe (1H) | 35 / 8 / 3.4 | Right, left, spinning slam | none of its own yet |
+| Axe (1H) | 35 / 8 / 3.4 | Right, left, spinning slam | **Hook and Haul**, 6 s (3 s on a miss): pulls an enemy to you off balance, one per axe. Left click within 1.2 s is the slam. Bosses and minibosses pull you to them |
 | Longsword (2H) | 62 / 13 / 4.6 | Wide cleaves | **Defensive Stance**: hold to block 85% from the front, costs **Guard Integrity** (25% to raise, breaks at 0). Left click while blocking = Guard Counter (45%) |
 | War Hammer (2H) | 95 / 21 / 4 | **Crushing Momentum**: each swing adds a stage (1 to 4), hit or miss. Faster each stage, 3 and 4 hit harder, 4 knocks down. Back to dragging after 1.5 s | **Earthshatter**, 4 s: spends all stages, bigger with more |
 | Guard Spear (2H) | 58 / 10 / 5.2 | Precise thrust, whoever is behind takes half | **Lance Dash**, 6 s: hold up to 3.5 s, steer A/D, carry up to 5 at stomach height, 20% less damage taken. Let go = throw off, bleeding. Left click with 1 to 3 = Impaling Reversal, 4 or 5 = Spear Vault. Walls and bosses stop it |

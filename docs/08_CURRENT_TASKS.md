@@ -33,7 +33,7 @@ State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file
 - Procession: breaking single lanterns. Pallbearer: breaking off limbs.
 - Gatekeeper: a real one-sided shield (now it just takes less damage), and walking sideways (model c walks forward).
 - Envy copies by distance, not by what actually hit it last.
-- Axes and the Handcannon have no right click of their own.
+- The Handcannon has no right click of its own.
 - New bosses and minibosses have no unique weapons of their own.
 
 ## Known rough edges
