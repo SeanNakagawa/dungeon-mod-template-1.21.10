@@ -7,6 +7,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
 - Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants), full floor 10 with story, training dummies.
+- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. The look, all numbers and the tree levels are first guesses Sean hasn't judged yet.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean
@@ -65,6 +66,9 @@ Only one rule is fixed: **valuable items are never silently destroyed by default
 
 ## Ideas mentioned, nothing decided
 More weapon rarities with their own secondaries, more traps (arrows, gas, falling blocks, blades), more ultimate combos, rewards unlocked by leveling, boss-only magic, more dungeon themes after the catacombs.
+
+**Assassin upgrade nodes:** Velocity stays full longer, start fights with some Velocity, teammates behind you run faster, weapon hits at full Velocity cut through to the enemy behind, a fifth Flashstep charge, Ricochet without the way back, a burst where you left with Rewind, Perforation leaves a mark that Aftershock sets off.
+**More ways to unlock abilities** than the skill tree.
 
 ## Decisions worth remembering
 - Up to 6 players, and comfortable with fewer.

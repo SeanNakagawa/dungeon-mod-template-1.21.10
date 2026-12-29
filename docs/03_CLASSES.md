@@ -2,7 +2,7 @@
 
 Three classes, each with its own level (max 50), points and tree. Everything here is in `HeroClass`, `SkillTree`, `Abilities`, `Magic`. Max two abilities (G, Z) and one ultimate (Q) equipped, chosen in the J menu.
 
-**Status:** Berserker is finished. Mage has its spells but not its balance. Marksman has finished weapons, but its abilities are placeholders. **All three skill trees are placeholders.**
+**Status:** Berserker is finished. Mage has its spells but not its balance. Marksman has finished weapons, but its abilities are placeholders. **All three skill trees are placeholders,** except the Assassin path in the Berserker's. No ability costs mana for now (see 01), so the mana numbers here only count once it's back.
 
 ## Berserker (melee; hits harder the more it's hurt)
 Start: +30 health, +15 Strength, +60 Bloodlust. Per level: +4 health, +2 Strength.
@@ -14,6 +14,35 @@ Start: +30 health, +15 Strength, +60 Bloodlust. Per level: +4 health, +2 Strengt
 | Axe Throw (lv 4), War Cry (lv 6), Endless Rage (ult, lv 12) | tree | | Placeholders |
 
 Tree: Might, Thick Skin, Blood Hunger, Wide Arcs, Keen Edge, Frenzy, Leech, Iron Will, Second Wind, plus the abilities above.
+
+### Assassin (a path in the Berserker's tree)
+A speedster, not a hidden killer: hard to catch, hits from every side, gets out again. Works with any weapon. Sean's design; numbers, tree levels and the exact look are first guesses he hasn't judged yet.
+
+**Paths:** the Berserker gets three that lock each other out: Assassin, Vanguard and Ravager. Only the Assassin is in the game. A path is a branch of the tree, not a new class: you keep Red Cyclone, Blood Rage and Worldbreaker. To change path, reset the tree, free in town.
+
+**Velocity** (level 5) is its passive, see 01. From 80% every ability below uses its full version.
+
+| Ability | Slot, level | Rest | What | Full Velocity |
+|---|---|---|---|---|
+| Flashstep | G, 4 | 3 s a charge, holds 4 | 7 block dash around enemies, through them only when there's no gap. No damage, you can be hit | Nudges aside everyone you pass |
+| Ricochet | Z, 4 | 8 s | Off one enemy to the next, then back. One hit each, both if it's alone | One more enemy |
+| Dead Stop | Z, 4 | 7 s | Race at an enemy and stop, the air throws it back | Everyone in front is thrown as far |
+| Updraft | G, 8 | 6 s | About 6 blocks straight up. No damage | For half a second, flick aside from whatever would hit you |
+| Sonic Break | Z, 8 | 6.5 s | Straight through everyone in a 9 block line | 13 blocks, harder |
+| Crosscut | G, 8 | 10 s | Zigzag up a 15 block lane, four passes | Six passes |
+| Rewind | G, 9 | 14 s, once you're back | Leaves a copy. Press again, or wait 6 s, to be back there with exactly the health you had | None |
+| Perforation | Z, 9 | 12 s | One enemy from every side, six hits. Nothing can hurt you | Nine hits |
+| Aftershock | G, 9 | 9 s | 8 block rush, 0.8 s later the air behind you snaps shut | 12 blocks, harder |
+| Velocity Vault | Z, 12 | 12 s | Run up to 5 s to store its own charge, then jump 5 to 16 blocks and burst where you land | Also bursts where you jump |
+| Windbreak | Z, 12 | 12 s | 10 blocks out and back. Pushes who's ahead, pulls in who's beside you | Stronger wind |
+
+| Ultimate | Level | What | Full Velocity |
+|---|---|---|---|
+| Eyewall | 10 | Run a storm around everyone for 3 s, 5 blocks around you | 7 blocks, harder |
+| Chain Reaction | 10 | 21 cuts, shared between up to 7 enemies | 32 cuts, up to 8 |
+| Negative Zone | 10 | 1.2 s of charging (you can be hit), then everyone is dragged to where you pressed Q and it bursts | Bigger blast |
+| Thousandfold Assault | 12 | One enemy, 3 s, nothing can hurt you. The last strike hits everyone in the circle | More of you, harder end |
+| Terminal Incision | 14 | Up to three aimed cuts through the room, left click for each. 4 s to wait each time, and you can be hit. Right click before the first calls it off for 25% charge | Longer and wider |
 
 ## Mage (spells, eleven schools)
 Start: −10 health, +60 mana, +3 mana a second, +20 Arcana. Per level: +2 health, +3 mana, +2 Arcana.
