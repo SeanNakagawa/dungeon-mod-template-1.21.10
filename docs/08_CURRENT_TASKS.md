@@ -1,0 +1,73 @@
+# Current Tasks
+
+State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file whenever something is finished or decided.**
+
+## Done
+- Systems: classes, levels, trees, abilities menu, stats, rarities, equipment, sets, uniques, reforging, evolution, loot filter, run and permanent upgrades, reward pool, collections, scoring, results, TAB board, pings, combos, revive.
+- Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
+- Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
+- Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia, full floor 10 with story, training dummies.
+- Throne room with 19 new blocks and their own creative tab.
+
+## Next, waiting on Sean
+1. **Play the new content** (floors 6 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
+2. **Two-player test** of revive, combos, story sync, Rootbound Prison.
+3. Which design to explore next: real rooms, a boss for floor 1, 3, 5, 7 or 9, Marksman abilities, or skill trees.
+
+## Stand-ins to replace
+| What | Now |
+|---|---|
+| Normal rooms | generated boxes; Sean builds real ones (sizes in 06) |
+| Bosses 1, 3, 5, 7, 9 | working fights with simple bodies |
+| Ember room enemies | vanilla mobs |
+| Marksman abilities | all but Deadman's Reel |
+| Skill trees, all three | simple stat nodes |
+| Mage starter kit and demo weapons | simple versions |
+| Run upgrades | first set, mostly stats |
+| Set armor art | recolored Berserker armor |
+| Lore pages in archives | written for the old bosses, don't match the Wizard's story |
+
+## Asked for, not in yet
+- Seraph: long entrance hallway that gets more and more overgrown, and its "Grasping Mass" attack.
+- Throne room: the long entrance hallway is only the nave.
+- Procession: breaking single lanterns. Pallbearer: breaking off limbs.
+- Gatekeeper: a real one-sided shield (now it just takes less damage), and walking sideways (model c walks forward).
+- Envy copies by distance, not by what actually hit it last.
+- Axes and the Handcannon have no right click of their own.
+- New bosses and minibosses have no unique weapons of their own.
+
+## Known rough edges
+- **Balance is guesswork**, above all Mage damage and mana, new boss health, the 60 s Sins phase and the 50 s Reclaimed timer.
+- Two invented film lines: "Now. Where were we." and "No, wait—". Keep or cut?
+- README mistakes: says "nine bosses" (there are ten), says any other pair of ultimates gives Resonance (only two of the same do), calls the longbow's right click Hunter's Focus (it's Eagle's Focus), says K changes class (the Class Trainer does), says Lance Dash lasts 4 s (3.5 s), and calls the Brothers Hollow "the Twins".
+- The War Hammer's tooltip in the game says only swings that hit build Momentum. Every swing does, hit or miss.
+
+## TBD: don't fill these in, ask Sean
+- The final loot management system (ideas below)
+- Enemy and boss scaling up to 6 players
+- Stat cap values (the code has caps, nobody confirmed them)
+- How long a floor and a boss should take
+- Plans for sound and music (the mod has no sound files of its own)
+- Which floors, bosses and classes have been played
+- Whether the spear goes through the Knight's chest or stomach
+
+## Loot management: ideas, nothing decided
+Only one rule is fixed: **valuable items are never silently destroyed by default.** What counts as valuable is TBD.
+| Idea | In the game today |
+|---|---|
+| Pickup filters by rarity and item category | Yes, also by class, stat, sets, uniques and special effects |
+| Filtered items disappear after a while instead of following you | No timer. They're destroyed on reaching you, or when the run ends. Sean saw them follow him, cause not found yet |
+| Optional automatic salvage of chosen unwanted items | No, one at a time at the Blacksmith |
+| Protection for Legendary, Mythic, unique and favorited items | The first three are safe from the filter. Locked items can't be salvaged or moved by sorting |
+| Better sorting | Basic sort buttons |
+| Bulk salvage | No |
+
+## Ideas mentioned, nothing decided
+More weapon rarities with their own secondaries, more traps (arrows, gas, falling blocks, blades), more ultimate combos, rewards unlocked by leveling, boss-only magic, more dungeon themes after the catacombs.
+
+## Decisions worth remembering
+- Up to 6 players, and comfortable with fewer.
+- The friend is fine with the 44 spells being reusable. Sean may replace some or all of them later.
+- The longbow's right click is called Eagle's Focus.
+- Spells have no crits. Rend belongs to throwing weapons, not the tree. Class changes at an NPC. Orbs are Epic and up.
+- Picks: Hay Squire dummy, Walking Belfry Dreadringer, Stag b/c/d, blonde Aurelia with the simple Minecraft face, "Veiled" Seraph, Headsman c, Procession a, Pallbearer a and c, Gatekeeper a and c, darker Wizard, mixed Reclaimed.
