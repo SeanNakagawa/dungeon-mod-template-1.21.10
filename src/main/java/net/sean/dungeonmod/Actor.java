@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.InterpolationHandler;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -35,7 +34,6 @@ public class Actor extends Entity {
 	private static final EntityDataAccessor<Float> SIZE = SynchedEntityData.defineId(Actor.class, EntityDataSerializers.FLOAT);
 
 	private int began;
-	private final InterpolationHandler gliding = new InterpolationHandler(this, 2);
 
 	public Actor(EntityType<? extends Actor> type, Level level) {
 		super(type, level);
@@ -86,19 +84,6 @@ public class Actor extends Entity {
 	public float seconds(float partial) {
 		String[] parts = entityData.get(MOVE).split(" ");
 		return parts.length < 3 ? 0 : Float.parseFloat(parts[1]) + Math.max(0, tickCount - began + partial) / 20F * Float.parseFloat(parts[2]);
-	}
-
-	@Override
-	public InterpolationHandler getInterpolation() {
-		return gliding;
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
-		if (level().isClientSide()) {
-			gliding.interpolate();
-		}
 	}
 
 	@Override
