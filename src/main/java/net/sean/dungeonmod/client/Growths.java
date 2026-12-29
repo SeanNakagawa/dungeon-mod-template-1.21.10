@@ -226,11 +226,11 @@ public final class Growths {
 					if (at < 0 || at >= 1) {
 						continue;
 					}
-					float along = at * 39.99F, beat = pulse ? 2.4F * (1 - i / 16F) : 0.6F + 0.7F * (float) Math.pow(Math.max(0, Math.sin(at * 22 - t * 4.2F)), 3), big = 0.045F * beat * size * g;
+					float along = at * 39.99F, beat = pulse ? 2.4F * (1 - i / 16F) : 0.6F + 0.7F * (float) Math.pow(Math.max(0, Math.sin(at * 22 - t * 4.2F)), 3), big = 0.038F * beat * size * g;
 					Vector3f here = new Vector3f(line[(int) along]).lerp(line[(int) along + 1], along % 1);
 					double turn = i * 2.4 + t * 2;
 					here.add((float) Math.cos(turn) * 0.12F, (float) Math.sin(turn) * 0.12F, (float) Math.sin(turn * 0.7) * 0.12F);
-					Vector3f way = new Vector3f(line[(int) along + 1]).sub(line[(int) along]).normalize(big * 2.2F);
+					Vector3f way = new Vector3f(line[(int) along + 1]).sub(line[(int) along]).normalize(big * 1.8F);
 					rope(last, buffer, new Vector3f[] {new Vector3f(here).sub(way), new Vector3f(here).add(way)}, big, 1, SPARK, i % 5 == 1 ? 0xFFD3F08A : pulse ? 0xFFFFF0BC : 0xFFFFDA6B, BRIGHT, 0, i);
 				}
 			}
