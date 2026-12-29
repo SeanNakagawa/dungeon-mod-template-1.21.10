@@ -169,6 +169,7 @@ public class AssassinTest extends SystemsTest {
 		Mob mob = target(1.8, 0);
 		server(server -> {
 			hero(server).assassin.set(90);
+			mob.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1); // the daggers would push it out of reach
 			net.sean.dungeonmod.Combat.strike(mob, player(server), 5);
 		});
 		context.waitTicks(5);
