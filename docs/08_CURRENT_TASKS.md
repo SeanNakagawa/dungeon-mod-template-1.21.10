@@ -1,17 +1,17 @@
 # Current Tasks
 
-State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file whenever something is finished or decided.**
+State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file whenever something is finished or decided.**
 
 ## Done
 - Systems: classes, levels, trees, abilities menu, stats, rarities, equipment, sets, uniques, reforging, evolution, loot filter, run and permanent upgrades, reward pool, collections, scoring, results, TAB board, pings, combos, revive.
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
-- Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia, full floor 10 with story, training dummies.
+- Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants), full floor 10 with story, training dummies.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean
-1. **Play the new content** (floors 6 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
-2. **Two-player test** of revive, combos, story sync, Rootbound Prison.
+1. **Play the new content** (floors 6, 8 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
+2. **Two-player test** of revive, combos, story sync, Rootbound Prison and Aurelia's fight.
 3. Which design to explore next: real rooms, a boss for floor 1, 3, 5, 7 or 9, Marksman abilities, or skill trees.
 
 ## Stand-ins to replace
@@ -35,10 +35,9 @@ State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file
 - Envy copies by distance, not by what actually hit it last.
 - The Handcannon has no right click of its own.
 - New bosses and minibosses have no unique weapons of their own.
-- Aurelia's expansion (05) and the Gilded Hall (06). Design and look approved 29 Dec 2026, building waits for Sean's go. Still to make: her painted expressions, the servants' moves, a new intro film.
 
 ## Known rough edges
-- **Balance is guesswork**, above all Mage damage and mana, new boss health, the 60 s Sins phase and the 50 s Reclaimed timer.
+- **Balance is guesswork**, above all Mage damage and mana, new boss health, all of Aurelia's numbers, the 60 s Sins phase and the 50 s Reclaimed timer.
 - Two invented film lines: "Now. Where were we." and "No, wait—". Keep or cut?
 - README mistakes: says "nine bosses" (there are ten), says any other pair of ultimates gives Resonance (only two of the same do), calls the longbow's right click Hunter's Focus (it's Eagle's Focus), says K changes class (the Class Trainer does), says Lance Dash lasts 4 s (3.5 s), and calls the Brothers Hollow "the Twins".
 - The War Hammer's tooltip in the game says only swings that hit build Momentum. Every swing does, hit or miss.

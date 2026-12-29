@@ -1,6 +1,6 @@
 # Bosses
 
-Code: `BeastFights.java` (Stag, Reliquary, Aurelia), `Seraph.java`, `Finale.java`, `BossFights.java` (stand-ins), base class `BossFight`, attacks run by `Brain`. Boss list: `Bosses.java`. Each boss has an intro film `intro_<id>`.
+Code: `BeastFights.java` (Stag, Reliquary), `Aurelia.java`, `Seraph.java`, `Finale.java`, `BossFights.java` (stand-ins), base class `BossFight`, attacks run by `Brain`. Boss list: `Bosses.java`. Each boss has an intro film `intro_<id>`.
 
 ## Rules for every boss
 - One clear mechanic or question per boss, not a bigger health bar.
@@ -20,7 +20,7 @@ Code: `BeastFights.java` (Stag, Reliquary, Aurelia), `Seraph.java`, `Finale.java
 | 5 | The Chained Widow | stand-in: light enough chain stones at once, then hurt her |
 | 6 | **The Hanged Seraph** | real |
 | 7 | The Brothers Hollow | stand-in: bring both down close together |
-| 8 | **Aurelia, the Eternal Bloom** | real, expansion approved, not in yet |
+| 8 | **Aurelia, the Eternal Bloom** | real |
 | 9 | The Pale Magister | stand-in: beat his students to bring him down |
 | 10 | **The Throne Knight, then the Grand Wizard** | real |
 
@@ -43,11 +43,11 @@ A broken stone angel (model "the Veiled") used as a puppet by vines from the cei
 A witch who used magic to stay young. **Hurting her makes her age**: three looks of the same woman (blonde, elegant gown; graying and worn; ancient). A mole only when older. Violet, magenta and black, sickly highlights. Elegance turns to decay, and so does her magic.
 Phases at 66% and 33%. **Hexbolt**: three small when young, one huge when old · **Withering Curse**: a clock that goes off · **Servants** she made · **Vanishing Act** when you're close · **Life Drain** near her: get away · **Desperate Rejuvenation** (phase 3): turns the clock back over the arena, hurt her while it slips, then leave the circle.
 
-**Approved expansion, not in yet.** The question: what keeps her young, and what happens when she has to see herself without it? Set in the Gilded Hall (06). All six attacks stay. The two objectives cost her no health, and her total health shouldn't go up for them.
+**The whole fight, in the game since 29 Dec 2026.** The question: what keeps her young, and what happens when she has to see herself without it? Set in the Gilded Hall (06). All six attacks are in it. The two objectives cost her no health, and her total health shouldn't go up for them.
 
 1. **The Eternal Youth.** She stands on her platform and can't be hurt. **The Dial**, three rings of twelve runes, swings open around whatever hits her, bounces projectiles off and pushes melee back. Each hit sends light backward along gold streams to four **life vessels**: withered people wound into root cocoons (the Chrysalis). Break the shell, then the body. All can be reached with a sword.
 2. **The end of perfection.** The last stream snaps, the Dial goes out, and she walks down the stairs, still young. "You have no idea what you've taken from me."
-3. **Young, 100 to 66%.** The fight as it is now, plus the **Ward**: she holds the Dial open for about 2 s, at most every 15 s.
+3. **Young, 100 to 66%.** The six attacks, plus the **Ward**: she holds the Dial open for about 2 s, at most every 15 s.
 4. **Aging, 66 to 33%.** "I will not grow old. Not for you. Not for anyone." Faster. The Ward sometimes collapses: the outer ring slips first, then it bursts, and she stumbles and takes more damage.
 5. **Ancient, held at 33%.** Desperate Rejuvenation fails and makes her ancient. The Dial storms around her by itself and nothing gets through. Drag the cloth off four mirrors (hold it and walk backward, three rows of pins, progress stays), then off the great mirror. Every bare mirror makes her recoil.
 6. **The shattered reflection.** She sees herself, touches her cheek, tries to fix her hair. The rings sink to the floor, rise again and explode. She tears the great mirror out whole and throws it down a marked lane. A direct hit downs anyone who isn't close to full health.

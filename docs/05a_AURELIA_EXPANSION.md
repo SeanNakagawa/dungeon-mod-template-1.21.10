@@ -1,6 +1,6 @@
 # Aurelia, the Eternal Bloom: Encounter Expansion
 
-**Status: proposal, waiting for Sean's approval. Nothing here is built.** Floor 8. Written 29 Dec 2026 against `dungeon-26.3` (`8f5d8f2`).
+**Status: OLD, replaced. An earlier proposal that was never built. The approved design, which is in the game, is under Floor 8 in `05_BOSSES.md` and Gilded Hall in `06_ROOMS.md`.** Floor 8. Written 29 Dec 2026 against `dungeon-26.3` (`8f5d8f2`).
 
 Based on Sean's expansion brief, the original brief (`design-notes/09_aurelia.txt`), docs 04, 05, 06, 09 and the fight as it is in `BeastFights.Aurelia`. Damage numbers are written for level 1, like in the code. All new numbers are starting points for playtesting.
 
