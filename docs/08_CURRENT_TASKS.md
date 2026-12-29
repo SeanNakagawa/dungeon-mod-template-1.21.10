@@ -7,7 +7,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
 - Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants), full floor 10 with story, training dummies.
-- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. The look, all numbers and the tree levels are first guesses Sean hasn't judged yet.
+- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. Sean played it and it feels great. Balance numbers and tree levels are still guesses.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean

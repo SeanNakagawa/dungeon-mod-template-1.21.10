@@ -16,7 +16,7 @@ Start: +30 health, +15 Strength, +60 Bloodlust. Per level: +4 health, +2 Strengt
 Tree: Might, Thick Skin, Blood Hunger, Wide Arcs, Keen Edge, Frenzy, Leech, Iron Will, Second Wind, plus the abilities above.
 
 ### Assassin (a path in the Berserker's tree)
-A speedster, not a hidden killer: hard to catch, hits from every side, gets out again. Works with any weapon. Sean's design; numbers, tree levels and the exact look are first guesses he hasn't judged yet.
+A speedster, not a hidden killer: hard to catch, hits from every side, gets out again. Works with any weapon. Sean's design. He played it on 29 Dec and it feels great. Balance numbers and tree levels are still guesses.
 
 **Paths:** the Berserker gets three that lock each other out: Assassin, Vanguard and Ravager. Only the Assassin is in the game. A path is a branch of the tree, not a new class: you keep Red Cyclone, Blood Rage and Worldbreaker. To change path, reset the tree, free in town.
 
