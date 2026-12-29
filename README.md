@@ -22,9 +22,9 @@ All under Dungeon Classes in the controls menu. They only take over while you ho
 | --- | --- |
 | Left click: primary | Whatever your weapon does. With axes: right, left, then a spinning slam. Hold to keep swinging |
 | Right click: secondary | Your main hand's own move, see Weapons with their own right click |
-| G: ability 1 | Red Cyclone. 40 mana, 8 seconds |
-| Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds |
-| Q: ultimate | Worldbreaker. Charges as you deal damage |
+| G: ability 1 | Red Cyclone, 8 seconds, until you choose another |
+| Z: ability 2 | Blood Rage. Costs 20% health, 16 seconds. You can choose another |
+| Q: ultimate | Worldbreaker, until you choose another. Charges as you deal damage |
 | Left Control: extra | Your orb's ability, while one floats around you |
 | Y: ready up | Takes you to town if you're somewhere else. In a dungeon, opens an upgrade you haven't picked yet |
 | K: skill tree | Spend points, swap abilities, change class |
@@ -45,9 +45,34 @@ Don't run it together with the tricking mod yet. They use some of the same keys.
 ## Classes, stats and skills
 
 - Berserker is the finished one. The Mage has its spells but not its balance. The Marksman's abilities are still placeholders, its weapons aren't. Each class has its own level, points and tree.
+- For now, no ability or spell of any class costs mana. They only have to recharge.
 - Any class can use any weapon. The wrong one does 60% damage. Off-class Arcana, Mending, Multishot, Deadeye and Longshot count for half.
 - The inventory shows five stats where the crafting grid was. "All stats" opens the rest. Click a stat's square to choose your five.
 - Stats come from your class, skills, weapon, armor, equipment, upgrades found in the dungeon, and temporary buffs. They're all listed in `Stat.java`, and every damage number is worked out in `Formulas.java`.
+
+### The Assassin
+
+A path in the Berserker's skill tree, all about speed. You're not hidden, you're just hard to catch. While you're on it, you can't take another path until you reset your skills, which is free in town. All abilities work with any weapon.
+
+**Velocity** is a passive you learn early. Running fills the bar next to your abilities by 10% a second, and a movement ability adds 25%, at most once every 3 seconds. The fuller it is, the faster you run, up to 40% on top of the Move Speed cap. From 80%, everything below goes off in a stronger version. It holds for 1.5 seconds after you stop and then drains. Weapon hits stop the drain, getting hit costs 10%. A click in the skill tree switches it off.
+
+| Ability | What it does |
+| --- | --- |
+| Flashstep | A 7 block dash around enemies. Up to 4 charges, 3 seconds each |
+| Ricochet | Bounce off one enemy to the next, then back |
+| Dead Stop | Race at an enemy, stop in front of it, and let the air throw it back |
+| Updraft | Straight up, above the fight |
+| Rewind | Leave a copy behind. Press again, or wait 6 seconds, to be back there with the same health |
+| Velocity Vault | Run to store speed, then jump up to 16 blocks |
+| Sonic Break | Straight through a line of enemies |
+| Perforation | One enemy, from every side |
+| Crosscut | Zigzag up a lane |
+| Aftershock | Rush past them, and a moment later the air behind you snaps shut |
+| Windbreak | Out and back. Pushes what's ahead, pulls in what's beside you |
+
+Ultimates: Eyewall (run a storm around everyone), Chain Reaction (21 or 32 cuts shared between everyone close), Negative Zone (drag them to where you stood, then a blast), Thousandfold Assault (one enemy, hundreds of you, one last strike), and Terminal Incision (up to three cuts through the room, left click for each, right click before the first calls it off).
+
+The levels and all numbers are a first guess.
 
 ## Weapons and gear
 
@@ -312,6 +337,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 
 - `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
+- `Assassin.java`, `Assaults.java`: Velocity, finding a way without passing through walls, and the Assassin's abilities. `client/Gusts.java` draws the wind and afterimages, `client/Calm.java` holds the camera still during the fast ones, and `Sounds.java` has the mod's own sounds, made by `tools/make_sounds.py`.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
 - `Axe.java`: the axe's right click.

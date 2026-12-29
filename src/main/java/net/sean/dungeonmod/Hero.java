@@ -1374,7 +1374,7 @@ public class Hero {
 
 	/** Gives part of a spent one back. In town, where nothing charges, that still counts. */
 	void refundUltimate(float percent) {
-		granted = true;
+		granted = Dungeon.isHere(player) && !Dungeon.isFighting(player);
 		chargeUltimate(percent);
 	}
 
