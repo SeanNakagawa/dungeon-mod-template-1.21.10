@@ -34,6 +34,15 @@ Class is changed at an NPC in town, not in the K menu.
 
 **Enemy level** = 1 + 5 × (floor − 1) + 0 to 3. Each level: +7% health, +5% damage, +1.5 Defense. Deeper floors also react faster, dodge more, attack more at once and know more moves.
 
+**Mana is switched off for now:** no ability or spell of any class costs mana, they only have to recharge (`abilitiesCostMana` in `Config`). The Mana stat stays in the game. The Blood Pact weapon effect has nothing to do until mana is back.
+
+**Velocity** (Assassin only, see 03) is a bar next to the abilities, 0 to 100%.
+- Fills by 10% a second while you run. A movement ability adds 25%, at most once every 3 s.
+- Holds for 1.5 s after you stop, then all of it drains in about 3 s. Weapon hits pause the drain, getting hit costs 10%.
+- The fuller, the faster: up to 40% extra speed, **on top of** the 60% Move Speed cap.
+- From 80%, Assassin abilities use their full version, until it falls below 65%.
+- A click in the skill tree switches it off.
+
 ## Statuses
 Burn, Bleed, Chill, Freeze, Stun, Weak, Exposed, Poison, Slow, Root, Soaked, Cursed. Burn, Bleed, Chill and Poison stack to 5. Icons show on the HUD and over targets.
 
