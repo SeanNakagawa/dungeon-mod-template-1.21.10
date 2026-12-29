@@ -426,6 +426,7 @@ public final class Vanguard {
 			stomp();
 			return;
 		}
+		turn++; // no stomp anymore
 		List<Vec3> arc = leap(walking ? headed : hero.ahead());
 		int ticks = arc.size();
 		double radius = hero.reach(config().leapRadius);
@@ -449,17 +450,26 @@ public final class Vanguard {
 	}
 
 	private void stomp() {
-		int ticks = config().stompTicks;
+		int ticks = config().stompTicks, early = 2, asked = now;
 		double radius = hero.reach(config().stompRadius);
-		Vec3 at = hero.player.position();
 		hero.play(Move.STOMP);
 		hero.busyFor(ticks + 4);
-		Net.tell(hero.player, "ride", "root " + (ticks + 2));
-		Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, ticks, Net.OWN, true);
 		int mine = ++turn;
+		hero.after(early, () -> {
+			if (mine != turn) {
+				return;
+			}
+			if (headedAt > asked) { // they pressed both at once, and the key for walking came in second
+				groundbreaker();
+				return;
+			}
+			Vec3 at = hero.player.position();
+			Net.tell(hero.player, "ride", "root " + (ticks + 2 - early));
+			Net.mark(hero.world(), Area.circle(at.x, at.z, radius), at.y, ticks - early, Net.OWN, true);
+		});
 		hero.after(ticks, () -> {
 			if (mine == turn && !Status.isHelpless(hero.player) && !Downed.is(hero.player)) {
-				slam(at, radius, true);
+				slam(hero.player.position(), radius, true);
 			}
 		});
 	}
