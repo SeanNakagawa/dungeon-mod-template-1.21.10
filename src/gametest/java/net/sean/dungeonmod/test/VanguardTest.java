@@ -54,6 +54,7 @@ public class VanguardTest extends SystemsTest {
 			step("bulldoze at an edge", this::bulldozeEdge);
 			step("iron bastion", this::bastion);
 			step("energy", this::energy);
+			step("poses", this::poses);
 			step("first person", this::eyes);
 		}
 		if (!problems.isEmpty()) {
@@ -278,13 +279,10 @@ public class VanguardTest extends SystemsTest {
 		ready(ModItems.BERSERKER_AXE, Vanguard.ABSORPTION, Slot.ABILITY_2);
 		Mob front = target(2.5, 0), back = target(-2, 2);
 		context.waitTicks(8);
-		camera(CameraType.THIRD_PERSON_FRONT);
-		server(server -> hero(server).vanguard.set(0));
 		press(Slot.ABILITY_2);
 		context.waitTicks(6);
 		check(ask(server -> hero(server).vanguard.doing()).equals("ABSORBING"), "the arms should be up");
 		shot("v04-arms-up");
-		camera(CameraType.THIRD_PERSON_BACK);
 		float behind = struck(back, 0.3);
 		check(ask(server -> hero(server).vanguard.charge()) == 0, "a hit in the back stores nothing");
 		float ahead = struck(front, 0.3);
@@ -413,9 +411,6 @@ public class VanguardTest extends SystemsTest {
 		press(Slot.ABILITY_2);
 		context.waitTicks(9);
 		shot("v07-kneel");
-		camera(CameraType.THIRD_PERSON_FRONT);
-		context.waitTicks(1);
-		shot("v07-kneel-front");
 		check(ask(server -> hero(server).vanguard.doing()).equals("KNEELING"), "they should be kneeling");
 		check(struck(near, 0.3) < 0.3 * 0.3, "70% less from everyone");
 		close("meter after a hit of 30%", ask(server -> hero(server).vanguard.meter()), 50, 1);
@@ -425,9 +420,6 @@ public class VanguardTest extends SystemsTest {
 		context.waitTicks(16);
 		context.getInput().releaseKey(options -> options.keyUp);
 		check(where().distanceTo(from) < 0.3, "nothing should move them: " + where().distanceTo(from));
-		shot("v07-full-front");
-		camera(CameraType.THIRD_PERSON_BACK);
-		context.waitTicks(1);
 		shot("v07-full");
 		server(server -> player(server).setHealth(player(server).getMaxHealth() * 0.5F));
 		context.waitTicks(21);
@@ -462,6 +454,7 @@ public class VanguardTest extends SystemsTest {
 		server(server -> Status.put(player(server), Status.STUN, 20, 1, 0, null));
 		context.waitTicks(10);
 		check(ask(server -> hero(server).vanguard.doing()).equals("NOTHING") && lost(last) == 0, "whoever is stunned lets nothing go");
+		context.waitTicks(20); // until it wears off
 	}
 
 	// ---- How it looks ----
@@ -478,6 +471,30 @@ public class VanguardTest extends SystemsTest {
 			}
 			camera(CameraType.THIRD_PERSON_BACK);
 		}
+	}
+
+	private void poses() {
+		camera(CameraType.THIRD_PERSON_FRONT);
+		ready(ModItems.BERSERKER_AXE, Vanguard.ABSORPTION, Slot.ABILITY_2);
+		server(server -> hero(server).vanguard.set(60));
+		press(Slot.ABILITY_2);
+		context.waitTicks(10);
+		shot("v10-brace");
+		ready(ModItems.BERSERKER_AXE, Vanguard.BASTION, Slot.ABILITY_2);
+		press(Slot.ABILITY_2);
+		context.waitTicks(8);
+		server(server -> hero(server).vanguard.setMeter(60));
+		context.waitTicks(12);
+		shot("v10-kneel");
+		press(Slot.ABILITY_2);
+		context.waitTicks(8);
+		shot("v10-burst");
+		ready(ModItems.BERSERKER_AXE, Vanguard.BULLDOZE, Slot.ABILITY_1);
+		press(Slot.ABILITY_1);
+		context.waitTicks(10);
+		shot("v10-bulldoze");
+		context.waitTicks(40);
+		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
 	private void eyes() {
