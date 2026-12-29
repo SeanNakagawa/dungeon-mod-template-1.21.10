@@ -226,7 +226,8 @@ public class VanguardTest extends SystemsTest {
 		context.waitTicks(14);
 		close("hop", where().z - from.z, 4.3, 1.2);
 		check(lost(ahead) > 0, "the hop should hit whoever is there");
-		close("hop's shove", ask(server -> ahead.getZ()) - before, 2, 1);
+		double moved = ask(server -> ahead.getZ());
+		close("hop's shove", moved - before, 2, 1);
 	}
 
 	/** A hop never ends over a drop. */
@@ -356,7 +357,8 @@ public class VanguardTest extends SystemsTest {
 		System.out.println("POWER bulldoze: " + lost(one) + ", " + lost(two) + ", at the end " + lost(end));
 		check(lost(one) > 0 && lost(two) > 0 && lost(aside) == 0, "whoever is in the way is hit: " + lost(one) + ", " + lost(two) + ", " + lost(aside));
 		check(lost(end) > lost(one), "the end should hit harder: " + lost(end));
-		check(Math.abs(ask(server -> one.getX() - player(server).getX())) > 0.8, "they should be shoved aside");
+		double off = ask(server -> Math.abs(one.getX() - player(server).getX()));
+		check(off > 0.8, "they should be shoved aside");
 
 		// Steering, and a boss in the way.
 		ready(ModItems.BERSERKER_AXE, Vanguard.BULLDOZE, Slot.ABILITY_1);
