@@ -64,6 +64,8 @@ public final class Vanguard {
 	private boolean leaving; // the last moments of Iron Bastion
 	private float meter; // Iron Bastion's own, percent
 	private Vec3 last = Vec3.ZERO;
+	private Vec3 headed = Vec3.ZERO; // the last way they walked, and when
+	private int headedAt = -999;
 	private final Set<Mob> run = new HashSet<>();
 
 	Vanguard(Hero hero) {
@@ -90,12 +92,12 @@ public final class Vanguard {
 
 	static void abilities() {
 		Config.Vanguard c = config();
-		Abilities.add(Ability.of(GROUNDBREAKER, "Groundbreaker", "groundbreaker", ORANGE, 0, c.groundCooldown, "A short hop the way you're moving, and both fists into the ground. Standing still it's a stomp instead, which hits farther and throws small enemies off balance.", hero -> hero.vanguard.groundbreaker()));
-		Abilities.explain(GROUNDBREAKER, null, "Hop: 4 blocks far, hits 3.5 blocks around you", "Stomp: hits 4.5 blocks around you and stops small enemies' attacks", "Big enemies only take the damage");
+		Abilities.add(Ability.of(GROUNDBREAKER, "Groundbreaker", "groundbreaker", ORANGE, 0, c.groundCooldown, "A big leap the way you're moving, and both fists into the ground where you land. Standing still it's a stomp instead, which hits farther and throws small enemies off balance.", hero -> hero.vanguard.groundbreaker()));
+		Abilities.explain(GROUNDBREAKER, null, "Leap: 9 blocks far, over gaps and low walls, hits 3.5 blocks around you", "Stomp: hits 4.5 blocks around you and stops small enemies' attacks", "Big enemies only take the damage");
 		Abilities.add(Ability.of(ABSORPTION, "Power Absorption", "power_absorption", ORANGE, 0, c.absorbCooldown, "Put up both arms and take the hits from the front. What you stop charges your next weapon hit. Press again to lower them.", hero -> hero.vanguard.absorb()));
-		Abilities.explain(ABSORPTION, null, "Up to 2.5 seconds", "Stops 55% of hits from the front, but you're slow and can't attack", "Stopping 40% of your health is a full charge", "Full charge: your next hit does 2.5 times as much on top, reaches 2 blocks farther and throws them", "The charge lasts 6 seconds");
-		Abilities.add(Ability.of(BULLDOZE, "Bulldoze", "bulldoze", ORANGE, 0, c.bullCooldown, "Run straight through them for 2 seconds. A and D steer. It ends in a blow to everyone in front, harder for each enemy you ran into.", hero -> hero.vanguard.bulldoze()));
-		Abilities.explain(BULLDOZE, null, "About 18 blocks, with 30% less damage taken", "Each enemy is hit once and shoved aside", "A wall, a miniboss or a boss stops you early", "You stop before a drop");
+		Abilities.explain(ABSORPTION, null, "Up to 5 seconds", "Stops 55% of hits from the front, but you're slow and can't attack", "Stopping 40% of your health is a full charge", "Full charge: your next hit does 2.5 times as much on top, reaches 2 blocks farther and throws them", "The charge lasts 6 seconds");
+		Abilities.add(Ability.of(BULLDOZE, "Bulldoze", "bulldoze", ORANGE, 0, c.bullCooldown, "Run straight through them for 2 seconds. A and D steer. It ends in a blow to everyone around you, harder for each enemy you ran into.", hero -> hero.vanguard.bulldoze()));
+		Abilities.explain(BULLDOZE, null, "About 18 blocks, with 30% less damage taken", "Each enemy is hit once and shoved aside", "The blow at the end hits 5 blocks around you", "A wall, a miniboss or a boss stops you early", "You stop before a drop");
 		Abilities.add(Ability.of(BASTION, "Iron Bastion", "iron_bastion", ORANGE, 0, c.bastionCooldown, "Go down on one knee and let them hit you. Everything you take goes back out in one blast. Press again to let go early.", hero -> hero.vanguard.bastion()));
 		Abilities.explain(BASTION, null, "Up to 4 seconds, 70% less damage from every side, and nothing moves you", "Heals 3% of your health a second while enemies are close", "The blast grows from 4 to 7 blocks and from 0.8 to 4 times a normal hit", "The blue circle shows how far it goes right now");
 	}
@@ -285,6 +287,11 @@ public final class Vanguard {
 
 	void tick() {
 		now++;
+		net.minecraft.world.entity.player.Input keys = hero.player.getLastClientInput();
+		if (keys.forward() != keys.backward() || keys.left() != keys.right()) {
+			headed = hero.heading();
+			headedAt = now;
+		}
 		defy();
 		if (charge > 0 && now - gained >= config().chargeLasts) {
 			charge = 0;
@@ -414,30 +421,31 @@ public final class Vanguard {
 	// ---- Groundbreaker ----
 
 	private void groundbreaker() {
-		net.minecraft.world.entity.player.Input keys = hero.player.getLastClientInput();
-		boolean moving = keys.forward() != keys.backward() || keys.left() != keys.right();
-		Vec3 to = moving ? landing(hero.heading(), config().hopDistance) : null;
-		if (to == null) {
+		boolean walking = now - headedAt <= config().leapGrace, flying = !hero.player.onGround();
+		if (!walking && !flying) {
 			stomp();
 			return;
 		}
-		int ticks = config().hopTicks;
-		double radius = hero.reach(config().hopRadius);
-		Vec3 from = hero.player.position();
+		List<Vec3> arc = leap(walking ? headed : hero.ahead());
+		int ticks = arc.size();
+		double radius = hero.reach(config().leapRadius);
+		Vec3 from = hero.player.position(), to = arc.getLast();
 		Assassin.Trip trip = hero.assassin.new Trip();
-		for (int i = 1; i <= ticks; i++) {
-			double part = i / (double) ticks;
-			Vec3 flat = from.lerp(to, part), up = flat.add(0, config().hopHeight * 4 * part * (1 - part), 0);
-			trip.to(i == ticks || !hero.assassin.fits(up) ? flat : up);
-		}
+		arc.forEach(trip::to);
+		trip.at(Math.max(1, ticks - 2), () -> hero.play(Move.POUND));
 		trip.then(() -> {
 			hero.busyFor(4);
 			slam(to, radius, false);
 		});
-		hero.play(Move.POUND);
-		hero.sound(Sounds.WHOOSH, 0.5F, 0.7F);
+		hero.play(Move.VAULTING);
+		hero.sound(Sounds.WHOOSH, 0.8F, 0.6F);
+		hero.sound(Sounds.THUD, 0.5F, 1.3F);
+		show(Show.BLAST, 1.5F, 0, from);
+		Net.crack(hero.world(), from, 1.2, 24);
+		shake(0.6F);
 		Net.mark(hero.world(), Area.circle(to.x, to.z, radius), to.y, ticks, Net.OWN, true);
 		hero.assassin.start(trip);
+		hero.noFallFor(ticks + 30);
 	}
 
 	private void stomp() {
@@ -478,20 +486,48 @@ public final class Vanguard {
 		Crates.sweep(hero.player, radius);
 	}
 
-	/** Where a hop that way ends: as far as there's room, never through a wall and never over a drop. null when there's no such place. */
-	private Vec3 landing(Vec3 way, double far) {
-		Vec3 from = hero.player.position();
-		for (double reach = far; reach >= 1; reach -= 0.5) {
-			Vec3 spot = hero.assassin.sweep(from, way, reach);
-			for (double down = 0; down <= 1.6; down += 0.1) {
-				Vec3 lower = spot.add(0, -down - 0.1, 0);
-				if (!hero.assassin.fits(lower)) {
-					Vec3 floor = spot.add(0, -down, 0);
-					return floor.distanceTo(from) < 0.8 ? null : floor;
-				}
+	/** The longest leap that way that doesn't end down a hole. It can cross one. Straight up and down when there's nowhere to go. */
+	private List<Vec3> leap(Vec3 way) {
+		double floor = hero.player.getY() - (hero.player.onGround() ? 0 : 3) - config().leapDrop;
+		for (double far = config().leapDistance; far >= 1.5; far -= 0.5) {
+			List<Vec3> arc = arc(way, far);
+			if (arc.getLast().y >= floor) {
+				return arc;
 			}
 		}
-		return null;
+		return arc(way, 0);
+	}
+
+	/** Tick by tick, up over whatever is in the way and sliding down what's too high. */
+	private List<Vec3> arc(Vec3 way, double far) {
+		int ticks = config().leapTicks;
+		double gravity = 8 * config().leapHeight / (ticks * ticks), up = gravity * ticks / 2, step = config().leapDistance / ticks / 4, gone = 0;
+		Vec3 at = hero.player.position();
+		List<Vec3> arc = new java.util.ArrayList<>();
+		for (int i = 0; i < ticks + 40; i++) {
+			boolean down = false;
+			for (int k = 0; k < 4 && !down; k++) {
+				Vec3 rise = at.add(0, up / 4, 0);
+				if (hero.assassin.fits(rise)) {
+					at = rise;
+				} else if (up <= 0) {
+					down = true;
+				} else {
+					up = 0; // the ceiling
+				}
+				Vec3 on = at.add(way.scale(Math.min(step, far - gone)));
+				if (!down && gone < far && hero.assassin.fits(on)) {
+					at = on;
+					gone += step;
+				}
+			}
+			up = Math.max(-1.6, up - gravity);
+			arc.add(at);
+			if (down) {
+				break;
+			}
+		}
+		return arc;
 	}
 
 	// ---- Power Absorption ----
@@ -575,19 +611,19 @@ public final class Vanguard {
 				return;
 			}
 			Vec3 at = hero.player.position();
-			double far = hero.reach(config().fanReach);
-			double strength = Math.min(config().fanMost, config().fan + config().fanEach * many);
-			boolean most = strength >= config().fanMost * STONE;
-			Area area = Area.cone(at.x, at.z, hero.player.getYRot(), config().fanWidth, far);
-			Net.mark(hero.world(), area, at.y, 8, Net.OWN, false);
-			show(Show.FAN, most ? 2 : 1, config().fanWidth, at, at.add(hero.ahead().scale(far)));
+			double far = hero.reach(config().slamRadius);
+			double strength = Math.min(config().slamMost, config().slam + config().slamEach * many);
+			boolean most = strength >= config().slamMost * STONE;
+			Net.mark(hero.world(), Area.circle(at.x, at.z, far), at.y, 8, Net.OWN, false);
+			show(Show.BLAST, (float) far, most ? 2 : 1, at);
+			Net.crack(hero.world(), at, far * 0.5, 30);
 			hero.sound(Sounds.THUD, 1, 0.8F);
 			hero.sound(Sounds.RELEASE, 0.7F, 1);
 			if (most) {
 				hero.sound(Sounds.STONE, 0.9F, 1);
 			}
 			shake(1.6F);
-			for (Mob mob : Spell.inside(hero.world(), area, at.y)) {
+			for (Mob mob : hero.assassin.near(at, far)) {
 				if (hero.assassin.sees(at, mob)) {
 					Combat.hit(hero, mob, Hit.melee(strength).push(thrown(mob, Spell.away(at, mob), config().bullPush)));
 					sparks(mob, at);

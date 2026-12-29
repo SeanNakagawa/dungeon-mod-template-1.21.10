@@ -2,7 +2,7 @@
 
 Three classes, each with its own level (max 50), points and tree. Everything here is in `HeroClass`, `SkillTree`, `Abilities`, `Magic`. Max two abilities (G, Z) and one ultimate (Q) equipped, chosen in the J menu.
 
-**Status:** Berserker is finished. Mage has its spells but not its balance. Marksman has finished weapons, but its abilities are placeholders. **All three skill trees are placeholders,** except the Assassin path in the Berserker's. No ability costs mana for now (see 01), so the mana numbers here only count once it's back.
+**Status:** Berserker is finished. Mage has its spells but not its balance. Marksman has finished weapons, but its abilities are placeholders. **All three skill trees are placeholders,** except the Assassin and Vanguard paths in the Berserker's. No ability costs mana for now (see 01), so the mana numbers here only count once it's back.
 
 ## Berserker (melee; hits harder the more it's hurt)
 Start: +30 health, +15 Strength, +60 Bloodlust. Per level: +4 health, +2 Strength.
@@ -16,9 +16,9 @@ Start: +30 health, +15 Strength, +60 Bloodlust. Per level: +4 health, +2 Strengt
 Tree: Might, Thick Skin, Blood Hunger, Wide Arcs, Keen Edge, Frenzy, Leech, Iron Will, Second Wind, plus the abilities above.
 
 ### Assassin (a path in the Berserker's tree)
-A speedster, not a hidden killer: hard to catch, hits from every side, gets out again. Works with any weapon. Sean's design; numbers, tree levels and the exact look are first guesses he hasn't judged yet.
+A speedster, not a hidden killer: hard to catch, hits from every side, gets out again. Works with any weapon. Sean's design. He played it on 29 Dec and it feels great. Balance numbers and tree levels are still guesses.
 
-**Paths:** the Berserker gets three that lock each other out: Assassin, Vanguard and Ravager. Only the Assassin is in the game. A path is a branch of the tree, not a new class: you keep Red Cyclone, Blood Rage and Worldbreaker. To change path, reset the tree, free in town.
+**Paths:** the Berserker gets three that lock each other out: Assassin, Vanguard and Ravager. The Assassin and the first part of the Vanguard are in the game. A path is a branch of the tree, not a new class: you keep Red Cyclone, Blood Rage and Worldbreaker. To change path, reset the tree, free in town.
 
 **Velocity** (level 5) is its passive, see 01. From 80% every ability below uses its full version.
 
@@ -43,6 +43,21 @@ A speedster, not a hidden killer: hard to catch, hits from every side, gets out 
 | Negative Zone | 10 | 1.2 s of charging (you can be hit), then everyone is dragged to where you pressed Q and it bursts | Bigger blast |
 | Thousandfold Assault | 12 | One enemy, 3 s, nothing can hurt you. The last strike hits everyone in the circle | More of you, harder end |
 | Terminal Incision | 14 | Up to three aimed cuts through the room, left click for each. 4 s to wait each time, and you can be hit. Right click before the first calls it off for 25% charge | Longer and wider |
+
+### Vanguard (a path in the Berserker's tree)
+A frontline bruiser: gets in, takes hits and turns them into its own. Not a passive tank. Works with any melee weapon. Sean's design. Played by Sean on 29 Dec: feels good, with changes to Groundbreaker, Bulldoze and Power Absorption that are in the table. Numbers and tree levels are guesses.
+
+**Defiance** (level 5) is its passive and the **stored charge** its reward for blocking, see 01. Weapon combos and cutting attacks are kept for Ravager.
+
+| Ability | Slot, level | Rest | What |
+|---|---|---|---|
+| Groundbreaker | G, 4 | 6 s | 9 block leap the way you move, over gaps and low walls, hits 3.5 blocks around the landing. Standing still: a stomp, 4.5 blocks around, that stops small enemies' attacks |
+| Bulldoze | G, 4 | 12 s | 2 s run of about 18 blocks, A and D steer, 30% less damage taken. Ends in a hit 5 blocks all around, harder for each enemy run into |
+| Power Absorption | Z, 4 | 10 s, once the arms are down | Arms up for up to 5 s: stops 55% from the front and stores it. Stopping 40% of your health is a full charge |
+| Iron Bastion | Z, 10 | 18 s, once it's over | Kneel for up to 4 s: 70% less damage from every side, heals 3% a second while enemies are close. Then one blast, 4 to 7 blocks and 0.8 to 4 times a normal hit, by how much you took |
+
+Look: dust and sparks on almost every ability attack, stone only when nearly fully charged. The arms are energy, never worn armor.
+Not in yet: see 08.
 
 ## Mage (spells, eleven schools)
 Start: −10 health, +60 mana, +3 mana a second, +20 Arcana. Per level: +2 health, +3 mana, +2 Arcana.

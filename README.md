@@ -82,9 +82,9 @@ Another path in the Berserker's tree, all about force: stand in the middle of th
 
 | Ability | What it does |
 | --- | --- |
-| Groundbreaker | A 4 block hop the way you're moving, fists into the ground. Standing still it's a stomp that hits farther and stops small enemies' attacks |
-| Bulldoze | 2 seconds straight through them, A and D steer. Ends in a blow that's stronger for each one you ran into |
-| Power Absorption | Arms up: stops 55% from the front, and what it stops charges your next weapon hit. Press again to lower them |
+| Groundbreaker | A 9 block leap the way you're moving, over gaps and low walls, and both fists into the ground. Standing still it's a stomp that hits farther and stops small enemies' attacks |
+| Bulldoze | 2 seconds straight through them, A and D steer. Ends in a blow all around you that's stronger for each one you ran into |
+| Power Absorption | Arms up for up to 5 seconds: stops 55% from the front, and what it stops charges your next weapon hit. Press again to lower them |
 | Iron Bastion | On one knee for up to 4 seconds, 70% less damage from everywhere. Everything you took goes back out in one blast. Press again to let go early |
 
 The energy on your arms shows how much is stored. A full charge adds 2.5 times a normal hit, 2 blocks of reach and a throw, and lasts 6 seconds.

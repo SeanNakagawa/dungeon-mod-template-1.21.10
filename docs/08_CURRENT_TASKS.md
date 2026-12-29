@@ -7,7 +7,8 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
 - Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants), full floor 10 with story, training dummies.
-- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. The look, all numbers and the tree levels are first guesses Sean hasn't judged yet.
+- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. Sean played it and it feels great. Balance numbers and tree levels are still guesses.
+- **Vanguard**, the Berserker's second path, first part: Defiance, the stored charge, Groundbreaker, Power Absorption, Bulldoze, Iron Bastion. Sean played it on 29 Dec, and the changes from that are in.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean
@@ -29,6 +30,8 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 | Lore pages in archives | written for the old bosses, don't match the Wizard's story |
 
 ## Asked for, not in yet
+- **Vanguard, the rest** (designed, all approved), in this order: Landfall, Skybreaker, Calibrated Severance, Challenge. Then Guardian's Wall and Seismic Rupture. Then Defiant Counter, Razor Ward, Rally (replaces War Cry) and Intercept. Then Unbreakable. Ultimates and upgrades come after that.
+- **Ravager**, the Berserker's third path: no design yet.
 - Seraph: long entrance hallway that gets more and more overgrown, and its "Grasping Mass" attack.
 - Throne room: the long entrance hallway is only the nave.
 - Procession: breaking single lanterns. Pallbearer: breaking off limbs.

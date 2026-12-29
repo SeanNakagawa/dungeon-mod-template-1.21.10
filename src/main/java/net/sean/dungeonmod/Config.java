@@ -294,11 +294,12 @@ public final class Config {
 		public int chargeLasts = 120;
 		public double chargeHit = 2.5, chargeReach = 2, chargePush = 5, chargeWidth = 110;
 
-		public int groundCooldown = 140, hopTicks = 6, stompTicks = 7, stompStun = 12;
-		public double hopDistance = 4, hopHeight = 0.9, hopRadius = 3.5, stompRadius = 4.5, ground = 1.4, groundPush = 2;
+		/** leapGrace is how many ticks after walking it still counts, and leapDrop how far down a leap may end. */
+		public int groundCooldown = 120, leapTicks = 11, leapGrace = 6, stompTicks = 7, stompStun = 12;
+		public double leapDistance = 9, leapHeight = 2.4, leapRadius = 3.5, leapDrop = 3.5, stompRadius = 4.5, ground = 1.4, groundPush = 2;
 
 		/** absorbFull is the part of your full health you have to stop for a full charge. */
-		public int absorbTicks = 50, absorbCooldown = 160, absorbLeast = 6;
+		public int absorbTicks = 100, absorbCooldown = 200, absorbLeast = 6;
 		public float absorbBlocks = 55, absorbFull = 0.4F, absorbSlow = 40;
 		public double absorbWidth = 120;
 
@@ -306,7 +307,7 @@ public final class Config {
 		public int bullTicks = 40, bullRamp = 12, bullCooldown = 240;
 		public double bullSlow = 6, bullFast = 9.5, bullTurn = 120, bullWidth = 1.7, bull = 0.9, bullPush = 2;
 		public float bullGuard = 30;
-		public double fan = 1.2, fanEach = 0.2, fanMost = 2.4, fanReach = 5, fanWidth = 110;
+		public double slam = 1.2, slamEach = 0.2, slamMost = 2.4, slamRadius = 5;
 
 		/** bastionFull is the part of your full health you have to be hit for, before anything makes it smaller. bastionHeal is a second. */
 		public int bastionTicks = 80, bastionDown = 6, bastionLeast = 10, bastionRelease = 5, bastionCooldown = 360;
