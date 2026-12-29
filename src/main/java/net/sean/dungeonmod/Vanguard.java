@@ -437,7 +437,7 @@ public final class Vanguard {
 			hero.busyFor(4);
 			slam(to, radius, false);
 		});
-		hero.play(Move.LEAP);
+		hero.play(Move.VAULTING);
 		hero.sound(Sounds.WHOOSH, 0.8F, 0.6F);
 		hero.sound(Sounds.THUD, 0.5F, 1.3F);
 		show(Show.BLAST, 1.5F, 0, from);

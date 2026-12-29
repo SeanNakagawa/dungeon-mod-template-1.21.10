@@ -275,7 +275,7 @@ public class CombatAnimation implements IAnimation {
 				.at(6.5F, TORSO, 22, 0, 0, RIGHT_ARM, -82, -4, 0, LEFT_ARM, -82, 4, 0, RIGHT_LEG, 30, 0, 4, LEFT_LEG, -32, 0, -4)
 				.at(11, TORSO, -20, 0, 0, RIGHT_ARM, -28, 30, 28, LEFT_ARM, -28, -30, -28, RIGHT_LEG, -24, 0, 5, LEFT_LEG, 24, 0, -5)
 				.at(18, TORSO, -6, 0, 0, RIGHT_ARM, -28, 18, 18, LEFT_ARM, -28, -18, -18, RIGHT_LEG, -12, 0, 4, LEFT_LEG, 12, 0, -4));
-		CLIPS.put(Move.LEAP, new Clip()
+		CLIPS.put(Move.VAULTING, new Clip()
 				.at(0, TORSO, 14, 0, 0, RIGHT_ARM, 30, 0, 14, LEFT_ARM, 30, 0, -14, RIGHT_LEG, -30, 0, 3, LEFT_LEG, 30, 0, -3)
 				.at(3, TORSO, -10, 0, 0, RIGHT_ARM, -150, 0, 14, LEFT_ARM, -150, 0, -14, RIGHT_LEG, -70, 0, 4, LEFT_LEG, 26, 0, -4, HEAD, 10, 0, 0)
 				.at(8, TORSO, -16, 0, 0, RIGHT_ARM, -178, 0, 10, LEFT_ARM, -178, 0, -10, RIGHT_LEG, -84, 0, 4, LEFT_LEG, 16, 0, -4, HEAD, 16, 0, 0)
