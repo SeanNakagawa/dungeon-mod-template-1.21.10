@@ -276,12 +276,15 @@ public class VanguardTest extends SystemsTest {
 
 	private void absorption() {
 		ready(ModItems.BERSERKER_AXE, Vanguard.ABSORPTION, Slot.ABILITY_2);
-		Mob front = target(2.5, 0), back = target(-2.5, 0);
+		Mob front = target(2.5, 0), back = target(-2, 2);
 		context.waitTicks(8);
+		camera(CameraType.THIRD_PERSON_FRONT);
+		server(server -> hero(server).vanguard.set(0));
 		press(Slot.ABILITY_2);
 		context.waitTicks(6);
 		check(ask(server -> hero(server).vanguard.doing()).equals("ABSORBING"), "the arms should be up");
 		shot("v04-arms-up");
+		camera(CameraType.THIRD_PERSON_BACK);
 		float behind = struck(back, 0.3);
 		check(ask(server -> hero(server).vanguard.charge()) == 0, "a hit in the back stores nothing");
 		float ahead = struck(front, 0.3);
@@ -307,12 +310,15 @@ public class VanguardTest extends SystemsTest {
 	private void charge() {
 		for (Item weapon : new Item[] {ModItems.BERSERKER_AXE, ModItems.HAMMER}) {
 			ready(weapon, Vanguard.ABSORPTION, Slot.ABILITY_2);
-			Mob mob = target(2, 0);
-			context.waitTicks(3);
-			press(Slot.PRIMARY);
-			context.waitTicks(24);
-			float plain = lost(mob);
-			server(server -> mob.discard());
+			float plain = 9999;
+			for (int i = 0; i < 4; i++) { // the least of a few, since some are crits
+				Mob mob = target(2, 0);
+				context.waitTicks(3);
+				press(Slot.PRIMARY);
+				context.waitTicks(30);
+				plain = lost(mob) > 0 ? Math.min(plain, lost(mob)) : plain;
+				server(server -> mob.discard());
+			}
 			context.waitTicks(20);
 			ready(weapon, Vanguard.ABSORPTION, Slot.ABILITY_2);
 			server(server -> hero(server).vanguard.set(100));
@@ -407,6 +413,9 @@ public class VanguardTest extends SystemsTest {
 		press(Slot.ABILITY_2);
 		context.waitTicks(9);
 		shot("v07-kneel");
+		camera(CameraType.THIRD_PERSON_FRONT);
+		context.waitTicks(1);
+		shot("v07-kneel-front");
 		check(ask(server -> hero(server).vanguard.doing()).equals("KNEELING"), "they should be kneeling");
 		check(struck(near, 0.3) < 0.3 * 0.3, "70% less from everyone");
 		close("meter after a hit of 30%", ask(server -> hero(server).vanguard.meter()), 50, 1);
@@ -416,6 +425,9 @@ public class VanguardTest extends SystemsTest {
 		context.waitTicks(16);
 		context.getInput().releaseKey(options -> options.keyUp);
 		check(where().distanceTo(from) < 0.3, "nothing should move them: " + where().distanceTo(from));
+		shot("v07-full-front");
+		camera(CameraType.THIRD_PERSON_BACK);
+		context.waitTicks(1);
 		shot("v07-full");
 		server(server -> player(server).setHealth(player(server).getMaxHealth() * 0.5F));
 		context.waitTicks(21);
@@ -477,6 +489,17 @@ public class VanguardTest extends SystemsTest {
 				server(server -> hero(server).vanguard.set(part));
 				context.waitTicks(18);
 				shot("v09-eyes-" + name + "-" + part);
+			}
+			if (weapon == ModItems.HAMMER) {
+				target(2, 0);
+				server(server -> hero(server).vanguard.set(0));
+				context.waitTicks(4);
+				press(Slot.PRIMARY);
+				context.waitTicks(1);
+				server(server -> hero(server).vanguard.set(100));
+				context.waitTicks(6);
+				shot("v09-eyes-swing");
+				context.waitTicks(20);
 			}
 			press(Slot.ABILITY_2);
 			context.waitTicks(10);

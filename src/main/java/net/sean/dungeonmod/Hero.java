@@ -398,7 +398,7 @@ public class Hero {
 		return sources;
 	}
 
-	private void refresh() {
+	void refresh() {
 		Map<String, StatBlock> parts = new LinkedHashMap<>();
 		HeroClass hero = heroClass();
 		StatBlock base = StatBlock.NONE;
@@ -470,6 +470,7 @@ public class Hero {
 		modify(Attributes.MAX_HEALTH, "max_health", Math.max(10, stats.get(Stat.MAX_HEALTH)) / Formulas.SHOWN - 20, AttributeModifier.Operation.ADD_VALUE);
 		modify(Attributes.MOVEMENT_SPEED, "move_speed", stats.get(Stat.MOVE_SPEED) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		modify(Attributes.MOVEMENT_SPEED, "velocity", assassin.speed(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+		modify(Attributes.KNOCKBACK_RESISTANCE, "braced", vanguard.isBlocking() ? 1 : 0, AttributeModifier.Operation.ADD_VALUE); // the arms decide how far a hit pushes them
 		boolean crawling = Downed.is(player);
 		modify(Attributes.MOVEMENT_SPEED, "crawling", crawling ? -0.75 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		modify(Attributes.JUMP_STRENGTH, "crawling", crawling ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

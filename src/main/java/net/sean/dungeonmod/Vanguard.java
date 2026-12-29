@@ -337,6 +337,7 @@ public final class Vanguard {
 		}
 		Net.play(hero.player, null);
 		hero.unbusy();
+		hero.refresh();
 	}
 
 	void reset() {
@@ -358,6 +359,7 @@ public final class Vanguard {
 		hero.arms.act(action);
 		hero.play(move);
 		hero.busyFor(2);
+		hero.refresh();
 	}
 
 	// ---- What the buttons need to know ----

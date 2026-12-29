@@ -112,16 +112,31 @@ public final class Energy {
 			Vec3 look = client.player.getViewVector(partial), eye = client.player.getEyePosition(partial).subtract(camera);
 			double yaw = Math.toRadians(client.player.getViewYRot(partial));
 			Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), up = right.cross(look);
+			if (WeaponMotion.weapon(client.player) != null && WeaponMotion.of(client.player) != null) { // the arms are really there, so it goes along with them
+				float[][] now = WeaponMotion.of(client.player).at(partial, true);
+				for (boolean left : new boolean[] {false, true}) {
+					float[] arm = now[left ? Poses.LEFT_ARM : Poses.RIGHT_ARM];
+					Vector3f zero = spot(client.player, arm, 0, 0, 0, partial), x = spot(client.player, arm, -0.75F, 0, 0, partial).sub(zero), y = spot(client.player, arm, 0, -1, 0, partial).sub(zero), z = spot(client.player, arm, 0, 0, 0.75F, partial).sub(zero);
+					Matrix4f place = new Matrix4f(new Matrix3f(x, y, z)).setTranslation(zero);
+					context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> arm(pose, buffer, place, charge, left, false));
+				}
+				return;
+			}
 			for (int side : new int[] {1, -1}) {
 				// Low in both corners, the arm pointing in from outside.
 				Vec3 hand = eye.add(look.scale(0.62)).add(right.scale(0.4 * side)).add(up.scale(-0.36)), elbow = eye.add(look.scale(0.18)).add(right.scale(0.56 * side)).add(up.scale(-0.6));
 				Vector3f down = hand.subtract(elbow).toVector3f().normalize(), across = right.toVector3f().mul(-side);
 				across.sub(new Vector3f(down).mul(across.dot(down))).normalize();
 				Vector3f deep = new Vector3f(across).cross(down);
-				Matrix4f place = new Matrix4f().translate((float) hand.x, (float) hand.y, (float) hand.z).mul(new Matrix4f(new Matrix3f(across, down, deep))).scale(0.5F).translate(1 / 16F, -8.7F / 16, 0);
+				Matrix4f place = new Matrix4f().translate((float) hand.x, (float) hand.y, (float) hand.z).mul(new Matrix4f(new Matrix3f(across, down, deep))).scale(0.44F).translate(1 / 16F, -8.7F / 16, 0);
 				context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> arm(pose, buffer, place, charge, false, false));
 			}
 		});
+	}
+
+	/** A spot on an arm of a WeaponMotion pose, compared to the camera. */
+	private static Vector3f spot(Player player, float[] arm, float x, float y, float z, float partial) {
+		return WeaponMotion.world(player, Poses.turn(arm).transform(new Vector3f(x, y, z)).add(arm[0], arm[1], arm[2]), partial, true).subtract(camera).toVector3f();
 	}
 
 	/** On the model, so it goes wherever the arms go. */
