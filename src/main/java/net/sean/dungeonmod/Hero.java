@@ -1372,6 +1372,12 @@ public class Hero {
 		mana = Math.min(stats.get(Stat.MANA), mana + amount);
 	}
 
+	/** Gives part of a spent one back. In town, where nothing charges, that still counts. */
+	void refundUltimate(float percent) {
+		granted = true;
+		chargeUltimate(percent);
+	}
+
 	public void chargeUltimate(float percent) {
 		if (leapStart < 0) {
 			ultimate = Math.min(100, ultimate + percent);

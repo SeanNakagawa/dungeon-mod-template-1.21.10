@@ -181,7 +181,7 @@ final class Assaults {
 				boolean first = cuts == 0;
 				endCuts();
 				if (first) {
-					hero.chargeUltimate(100 - config().cancelPrice);
+					hero.refundUltimate(100 - config().cancelPrice);
 				}
 				hero.sound(SoundEvents.DISPENSER_FAIL, 0.6F, 1.1F);
 				hero.hush(slot, 8);
@@ -757,7 +757,7 @@ final class Assaults {
 				.thenComparingDouble(one -> one.distanceToSqr(here))).orElse(null);
 		if (mob == null || togo <= 0) {
 			if (togo > 0) {
-				hero.chargeUltimate(100F * togo / all);
+				hero.refundUltimate(100F * togo / all);
 			}
 			if (body.isBusy()) {
 				body.stopHere();
@@ -811,7 +811,7 @@ final class Assaults {
 		hero.sound(Sounds.HUM, 1, 1);
 		body.gust(Gust.BLUR, 1, charge, PALE, from);
 		body.gust(Gust.PULL, 4, charge, PALE, from, from.add(0, 1, 0));
-		Trip wait = body.new Trip().fixed(Arms.FREE).stay(charge).cut(() -> hero.chargeUltimate(50));
+		Trip wait = body.new Trip().fixed(Arms.FREE).stay(charge).cut(() -> hero.refundUltimate(50));
 		for (int i = 0; i < charge; i += 3) {
 			wait.at(i, () -> preview(from, 1.6, config().zoneDash, 4));
 		}

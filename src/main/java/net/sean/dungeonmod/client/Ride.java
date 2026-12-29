@@ -39,7 +39,12 @@ public final class Ride {
 
 	/** Velocity Vault has its own jump, which the server does. True while it's waiting for one. */
 	public static boolean takesJump() {
-		boolean down = Minecraft.getInstance().options.keyJump.isDown(), on = ClientState.get(Net.Field.STORED) > 0;
+		net.minecraft.client.KeyMapping key = Minecraft.getInstance().options.keyJump;
+		boolean down = key.isDown();
+		while (key.consumeClick()) { // nothing else asks for these, and a quick tap can be over before this looks
+			down = true;
+		}
+		boolean on = ClientState.get(Net.Field.STORED) > 0;
 		if (on && down && !jumped) {
 			ClientPlayNetworking.send(new Net.Act("vault", ""));
 		}

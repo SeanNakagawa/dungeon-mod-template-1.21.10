@@ -253,7 +253,7 @@ public final class Gusts {
 		Vec3 ahead = way.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : way.normalize(), side = new Vec3(-ahead.z, 0, ahead.x).normalize();
 		double tilt = (random.nextDouble() - 0.5) * 2.2, turn = random.nextBoolean() ? 1 : -1;
 		Vec3 across = side.scale(Math.cos(tilt) * turn).add(0, Math.sin(tilt), 0);
-		Vec3[] line = new Vec3[9];
+		Vec3[] line = new Vec3[14];
 		for (int i = 0; i < line.length; i++) {
 			double a = (i / (double) (line.length - 1) - 0.5) * 2.4;
 			line[i] = at.add(across.scale(Math.sin(a) * size)).add(ahead.scale((Math.cos(a) - 0.75) * size * 0.8));
@@ -273,7 +273,7 @@ public final class Gusts {
 
 	/** Far too many of them around one spot, each with this weapon's own kind of attack, all closing in. The second point is the radius away. */
 	private static void storm(Vec3 center, Net.Gust gust, WeaponType weapon, long now, Random random) {
-		int time = gust.ticks() * 50, many = (int) (gust.ticks() * 4 * gust.power());
+		int time = gust.ticks() * 50, many = (int) (gust.ticks() * 8 * gust.power());
 		boolean heavy = weapon == WeaponType.HAMMER || weapon == WeaponType.AXE, stabs = weapon == WeaponType.SPEAR;
 		float size = weapon == WeaponType.DAGGER ? 1 : weapon == WeaponType.LONGSWORD || weapon == WeaponType.CHAIN || weapon == WeaponType.HAMMER ? 2 : 1.4F;
 		for (int i = 0; i < many; i++) {
@@ -282,7 +282,7 @@ public final class Gusts {
 			long when = now + (long) (random.nextDouble() * time);
 			Pose pose = heavy ? Pose.CHOP : stabs ? Pose.THRUST : random.nextBoolean() ? Pose.CUT_RIGHT : Pose.CUT_LEFT;
 			image(at, yaw(in), pose, 1, weapon, when, 330, 0.3F, gust.color(), in.scale(0.9));
-			if (i % 2 == 0) {
+			if (i % 3 == 0) {
 				Vec3 hit = at.add(in.scale(1.1)).add(0, 1, 0);
 				if (stabs) {
 					strip(line(hit.subtract(in), hit.add(in.scale(2)), 0.1, random), 0.07F, when + 40, 60, 170, 0.75F, 0xF4F8FF);
@@ -296,14 +296,14 @@ public final class Gusts {
 	/** Wind around a circle, and the runner's afterimages all along it. power is the radius, and the second point's x how far they turn each tick. */
 	private static void circle(Vec3 center, Net.Gust gust, WeaponType weapon, long now, Random random) {
 		int time = gust.ticks() * 50;
-		for (int i = 0; i < 70; i++) {
+		for (int i = 0; i < 130; i++) {
 			double a = random.nextDouble() * Math.PI * 2, far = gust.power() * (0.92 + random.nextDouble() * 0.22), up = 0.1 + random.nextDouble() * 2.6, long_ = 0.7 + random.nextDouble() * 0.9;
 			Vec3[] line = new Vec3[12];
 			for (int k = 0; k < line.length; k++) {
 				double b = a + long_ * k / (line.length - 1);
 				line[k] = center.add(-Math.sin(b) * far, up, Math.cos(b) * far);
 			}
-			strip(line, 0.05F, now + 60 + (long) (random.nextDouble() * (time - 260)), 170, 260, 0.42F, gust.color());
+			strip(line, 0.07F, now + 60 + (long) (random.nextDouble() * (time - 260)), 170, 300, 0.5F, gust.color());
 		}
 	}
 
@@ -424,6 +424,11 @@ public final class Gusts {
 		buffer.addVertex(pose, (float) x, (float) y, (float) z).setColor(color);
 	}
 
+	/** Fades whatever is right in front of the camera. */
+	private static double close(double away) {
+		return Math.max(0, Math.min(1, (away - 0.6) / 2));
+	}
+
 	/** Bands turn toward whoever's looking, get thin at both ends and fade from the tail. */
 	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Strip strip, Vec3 camera, long now) {
 		if (now < strip.born) {
@@ -446,9 +451,10 @@ public final class Gusts {
 			Vec3 along = strip.points[Math.min(n - 1, i + 1)].subtract(strip.points[Math.max(0, i - 1)]);
 			Vec3 out = along.cross(point);
 			out = out.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : out.normalize();
-			double wide = strip.width * Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t)));
+			double near = point.length(); // right by the camera a thread would be as wide as a wall
+			double wide = Math.min(strip.width, near * 0.04) * Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t)));
 			double age = (now - strip.born - strip.reach * t) / strip.life;
-			int color = argb(strip.color, strip.alpha * Math.max(0, 1 - Math.max(0, age)));
+			int color = argb(strip.color, strip.alpha * Math.max(0, 1 - Math.max(0, age)) * close(near));
 			Vec3 a = point.add(out.scale(wide)), b = point.subtract(out.scale(wide));
 			if (a0 != null) {
 				vertex(pose, buffer, a0.x, a0.y, a0.z, c0);
@@ -468,7 +474,7 @@ public final class Gusts {
 		}
 		double t = Math.min(1, (now - ring.born) / (double) ring.life), out = 1 - (1 - t) * (1 - t);
 		double outer = ring.from + (ring.to - ring.from) * out, inner = Math.max(0, outer - ring.width * (1 - t * 0.6));
-		int edge = argb(ring.color, ring.alpha * (1 - t)), none = argb(ring.color, 0);
+		int edge = argb(ring.color, ring.alpha * (1 - t) * close(ring.at.distanceTo(camera) - ring.to * 0.5)), none = argb(ring.color, 0);
 		Vec3 way = ring.way, one = Math.abs(way.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(-way.z, 0, way.x).normalize(), two = way.cross(one).normalize();
 		Vec3 at = ring.at.subtract(camera);
 		int sides = 32;
