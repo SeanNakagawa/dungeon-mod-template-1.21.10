@@ -7,7 +7,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
 - Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants), full floor 10 with story, training dummies.
-- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. The look, all numbers and the tree levels are first guesses Sean hasn't judged yet.
+- **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. Sean played it and it feels great. Balance numbers and tree levels are still guesses.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean
@@ -48,7 +48,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Enemy and boss scaling up to 6 players
 - Stat cap values (the code has caps, nobody confirmed them)
 - How long a floor and a boss should take
-- Plans for sound and music (the mod has no sound files of its own)
+- Plans for music, and for sound beyond the Assassin's and the Vanguard's (theirs are the mod's only own sound files so far)
 - Which floors, bosses and classes have been played
 - Whether the spear goes through the Knight's chest or stomach
 - Aurelia: who the people in the life vessels were
