@@ -25,7 +25,7 @@ import org.joml.Vector3f;
 public final class Growths {
 	static final Identifier TEXTURE = DungeonMod.id("textures/entity/growth.png");
 	/** Which strip of the picture. */
-	static final int ROOT = 0, VINE = 1, BONE = 2, PETAL = 3, LIGHT = 4, IRON = 5, GRASS = 6, SPORE = 7;
+	static final int ROOT = 0, VINE = 1, BONE = 2, PETAL = 3, LIGHT = 4, IRON = 5, GRASS = 6, SPORE = 7, SPARK = -1; // a spark is one bright pixel, lit the same from every side
 	static final int BRIGHT = LightCoordsUtil.FULL_BRIGHT;
 
 	private record One(Net.Growth what, Grow kind, long from, int light, long until) {
@@ -220,18 +220,18 @@ public final class Growths {
 				boolean pulse = one.kind == Grow.PULSE;
 				float g = pulse ? 1 : Math.min(ease(t / 0.4F), Mth.clamp((life - t) / 0.3F, 0, 1)), long_ = to.length();
 				Vector3f[] line = curve(40, none, new Vector3f(to).mul(0.35F).add(0, 0.13F * long_, 0), new Vector3f(to).mul(0.7F).add(0, 0.08F * long_, 0), to);
-				int many = pulse ? 16 : Mth.clamp((int) (long_ * 2.2F), 24, 64);
+				int many = pulse ? 16 : Mth.clamp((int) (long_ * 3.5F), 32, 110);
 				for (int i = 0; i < many; i++) {
 					float at = pulse ? t / life * 1.3F - i * 0.018F : (t * 0.07F + i / (float) many) % 1;
 					if (at < 0 || at >= 1) {
 						continue;
 					}
-					float along = at * 39.99F, beat = pulse ? 2.4F * (1 - i / 16F) : 0.6F + 0.7F * (float) Math.pow(Math.max(0, Math.sin(at * 22 - t * 4.2F)), 3), big = 0.075F * beat * size * g;
+					float along = at * 39.99F, beat = pulse ? 2.4F * (1 - i / 16F) : 0.6F + 0.7F * (float) Math.pow(Math.max(0, Math.sin(at * 22 - t * 4.2F)), 3), big = 0.045F * beat * size * g;
 					Vector3f here = new Vector3f(line[(int) along]).lerp(line[(int) along + 1], along % 1);
 					double turn = i * 2.4 + t * 2;
 					here.add((float) Math.cos(turn) * 0.12F, (float) Math.sin(turn) * 0.12F, (float) Math.sin(turn * 0.7) * 0.12F);
-					Vector3f way = new Vector3f(line[(int) along + 1]).sub(line[(int) along]).normalize(big * 1.5F);
-					rope(last, buffer, new Vector3f[] {new Vector3f(here).sub(way), new Vector3f(here).add(way)}, big, 1, BONE, i % 4 == 1 ? 0xFFB9D873 : pulse ? 0xFFFFE9A8 : 0xFFF2C95A, BRIGHT, 0, i);
+					Vector3f way = new Vector3f(line[(int) along + 1]).sub(line[(int) along]).normalize(big * 2.2F);
+					rope(last, buffer, new Vector3f[] {new Vector3f(here).sub(way), new Vector3f(here).add(way)}, big, 1, SPARK, i % 5 == 1 ? 0xFFD3F08A : pulse ? 0xFFFFF0BC : 0xFFFFDA6B, BRIGHT, 0, i);
 				}
 			}
 			case LANCE, FLAME -> {
@@ -306,6 +306,7 @@ public final class Growths {
 	}
 
 	private static void face(PoseStack.Pose last, VertexConsumer buffer, Vector3f a, Vector3f b, Vector3f acrossA, Vector3f outA, Vector3f acrossB, Vector3f outB, int sign, boolean turned, int strip, float v, int color, int light) {
+		boolean spark = strip == SPARK;
 		float nx = outA.x * sign, ny = outA.y * sign, nz = outA.z * sign, long_ = Math.max(1.0E-5F, (float) Math.sqrt(nx * nx + ny * ny + nz * nz)), u = strip / 8F;
 		for (int corner = 0; corner < 4; corner++) {
 			int i = turned ? 3 - corner : corner;
@@ -313,7 +314,8 @@ public final class Growths {
 			float side = i < 2 ? -1 : 1;
 			Vector3f at = far ? b : a, across = far ? acrossB : acrossA, out = far ? outB : outA;
 			buffer.addVertex(last, at.x + across.x * side + out.x * sign, at.y + across.y * side + out.y * sign, at.z + across.z * side + out.z * sign).setColor(color)
-					.setUv(u + (side < 0 ? 0.004F : 0.121F), v + (far ? 0.24F : 0.01F)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(last, nx / long_, ny / long_, nz / long_);
+					.setUv(spark ? 20.5F / 64 : u + (side < 0 ? 0.004F : 0.121F), spark ? 12.5F / 32 : v + (far ? 0.24F : 0.01F)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+					.setNormal(last, spark ? 0 : nx / long_, spark ? 1 : ny / long_, spark ? 0 : nz / long_);
 		}
 	}
 

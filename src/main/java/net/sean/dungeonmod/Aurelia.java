@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.IntConsumer;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -499,6 +500,7 @@ final class Aurelia extends BeastFights.Fight {
 			yaw = x < 0 ? -51.6F : 51.6F; // a little toward the way in
 			body = ((Beast) Dungeon.spawn(level, Beast.TYPE, at(), ItemStack.EMPTY)).become(look);
 			Foe.strip(body);
+			body.setCustomName(Component.literal("Life Vessel"));
 			body.setNoAi(true);
 			body.setNoGravity(true);
 			turn(body, yaw);
@@ -770,6 +772,7 @@ final class Aurelia extends BeastFights.Fight {
 			for (int i = -1; i <= 1; i++) {
 				Beast piece = ((Beast) Dungeon.spawn(level, Beast.TYPE, Ballroom.at(x, of.number == 3 ? 5 : 0, clamp(of.z, -30, 25.3) + i * 2.35), ItemStack.EMPTY)).become("curtain");
 				Foe.strip(piece);
+				piece.setCustomName(Component.literal("Drawn Curtain"));
 				piece.setNoAi(true);
 				turn(piece, x < 0 ? -90 : 90);
 				Dungeon.set(piece, Attributes.MAX_HEALTH, Math.max(4, main().getMaxHealth() * 0.01));
