@@ -46,7 +46,7 @@ public final class Abilities {
 	// ---- Right click, by weapon. What they do is in Arms. A weapon that isn't here has none yet. ----
 
 	public static final String FLURRY = "blade_flurry", RUSH = "phantom_rush", CYCLONE = "chain_cyclone", STANCE = "defensive_stance",
-			SHATTER = "earthshatter", LANCE = "lance_dash", HOOKS = "hook_arts",
+			SHATTER = "earthshatter", LANCE = "lance_dash", HOOKS = "hook_arts", HAUL = "hook_and_haul",
 			FOCUS = "eagles_focus", VOLLEY = "volley", PIERCING = "piercing_bolt", OVERLOAD = "overload", FAN = "fan_of_bolts", ANCHOR = "anchor_shot", SCOPE = "scope", SIGHTS = "iron_sights", RENDING = "rend_knives", RECALL = "recall", BACKDRAFT = "backdraft", CLUSTER = "cluster_payload";
 
 	static {
@@ -66,6 +66,7 @@ public final class Abilities {
 		add(Ability.of(RECALL, "Recall", "ring", 0xBFE6FF, 0, 0, "Calls the chakram back from wherever it is, a little faster than it left. Everyone on the way gets cut again.", hero -> hero.shots.secondary()));
 		add(Ability.of(BACKDRAFT, "Backdraft", "flame", 0xFF7A2A, 0, 150, "One big burst of fire. It throws enemies back and leaves the ground burning.", hero -> hero.shots.secondary()));
 		add(Ability.of(CLUSTER, "Cluster Payload", "meteor", 0xFF8A3A, 0, 180, "A grenade that splits into six smaller ones just before it goes off.", hero -> hero.shots.secondary()));
+		add(Ability.of(HAUL, "Hook and Haul", "charge", 0xD8DEE8, 0, 120, "Hook the nearest enemy ahead and heave it to your feet, off balance. Each axe takes one. Left click right after goes straight to the slam. Bosses are too heavy, so they pull you in instead.", hero -> hero.arms.secondary()));
 		add(Ability.of(SHATTER, "Earthshatter", "meteor", 0xFFB03A, 0, 80, "Slam the ground. It uses up all your Momentum, and every stage makes it wider and harder.", hero -> hero.arms.secondary()));
 		add(Ability.of(LANCE, "Lance Dash", "charge", 0xE9D3A8, 0, 120, "Hold to charge. A and D steer. The tip cuts and catches up to five enemies, and you take 20% less damage. Let go to throw them off bleeding, or left click to finish: a few are ripped back into a cut, four or five are a vault. With nobody on it, either one is a stab.", hero -> hero.arms.secondary()));
 		add(Ability.of(HOOKS, "Hook Arts", "cyclone", 0xFF6A5A, 0, 0, "Hold, then: let go to guard (65%). Left click links the swords and spins (75%). Ability 1 throws them as a grapple, let go of it to launch (90%). Ability 2 throws an enemy over your shoulder (95%). Your left click hits fill the meter.", hero -> hero.arms.secondary()));
@@ -427,6 +428,7 @@ public final class Abilities {
 			case DAGGER -> ALL.get(RUSH);
 			case CHAIN -> ALL.get(CYCLONE);
 			case LONGSWORD -> ALL.get(STANCE);
+			case AXE -> ALL.get(HAUL);
 			case HAMMER -> ALL.get(SHATTER);
 			case SPEAR -> ALL.get(LANCE);
 			case HOOKS -> ALL.get(HOOKS);

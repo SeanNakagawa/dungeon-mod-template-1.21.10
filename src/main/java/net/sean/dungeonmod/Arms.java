@@ -54,12 +54,14 @@ public final class Arms {
 	final Hammer hammer;
 	final Spear spear;
 	final Hooks hooks;
+	final Axe axe;
 
 	Arms(Hero hero) {
 		this.hero = hero;
 		hammer = new Hammer(hero, this);
 		spear = new Spear(hero);
 		hooks = new Hooks(hero, this);
+		axe = new Axe(hero);
 	}
 
 	public static void register() {
@@ -107,6 +109,7 @@ public final class Arms {
 		hammer.tick();
 		spear.tick(helpless);
 		hooks.tick(helpless);
+		axe.tick(helpless);
 		if (woundAt >= 0) {
 			if (helpless) {
 				woundAt = -1;
@@ -138,6 +141,7 @@ public final class Arms {
 		hammer.reset();
 		spear.reset();
 		hooks.reset();
+		axe.reset();
 		if (flail != null) {
 			flail.remove();
 			flail = null;
@@ -183,6 +187,7 @@ public final class Arms {
 					raise();
 				}
 			}
+			case AXE -> axe.press();
 			case HAMMER -> hammer.shatter();
 			case SPEAR -> spear.press();
 			case HOOKS -> hooks.press();
@@ -257,6 +262,16 @@ public final class Arms {
 	/** Whether it's still in front of them after the first swing. */
 	public boolean isHammerUp() {
 		return hammer.isLeft();
+	}
+
+	/** Whether an axe is dragging someone in, or dragging its owner along. */
+	public boolean isHauling() {
+		return axe.isPulling();
+	}
+
+	/** Percent of the time left to go straight to the axe's slam. */
+	public int slamLeft() {
+		return axe.shownSlam();
 	}
 
 	public boolean isCharging() {

@@ -83,6 +83,13 @@ final class Meters {
 		if (DungeonModClient.holdsShortsword()) {
 			momentum(graphics, middle, y, now);
 		}
+		int slam = ClientState.get(Field.SLAM);
+		if (slam > 0) {
+			graphics.fill(middle - 21, y, middle + 21, y + 5, EDGE);
+			graphics.fill(middle - 20 * slam / 100, y + 1, middle + 20 * slam / 100, y + 4, 0xFFD8DEE8);
+			Ui.small(graphics, font, key(net.sean.dungeonmod.Slot.PRIMARY) + " Slam", middle, y + 6, 0.75F, 0xFFFFFFFF);
+			return;
+		}
 		int back = ClientState.get(Field.RETURN);
 		if (back > 0) {
 			graphics.fill(middle - 21, y, middle + 21, y + 5, EDGE);

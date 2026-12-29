@@ -10,7 +10,9 @@ public enum Move {
 	/** The flail: thrown out, spun overhead, and swept around. */
 	LASH_RIGHT(10), LASH_LEFT(10), SPIN(400), SWEEP_RIGHT(15), SWEEP_LEFT(15),
 	/** Behind a longsword. */
-	GUARD(400), COUNTER_RIGHT(13), COUNTER_LEFT(13);
+	GUARD(400), COUNTER_RIGHT(13), COUNTER_LEFT(13),
+	/** An axe over someone's shoulder, and the pull. */
+	HAUL(18), HAUL_BOTH(18);
 
 	public final int ticks;
 

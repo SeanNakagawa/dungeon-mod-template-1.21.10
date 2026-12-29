@@ -53,6 +53,11 @@ public class WeaponsTest extends SystemsTest {
 			step("hammer swings", this::swings);
 			step("hammer goes back", this::back);
 			step("earthshatter", this::shatter);
+			step("hook and haul", () -> haul(false));
+			step("hook and haul with two", () -> haul(true));
+			step("haul and boss", this::haulBoss);
+			step("haul at nothing", this::haulMiss);
+			step("haul interrupted", this::haulStopped);
 			step("thrust", this::thrust);
 			step("lance and release", this::release);
 			step("lance and wall", this::wall);
@@ -203,6 +208,123 @@ public class WeaponsTest extends SystemsTest {
 			});
 		}
 		check(dealt[1] > dealt[0] * 2, "Momentum should make it hit much harder: " + dealt[0] + " and " + dealt[1]);
+	}
+
+	// ---- Axe ----
+
+	private void axes(boolean two) {
+		ready(ModItems.BERSERKER_AXE, -10);
+		server(server -> player(server).setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, two ? new ItemStack(ModItems.BERSERKER_AXE) : ItemStack.EMPTY));
+		context.waitTicks(4);
+	}
+
+	private double far(Mob mob) {
+		return ask(server -> mob.position().subtract(player(server).position()).horizontalDistance());
+	}
+
+	private void haul(boolean two) {
+		String name = two ? "two" : "one";
+		axes(two);
+		Mob near = target(4, two ? 0.5 : 0), next = target(4.6, two ? -0.5 : 0);
+		press(Slot.SECONDARY);
+		context.waitTicks(2);
+		shot("x1-haul-raise-" + name);
+		context.waitTicks(3);
+		shot("x2-haul-hook-" + name);
+		context.waitTicks(3);
+		shot("x3-haul-pull-" + name);
+		waitFor(server -> hero(server).arms.slamLeft() > 0, 20, "the slam never got ready");
+		check(far(near) < 2.2, "it should be at your feet, it's " + far(near) + " away");
+		check((far(next) < 2.2) == two, two ? "the second axe should bring the second one" : "one axe should only bring one");
+		check(lost(near) > 0 && lost(next) > 0 == two, "whoever it hooks should be hurt, and nobody else");
+		fine(near, "after the haul");
+		fine(next, "after the haul");
+		server(server -> {
+			check(Status.has(near, Status.STUN) && Status.has(near, Status.EXPOSED), "it should be off balance");
+			check(hero(server).cooldownLeft(Abilities.get(Abilities.HAUL)) > 80, "a catch should cost the whole cooldown");
+			next.snapTo(player(server).getX(), player(server).getY(), player(server).getZ() + 4.3, 180, 0); // only the slam reaches this far
+		});
+		context.waitTicks(1);
+		shot("x4-haul-ready-" + name);
+		float before = lost(next);
+		press(Slot.PRIMARY);
+		context.waitTicks(9);
+		shot("x5-haul-slam-" + name);
+		context.waitTicks(4);
+		check(lost(next) > before, "left click should go straight to the slam");
+		check(ask(server -> hero(server).arms.slamLeft()) == 0, "the mark should be gone after the slam");
+		context.waitTicks(20);
+		check(!ask(server -> Status.has(near, Status.STUN)), "it should be back on its feet");
+		server(server -> {
+			near.discard();
+			next.discard();
+		});
+	}
+
+	private void haulBoss() {
+		axes(true);
+		Mob boss = target(4.6, 0);
+		server(server -> net.sean.dungeonmod.Brain.give(boss).steady());
+		double stood = ask(server -> boss.getZ()), from = ask(server -> player(server).getZ());
+		press(Slot.SECONDARY);
+		context.waitTicks(8);
+		shot("x6-haul-boss");
+		waitFor(server -> hero(server).arms.slamLeft() > 0, 20, "the slam never got ready");
+		check(Math.abs(ask(server -> boss.getZ()) - stood) < 0.3, "a boss shouldn't move");
+		check(ask(server -> player(server).getZ()) - from > 1.8, "it should pull you in, you went " + (ask(server -> player(server).getZ()) - from));
+		server(server -> check(!Status.has(boss, Status.STUN) && !Status.has(boss, Status.EXPOSED), "a boss doesn't lose its balance"));
+		server(server -> {
+			boss.discard();
+			net.sean.dungeonmod.Brain.clearAll();
+		});
+	}
+
+	private void haulMiss() {
+		axes(false);
+		Mob far = target(7.5, 0);
+		press(Slot.SECONDARY);
+		context.waitTicks(8);
+		check(lost(far) == 0, "it shouldn't reach that far");
+		server(server -> {
+			int left = hero(server).cooldownLeft(Abilities.get(Abilities.HAUL));
+			check(left > 20 && left <= 60, "a miss should cost half the cooldown, " + left + " left");
+			check(hero(server).arms.slamLeft() == 0, "no slam without a catch");
+			far.discard();
+		});
+		context.waitTicks(12);
+		// Not through a wall.
+		axes(false);
+		Mob behind = target(4, 0);
+		wallAhead(2.5, net.minecraft.world.level.block.Blocks.STONE);
+		context.waitTicks(3);
+		press(Slot.SECONDARY);
+		context.waitTicks(12);
+		check(lost(behind) == 0, "it went through a wall");
+		wallAhead(2.5, net.minecraft.world.level.block.Blocks.AIR);
+		server(server -> behind.discard());
+	}
+
+	private void wallAhead(double ahead, net.minecraft.world.level.block.Block block) {
+		server(server -> {
+			for (int x = -2; x <= 2; x++) {
+				for (int y = 0; y < 4; y++) {
+					player(server).level().setBlock(net.minecraft.core.BlockPos.containing(PIT.x + x, PIT.y + y, PIT.z - 10 + ahead), block.defaultBlockState(), 3);
+				}
+			}
+		});
+	}
+
+	/** Putting the axe away halfway through lets go of whoever is on it. */
+	private void haulStopped() {
+		axes(false);
+		Mob mob = target(4.5, 0);
+		press(Slot.SECONDARY);
+		waitFor(server -> Grip.isHeld(mob), 12, "it never caught it");
+		server(server -> player(server).getInventory().setItem(0, new ItemStack(ModItems.SHORTSWORD)));
+		context.waitTicks(4);
+		fine(mob, "after putting the axe away");
+		check(ask(server -> hero(server).arms.slamLeft()) == 0, "a sword shouldn't get the axe's slam");
+		server(server -> mob.discard());
 	}
 
 	// ---- Spear ----

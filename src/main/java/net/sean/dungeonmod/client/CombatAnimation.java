@@ -260,6 +260,21 @@ public class CombatAnimation implements IAnimation {
 				.at(6, TORSO, 22, 55, 0, RIGHT_ARM, -74, 40, 0, LEFT_ARM, -78, 65, 0)
 				.at(9, TORSO, 18, 48, 0, RIGHT_ARM, -70, 35, 0, LEFT_ARM, -72, 60, 0)
 				.at(13, TORSO, 10, 0, 0, RIGHT_ARM, -80, -22, 62, LEFT_ARM, -92, 12, 0));
+		// Up and over their shoulder, then the whole body leans back and twists away with it.
+		CLIPS.put(Move.HAUL, new Clip()
+				.at(0, TORSO, 0, 20, 0, RIGHT_ARM, -110, 30, 10, LEFT_ARM, 10, 0, -15)
+				.at(2.5F, TORSO, -8, 38, 0, RIGHT_ARM, -165, 35, 20, LEFT_ARM, -25, 0, -20, RIGHT_LEG, 15, 0, 4, LEFT_LEG, -15, 0, -4)
+				.at(5, TORSO, 24, -30, 0, RIGHT_ARM, -92, -18, 0, LEFT_ARM, 35, 0, -22, RIGHT_LEG, 32, 0, 4, LEFT_LEG, -35, 0, -4)
+				.at(6.5F, TORSO, 20, -24, 0, RIGHT_ARM, -84, -14, 0, LEFT_ARM, 30, 0, -22, RIGHT_LEG, 30, 0, 4, LEFT_LEG, -32, 0, -4)
+				.at(11, TORSO, -18, 42, 0, RIGHT_ARM, -32, 40, 28, LEFT_ARM, -45, 10, -10, RIGHT_LEG, -24, 0, 5, LEFT_LEG, 24, 0, -5)
+				.at(18, TORSO, -6, 20, 0, RIGHT_ARM, -30, 25, 20, LEFT_ARM, -20, 0, -12, RIGHT_LEG, -12, 0, 4, LEFT_LEG, 12, 0, -4));
+		CLIPS.put(Move.HAUL_BOTH, new Clip()
+				.at(0, TORSO, 0, 0, 0, RIGHT_ARM, -110, 20, 10, LEFT_ARM, -110, -20, -10)
+				.at(2.5F, TORSO, -12, 0, 0, RIGHT_ARM, -165, 25, 20, LEFT_ARM, -165, -25, -20, RIGHT_LEG, 15, 0, 4, LEFT_LEG, -15, 0, -4)
+				.at(5, TORSO, 26, 0, 0, RIGHT_ARM, -90, -6, 0, LEFT_ARM, -90, 6, 0, RIGHT_LEG, 32, 0, 4, LEFT_LEG, -35, 0, -4)
+				.at(6.5F, TORSO, 22, 0, 0, RIGHT_ARM, -82, -4, 0, LEFT_ARM, -82, 4, 0, RIGHT_LEG, 30, 0, 4, LEFT_LEG, -32, 0, -4)
+				.at(11, TORSO, -20, 0, 0, RIGHT_ARM, -28, 30, 28, LEFT_ARM, -28, -30, -28, RIGHT_LEG, -24, 0, 5, LEFT_LEG, 24, 0, -5)
+				.at(18, TORSO, -6, 0, 0, RIGHT_ARM, -28, 18, 18, LEFT_ARM, -28, -18, -18, RIGHT_LEG, -12, 0, 4, LEFT_LEG, 12, 0, -4));
 		CLIPS.put(Move.LAND, new Clip()
 				.at(0, RIGHT_ARM, -60, 0, -5, LEFT_ARM, -60, 0, 5, TORSO, 25, 0, 0, RIGHT_LEG, 40, 0, 6, LEFT_LEG, -55, 0, -6)
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));

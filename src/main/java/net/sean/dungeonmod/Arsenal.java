@@ -70,6 +70,7 @@ public final class Arsenal {
 	private static int axe(Hero hero, Gear.Weapon weapon, int step) {
 		Gear.Weapon second = Gear.second(hero.player);
 		boolean slam = step == 2;
+		hero.arms.axe.slammed();
 		hero.play(step == 0 ? Move.SLASH_RIGHT : slam ? Move.SLAM : second != null ? Move.SLASH_LEFT : Move.BACKHAND);
 		Gear.Weapon used = step == 1 && second != null ? second : weapon;
 		hero.after(slam ? 7 : 3, () -> {

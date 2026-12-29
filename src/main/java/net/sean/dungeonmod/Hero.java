@@ -868,6 +868,13 @@ public class Hero {
 		cooldowns.put(id, new Cooldown(now + wait, wait));
 	}
 
+	/** The next left click is this step of the combo, for this many ticks. */
+	void skipTo(int step, int ticks) {
+		combo = step;
+		nextPrimary = now;
+		comboEnds = now + ticks;
+	}
+
 	/** Left click has to wait this long, and the combo doesn't end while it does. */
 	void restPrimary(int ticks) {
 		nextPrimary = now + ticks;

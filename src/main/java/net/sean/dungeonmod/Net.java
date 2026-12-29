@@ -377,7 +377,9 @@ public final class Net {
 		/** Where the chakram is, plus 1: 1 in the hand, 2 out, 3 coming back. And how many thrown weapons are still in something. */
 		DISC, STUCK,
 		/** Percent of Rend that's left. */
-		REND
+		REND,
+		/** Percent of the time left to go straight to the axe's slam. */
+		SLAM
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -493,6 +495,7 @@ public final class Net {
 		put(values, Field.DISC, type == WeaponType.CHAKRAM ? 1 + hero.shots.disc() : 0);
 		put(values, Field.STUCK, type.isThrown() && type != WeaponType.CHAKRAM ? Thrown.waiting(hero) : 0);
 		put(values, Field.REND, hero.shots.shownRend());
+		put(values, Field.SLAM, hero.arms.axe.shownSlam());
 		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);
 		put(values, Field.EXTRA, extra == null ? 0 : 1 + all.indexOf(extra));

@@ -8,9 +8,9 @@ import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.Net;
 import net.sean.dungeonmod.Slot;
 
-/** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple and the throw. The server says when, your own game does the moving. */
+/** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple, the throw and the axe's pull. The server says when, your own game does the moving. */
 public final class Ride {
-	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM }
+	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL }
 
 	/** Which way the camera looks during the throw, tick by tick, compared to where it started. */
 	private static final float[] AROUND = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6F, 11.9F, 25.7F, 42, 58.3F, 72.7F, 87.7F, 104.2F, 120.9F, 136.4F, 149.5F, 158.7F, 164.6F, 169.9F, 174.4F, 177.7F, 179.7F, 180};
@@ -71,6 +71,11 @@ public final class Ride {
 			case "sling" -> {
 				mode = Mode.SLING;
 				spot = new Vec3(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Double.parseDouble(parts[3]));
+			}
+			case "pull" -> { // an even slide, this far in this many ticks
+				mode = Mode.PULL;
+				until = Math.max(1, Integer.parseInt(parts[3]));
+				flight = new Vec3(Double.parseDouble(parts[1]) / until, 0, Double.parseDouble(parts[2]) / until);
 			}
 			case "slam" -> {
 				mode = Mode.SLAM;
@@ -168,6 +173,14 @@ public final class Ride {
 				player.setDeltaMovement(step.x, Math.min(0, moving.y), step.z);
 				if (time >= 47) {
 					mode = Mode.NONE;
+				}
+			}
+			case PULL -> {
+				if (time > until) {
+					player.setDeltaMovement(0, Math.min(0, moving.y), 0);
+					mode = Mode.NONE;
+				} else {
+					player.setDeltaMovement(flight.x, Math.min(0, moving.y), flight.z);
 				}
 			}
 			default -> {

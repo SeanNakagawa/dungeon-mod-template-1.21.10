@@ -153,6 +153,12 @@ public final class Config {
 		public double shatterWeak = 0.7, shatterStrong = 2.6, shatterLeast = 2.4, shatterMost = 7, shatterPush = 1.0, shatterLift = 0.5;
 		public float shatterEdge = 25;
 
+		/** Hook and Haul: how far and wide it catches, how far you step in, and how hard it bites. Then in ticks: the reach, the pull, how long a miss leaves you open, and the cooldown with and without a catch. */
+		public double haulRange = 5, haulWidth = 1.8, haulStep = 0.9, haulStrength = 0.6;
+		public int haulReach = 5, haulTicks = 6, haulStumble = 10, haulCooldown = 120, haulMiss = 60;
+		/** How long they can't act, how long they take more damage, and how long left click goes straight to the slam. */
+		public int haulStun = 16, haulExposed = 40, haulSlam = 24;
+
 		/** Guard Spear. lanceSpeed is blocks and lanceTurn degrees, both each second. */
 		/** Percent less damage while they charge. */
 		public float lanceGuard = 20;

@@ -79,6 +79,7 @@ The main hand decides which one you have. Each type has one cooldown, so a secon
 | --- | --- | --- |
 | Shortsword | Slash, off hand, thrust, off hand, then both blades cross. Hits build **Momentum**, up to 10 stacks of 2% attack speed. It only fades after 3 seconds without hitting anyone | **Blade Flurry**: 8 strikes, 4 with one sword. Every two that land add a stack |
 | Dagger | Four quick strikes an attack. Much more likely to crit from behind. 10% slower with a different weapon in the other hand | **Phantom Rush**: a dash that makes whoever you pass bleed. Press again within a second to go back to the exact spot, and only then the 7 second cooldown begins. 15% attack speed until you do, or can't anymore |
+| Axe | Right, left, then a spinning slam | **Hook and Haul**: hook the nearest enemy up to 5 blocks ahead and pull it to your feet. It can't act for a moment and takes more damage. Each axe takes one, so two axes can pull two. Left click right after goes straight to the slam. Bosses and minibosses are too heavy, so they pull you in instead |
 | Flail | **Chain Strike**: out to 10 blocks, stops at the first enemy and knocks it onward, then reels back in. Pierce makes it go through more | **Chain Cyclone**: hold to spin it up, let go for a sweep. More charge is wider, further and harder |
 | Longsword | Wide, slow cleaves | **Defensive Stance**: hold to block the front. It uses **Guard Integrity** instead of a cooldown: 25% to raise it, broken at 0. Left click while blocking is a **Guard Counter** for 45% |
 | War Hammer | **Crushing Momentum**: swings side to side, and every swing builds a stage, hit or miss. Each is faster, 3 and 4 hit harder, and 4 knocks enemies down. The first swing stops in front of you, and after 1.5 seconds without another it goes back to dragging behind you | **Earthshatter**: uses all your Momentum. The more you had, the wider and harder |
@@ -313,6 +314,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
+- `Axe.java`: the axe's right click.
 - `Hammer.java`, `Spear.java`, `Hooks.java`: the three 3D weapons. `Grip.java` keeps track of enemies they're holding.
 - `Shots.java`, `Heads.java`, `Disc.java`: every ranged weapon, where heads are, and the chakram. `client/Aimed.java` holds them and `client/Sights.java` is zoom, scope and hit marks.
 - `Magic.java`, `client/SpellView.java`: the Mage's spells, and drawing them.
