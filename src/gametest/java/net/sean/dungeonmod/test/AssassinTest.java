@@ -173,7 +173,7 @@ public class AssassinTest extends SystemsTest {
 		});
 		context.waitTicks(5);
 		float after = ask(server -> hero(server).assassin.velocity());
-		check(Math.abs(after - 80) < 1, "a hit should cost 10, left with " + after);
+		check(after > 70 && after < 81, "a hit should cost 10, and standing still a little more, left with " + after);
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTicks(80);
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
