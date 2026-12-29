@@ -31,7 +31,7 @@ A co-op roguelike dungeon RPG inside Minecraft Java 26.3 (Fabric). Inspired by H
 `README.md` in the repo is the player-facing guide (controls, commands, balance file) and is kept up to date with every release.
 
 ## State in short
-**Real and finished:** Berserker combat, all melee and ranged weapon types with their own right clicks (except Axe and Handcannon, which have none yet), 44 mage spells (looks and rules; Sean may replace some or all later), enemy AI, 16 enemies, 7 minibosses, bosses of floors 2, 4, 6, 8 and 10 with cutscenes, throne room, town, loot, menus, scoring, co-op revive and pings.
+**Real and finished:** Berserker combat, all melee and ranged weapon types with their own right clicks (except the Handcannon, which has none yet), 44 mage spells (looks and rules; Sean may replace some or all later), enemy AI, 16 enemies, 7 minibosses, bosses of floors 2, 4, 6, 8 and 10 with cutscenes, throne room, town, loot, menus, scoring, co-op revive and pings.
 
 **Works but is a stand-in:** normal rooms (waiting for real builds), bosses of floors 1, 3, 5, 7 and 9, Marksman abilities, skill trees, run upgrades, most Mage numbers, Ember room enemies (vanilla mobs), set armor art.
 
