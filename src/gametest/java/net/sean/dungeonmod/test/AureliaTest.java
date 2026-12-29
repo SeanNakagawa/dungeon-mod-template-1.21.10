@@ -5,7 +5,9 @@ import java.util.List;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.Actor;
 import net.sean.dungeonmod.Ballroom;
@@ -17,6 +19,7 @@ import net.sean.dungeonmod.Cutscenes;
 import net.sean.dungeonmod.Dungeon;
 import net.sean.dungeonmod.Hero;
 import net.sean.dungeonmod.Hit;
+import net.sean.dungeonmod.Status;
 
 /** Floor 8 from the first portrait to the last candle: the hall, every part of the fight and every scene in it, and her servants. */
 @SuppressWarnings("UnstableApiUsage")
@@ -259,7 +262,10 @@ public class AureliaTest extends BeastTest {
 		check(ask(server -> her.look().equals("aurelia_3") && Brain.isUntouchable(her)), "the storm should keep everyone out");
 		attack(her, "d1", "runes", 6, 16, 32, 50);
 
-		// One cloth by hand, the way everyone has to.
+		// One cloth by hand, the way everyone has to, and with nothing in it.
+		ItemStack weapon = ask(server -> player(server).getMainHandItem().copy());
+		server(server -> player(server).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+		context.waitTicks(3);
 		stand(-21.6, 0, -8.4, -23.6, 2, -8.4);
 		context.waitTicks(8);
 		shot("d2-cloth-0");
@@ -277,7 +283,8 @@ public class AureliaTest extends BeastTest {
 		context.getInput().releaseKey(options -> options.keyDown);
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		System.out.println("POWER cloth took " + took + " ticks");
-		check(took < 400, "the cloth never came down");
+		check(took < 400, "the cloth never came down with bare hands");
+		server(server -> player(server).setItemInHand(InteractionHand.MAIN_HAND, weapon));
 		context.waitTicks(14);
 		shot("d2-cloth-down");
 		stand(-6, 0, 0, 0, 2, -4);
@@ -320,6 +327,12 @@ public class AureliaTest extends BeastTest {
 		context.waitTicks(4);
 		attack(her, "f1", "bolt", 12, 24, 36);
 		attack(her, "f1", "recall", 8, 24, 46);
+		boolean both = false; // one attack, but the other hand joins in most of the time
+		for (int i = 0; i < 3 && !both; i++) {
+			attack(her, "f1-both" + i, "bolt", 12, 40, 66);
+			both = ask(server -> Status.has(player(server), Status.CURSED));
+		}
+		check(both, "she only ever does one thing at a time");
 		server(server -> her.teleportTo(Ballroom.MIDDLE.x, Ballroom.MIDDLE.y, Ballroom.MIDDLE.z));
 		attack(her, "f1", "rejuvenation", 7, 60, 120, 134);
 		attack(her, "f1", "drain", 5, 30);

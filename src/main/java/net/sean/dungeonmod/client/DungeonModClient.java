@@ -417,7 +417,7 @@ public class DungeonModClient implements ClientModInitializer {
 		while (SKILLS.consumeClick()) {
 			client.gui.setScreen(new SkillScreen());
 		}
-		if (ClientState.boss.grab && KEYS.get(Slot.SECONDARY).isDown() && fighting() && client.gui.screen() == null) {
+		if (ClientState.boss.grab && (KEYS.get(Slot.SECONDARY).isDown() || !fighting() && client.options.keyUse.isDown()) && client.gui.screen() == null) { // with or without a weapon
 			ClientPlayNetworking.send(new Net.Act("grab", ""));
 		}
 		if (guarding) { // every tick, for as long as it's down

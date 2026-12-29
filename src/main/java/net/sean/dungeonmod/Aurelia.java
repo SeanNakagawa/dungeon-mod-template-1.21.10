@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -457,7 +458,7 @@ final class Aurelia extends BeastFights.Fight {
 				dial("slip", brain.yaw, 1, 0);
 			}
 			if (tick == 16) {
-				brain.aim = Area.circle(brain.mob.getX(), brain.mob.getZ(), 4);
+				brain.aim = Area.circle(brain.mob.getX(), brain.mob.getZ(), 5);
 				brain.mark(brain.aim, 24, Net.HARM);
 			}
 			if (tick > 10 && tick % 6 == 0) {
@@ -467,7 +468,7 @@ final class Aurelia extends BeastFights.Fight {
 			brain.seal(false);
 			dialUntil = ticks + 13;
 			strike(brain, brain.aim, 20, 1, NOTHING);
-			Spell.ripple(level, brain.mob.position(), 4, COLORS[age]);
+			Spell.ripple(level, brain.mob.position(), 5, COLORS[age]);
 			brain.sound(SoundEvents.GLASS_BREAK, 2, 0.6F);
 			beast().play("stumble");
 			Status.put(brain.mob, Status.EXPOSED, 60, 1, 0, null);
@@ -673,55 +674,106 @@ final class Aurelia extends BeastFights.Fight {
 	/** Three small ones when she's young. One huge one she can hardly hold when she's not. */
 	private Attack bolts() {
 		return Beasts.move("bolt", 0.9, 2.6).range(0, 70).weight(1.6).follow().onWarning((brain, tick) -> spark(brain.mob.getEyePosition().add(brain.ahead().scale(0.8)), 2, 0.2)).onStrike(brain -> {
-			int many = age == 0 ? 3 : age == 1 ? 2 : 1;
-			for (int i = 0; i < many; i++) {
-				int turn = i;
-				brain.after(1 + i * (part == Part.YOUTH ? 9 : 5), () -> {
-					ServerPlayer target = brain.target();
-					if (target == null) {
-						return;
-					}
-					Vec3 from = brain.mob.getEyePosition().add(brain.ahead().scale(0.9)), look = target.getBoundingBox().getCenter().subtract(from).normalize();
-					brain.sound(SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 1.5F - age * 0.4F);
-					for (Vec3 way : age == 2 ? List.of(look) : Spell.fan(look, 3, 26 + turn * 14)) {
-						Bolt bolt = Bolt.from(brain.mob).at(from).speed(age == 2 ? 0.62 : 0.85).size(age == 2 ? 1.1 : 0.4).range(62).color(COLORS[age]);
-						java.util.function.BiConsumer<net.minecraft.world.entity.LivingEntity, Double> lands = (player, far) -> harm(brain, (ServerPlayer) player, age == 2 ? 34 : 15,
-								way.scale(age == 2 ? 1.1 : 0.3).add(0, age == 2 ? 0.35 : 0, 0));
-						bolt.onHit(lands).fire(way);
-						if (part == Part.LAST) { // she can't throw straight anymore
-							for (int t = 2; t < 44; t += 2) {
-								double off = Math.sin(t * 0.32) * 0.3;
-								brain.after(t, () -> bolt.turn(brain.mob, way.add(-way.z * off, 0, way.x * off), lands));
-							}
-						}
-					}
-				});
+			volley(brain, age == 0 ? 3 : age == 1 ? 2 : 1);
+			if (both()) {
+				brain.after(12, () -> clocks(brain));
 			}
 		});
+	}
+
+	private int casts;
+
+	/** Whether her other hand joins in this time. More often the older she is, and never while she's still up on her platform. */
+	private boolean both() {
+		casts++;
+		return switch (part) {
+			case YOUNG, CLOTHS -> casts % 3 == 0;
+			case AGING -> casts % 2 == 0;
+			case LAST -> casts % 3 != 0;
+			default -> false;
+		};
+	}
+
+	private void volley(Brain brain, int many) {
+		for (int i = 0; i < many; i++) {
+			int turn = i;
+			brain.after(1 + i * (part == Part.YOUTH ? 9 : 5), () -> {
+				ServerPlayer target = brain.target();
+				if (target == null) {
+					return;
+				}
+				Set<LivingEntity> struck = new HashSet<>(); // nobody gets the hit and what's around it
+				Vec3 from = brain.mob.getEyePosition().add(brain.ahead().scale(0.9)), look = target.getBoundingBox().getCenter().subtract(from).normalize();
+				brain.sound(SoundEvents.ILLUSIONER_CAST_SPELL, 1.2F, 1.5F - age * 0.4F);
+				for (Vec3 way : age == 2 ? List.of(look) : Spell.fan(look, 3, 26 + turn * 14)) {
+					Bolt bolt = Bolt.from(brain.mob).at(from).speed(age == 2 ? 0.62 : 0.85).size(age == 2 ? 1.1 : 0.4).range(62).color(COLORS[age]);
+					java.util.function.BiConsumer<LivingEntity, Double> lands = (player, far) -> {
+						struck.add(player);
+						harm(brain, (ServerPlayer) player, age == 2 ? 34 : 15, way.scale(age == 2 ? 1.1 : 0.3).add(0, age == 2 ? 0.35 : 0, 0));
+					};
+					java.util.function.Consumer<Vec3> ends = spot -> splash(brain, spot, struck);
+					bolt.onHit(lands).onEnd(ends).fire(way);
+					if (part == Part.LAST) { // she can't throw straight anymore
+						for (int t = 2; t < 44; t += 2) {
+							double off = Math.sin(t * 0.32) * 0.3;
+							brain.after(t, () -> {
+								bolt.turn(brain.mob, way.add(-way.z * off, 0, way.x * off), lands);
+								bolt.onEnd(ends);
+							});
+						}
+					}
+				}
+			});
+		}
+	}
+
+	/** From the time she starts to age they burst where they end, and the huge one takes up a lot of room. */
+	private void splash(Brain brain, Vec3 at, Set<LivingEntity> struck) {
+		if (age == 0) {
+			return;
+		}
+		double wide = age == 2 ? 3.2 : 1.9;
+		spark(at, age == 2 ? 60 : 16, wide * 0.4);
+		sound(at, SoundEvents.AMETHYST_BLOCK_BREAK, 1.4, age == 2 ? 0.5 : 0.9);
+		if (age == 2) {
+			Spell.ripple(level, new Vec3(at.x, floor(at), at.z), wide, COLORS[2]);
+		}
+		for (ServerPlayer player : brain.players()) {
+			if (player.getBoundingBox().getCenter().distanceTo(at) < wide && struck.add(player)) {
+				harm(brain, player, age == 2 ? 18 : 8, Spell.away(at, player).scale(0.4).add(0, 0.2, 0));
+			}
+		}
 	}
 
 	/** A clock closes around everyone. When the last hour is gone, it goes off. The older she is, the less it keeps time. */
 	private Attack curse() {
 		return Beasts.move("curse", 0.8, 3).range(0, 70).onStrike(brain -> {
-			brain.sound(SoundEvents.BELL_RESONATE, 1.4F, 1.4F - age * 0.3F);
-			for (ServerPlayer player : players()) {
-				if (marked.getOrDefault(player.getUUID(), 0) > ticks) {
-					continue;
-				}
-				marked.put(player.getUUID(), ticks + 52);
-				for (int hour = 0; hour < 12; hour++) {
-					double turn = hour * Math.PI / 6;
-					int now = hour, off = age == 0 || hour == 11 ? 0 : level.getRandom().nextInt(4) - 1;
-					brain.after(Math.max(1, 1 + hour * 3 + off), () -> {
-						spark(player.position().add(Math.sin(turn) * 1.6, 0.3, Math.cos(turn) * 1.6), 3, 0.08);
-						if (age > 0 || now % 3 == 0) {
-							brain.soundAt(player.getX(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.4F);
-						}
-					});
-				}
-				brain.after(38, () -> burst(brain, player.position(), 2.4, 12, 26, 0.3, Blocks.AMETHYST_BLOCK, (b, hit) -> Status.put(hit, Status.CURSED, 100, 1, 0, null)));
+			clocks(brain);
+			if (both()) {
+				brain.after(14, () -> volley(brain, 1));
 			}
 		});
+	}
+
+	private void clocks(Brain brain) {
+		brain.sound(SoundEvents.BELL_RESONATE, 1.4F, 1.4F - age * 0.3F);
+		for (ServerPlayer player : players()) {
+			if (marked.getOrDefault(player.getUUID(), 0) > ticks) {
+				continue;
+			}
+			marked.put(player.getUUID(), ticks + 52);
+			for (int hour = 0; hour < 12; hour++) {
+				double turn = hour * Math.PI / 6;
+				int now = hour, off = age == 0 || hour == 11 ? 0 : level.getRandom().nextInt(4) - 1;
+				brain.after(Math.max(1, 1 + hour * 3 + off), () -> {
+					spark(player.position().add(Math.sin(turn) * 1.6, 0.3, Math.cos(turn) * 1.6), 3, 0.08);
+					if (age > 0 || now % 3 == 0) {
+						brain.soundAt(player.getX(), player.getZ(), SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 1.4F);
+					}
+				});
+			}
+			brain.after(38, () -> burst(brain, player.position(), 3.1, 13, 26, 0.3, Blocks.AMETHYST_BLOCK, (b, hit) -> Status.put(hit, Status.CURSED, 100, 1, 0, null)));
+		}
 	}
 
 	private int made;
@@ -871,8 +923,8 @@ final class Aurelia extends BeastFights.Fight {
 			}
 			at[0] = new Vec3(player.getX(), floor(player.position()), player.getZ());
 			marked.put(player.getUUID(), ticks + 26);
-			eye[0] = prop("gaze", at[0], yaw(at[0], brain.mob.position()), "ready");
-			Net.mark(level, Area.circle(at[0].x, at[0].z, 1.2), at[0].y, 24, Net.HARM, true);
+			eye[0] = prop("gaze", at[0], yaw(at[0], brain.mob.position()), "ready").size(1.4F);
+			Net.mark(level, Area.circle(at[0].x, at[0].z, 1.7), at[0].y, 24, Net.HARM, true);
 			sound(at[0], SoundEvents.BEACON_ACTIVATE, 1.4, 1.8);
 		}).onWarning((brain, tick) -> {
 			brain.yaw = yaw(brain.mob.position(), at[0]);
@@ -891,8 +943,8 @@ final class Aurelia extends BeastFights.Fight {
 			Net.line(level, 0, from, blocked ? wall.getLocation() : at[0], 0.25, 0xFFF4ECFF, 9);
 			sound(at[0], SoundEvents.WARDEN_SONIC_BOOM, 1, 1.6);
 			if (!blocked) {
-				strike(brain, Area.circle(at[0].x, at[0].z, 1.2), 36, 0.6, NOTHING);
-				Beasts.column(level, at[0], 1.2, Blocks.AMETHYST_BLOCK);
+				strike(brain, Area.circle(at[0].x, at[0].z, 1.7), 36, 0.6, NOTHING);
+				Beasts.column(level, at[0], 1.7, Blocks.AMETHYST_BLOCK);
 			}
 			eye[0] = null;
 		});
@@ -922,7 +974,7 @@ final class Aurelia extends BeastFights.Fight {
 			Vec3 was = brain.mob.position(), to = away();
 			petals(was, 60);
 			if (age > 0) {
-				burst(brain, was, 3.2, 14, 24, 0.7, Blocks.CHERRY_LEAVES, NOTHING);
+				burst(brain, was, 4, 14, 24, 0.7, Blocks.CHERRY_LEAVES, NOTHING);
 			}
 			brain.mob.teleportTo(to.x, to.y, to.z);
 			brain.face();
@@ -935,7 +987,7 @@ final class Aurelia extends BeastFights.Fight {
 
 	/** Takes years from everyone near her. They don't stay with her anymore, but for as long as it lasts she looks like it. */
 	private Attack drain() {
-		return new Attack("drain", 22, 62, 14).clip("drain", 0).range(0, 14).onWarn(brain -> Net.mark(level, Area.circle(brain.mob.getX(), brain.mob.getZ(), 9), floor(brain.mob.position()), 84, Net.HARM, false)).onActive((brain, tick) -> {
+		return new Attack("drain", 22, 62, 14).clip("drain", 0).range(0, 15).onWarn(brain -> Net.mark(level, Area.circle(brain.mob.getX(), brain.mob.getZ(), 10.5), floor(brain.mob.position()), 84, Net.HARM, false)).onActive((brain, tick) -> {
 			if (tick == 2 && age > 0) {
 				beast().become("aurelia_1");
 				petals(brain.mob.position(), 20);
@@ -945,12 +997,15 @@ final class Aurelia extends BeastFights.Fight {
 				petals(brain.mob.position(), 30);
 				brain.sound(SoundEvents.WITCH_HURT, 1.4F, 0.7F);
 			}
+			if (age > 0 && tick == 26) { // running from her isn't enough anymore
+				volley(brain, 1);
+			}
 			if (tick % 2 != 0) {
 				return;
 			}
 			Vec3 heart = brain.mob.position().add(0, 2, 0);
 			for (ServerPlayer player : brain.players()) {
-				if (player.distanceTo(brain.mob) < 9 && brain.mob.hasLineOfSight(player) && !Hero.of(player).isSafe()) {
+				if (player.distanceTo(brain.mob) < 10.5 && brain.mob.hasLineOfSight(player) && !Hero.of(player).isSafe()) {
 					Net.line(level, player.getId() * 4 + 3, player.getBoundingBox().getCenter(), heart, 0.05 + age * 0.03, 0xC0000000 | COLORS[age], 3);
 					if (tick % 10 == 0) {
 						brain.hurt(player, 7, Vec3.ZERO);
@@ -983,6 +1038,9 @@ final class Aurelia extends BeastFights.Fight {
 				} else {
 					shards.forEach(shard -> shard.model.play(tick == 30 ? "young" : "idle"));
 				}
+			}
+			if (!first && tick == 36) {
+				clocks(brain);
 			}
 			if (tick == 100) {
 				brain.sound(SoundEvents.GLASS_BREAK, 1.6F, 0.5F);
@@ -1620,7 +1678,7 @@ final class Aurelia extends BeastFights.Fight {
 			boolean twice = brain.mob.getHealth() < brain.mob.getMaxHealth() * 0.15F;
 			brain.counter = twice ? 1 : 0;
 			for (Shard shard : shards) {
-				Area line = Area.lane(shard.at.x, shard.at.z, yaw(shard.at, frame), 1.3, frame.subtract(shard.at).horizontalDistance());
+				Area line = Area.lane(shard.at.x, shard.at.z, yaw(shard.at, frame), 1.55, frame.subtract(shard.at).horizontalDistance());
 				Net.mark(level, line, Ballroom.MIDDLE.y, 36, Net.HARM, true);
 				Net.mark(level, line, Ballroom.MIDDLE.y, twice ? 88 : 60, Net.HARM, false);
 			}
@@ -1664,7 +1722,7 @@ final class Aurelia extends BeastFights.Fight {
 			double z = Ballroom.plan(flat).z, up = z < -11 ? Math.min(6.5, (-11 - z) * 0.45) : 0;
 			shard.model.setPos(flat.x, flat.y + up, flat.z);
 			for (ServerPlayer player : brain.players()) {
-				if (Math.hypot(player.getX() - flat.x, player.getZ() - flat.z) < 1.15 && Math.abs(player.getY() - flat.y - up) < 2.2 && done.add(player)) {
+				if (Math.hypot(player.getX() - flat.x, player.getZ() - flat.z) < 1.4 && Math.abs(player.getY() - flat.y - up) < 2.2 && done.add(player)) {
 					harm(brain, player, 18, frame.subtract(shard.at).multiply(1, 0, 1).normalize().scale(pass == 0 ? 0.6 : -0.6).add(0, 0.25, 0));
 				}
 			}
