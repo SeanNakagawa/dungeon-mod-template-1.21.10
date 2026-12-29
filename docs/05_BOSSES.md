@@ -20,7 +20,7 @@ Code: `BeastFights.java` (Stag, Reliquary, Aurelia), `Seraph.java`, `Finale.java
 | 5 | The Chained Widow | stand-in: light enough chain stones at once, then hurt her |
 | 6 | **The Hanged Seraph** | real |
 | 7 | The Brothers Hollow | stand-in: bring both down close together |
-| 8 | **Aurelia, the Eternal Bloom** | real |
+| 8 | **Aurelia, the Eternal Bloom** | real, expansion approved, not in yet |
 | 9 | The Pale Magister | stand-in: beat his students to bring him down |
 | 10 | **The Throne Knight, then the Grand Wizard** | real |
 
@@ -42,6 +42,20 @@ A broken stone angel (model "the Veiled") used as a puppet by vines from the cei
 ## Floor 8: Aurelia, the Eternal Bloom
 A witch who used magic to stay young. **Hurting her makes her age**: three looks of the same woman (blonde, elegant gown; graying and worn; ancient). A mole only when older. Violet, magenta and black, sickly highlights. Elegance turns to decay, and so does her magic.
 Phases at 66% and 33%. **Hexbolt**: three small when young, one huge when old · **Withering Curse**: a clock that goes off · **Servants** she made · **Vanishing Act** when you're close · **Life Drain** near her: get away · **Desperate Rejuvenation** (phase 3): turns the clock back over the arena, hurt her while it slips, then leave the circle.
+
+**Approved expansion, not in yet.** The question: what keeps her young, and what happens when she has to see herself without it? Set in the Gilded Hall (06). All six attacks stay. The two objectives cost her no health, and her total health shouldn't go up for them.
+
+1. **The Eternal Youth.** She stands on her platform and can't be hurt. **The Dial**, three rings of twelve runes, swings open around whatever hits her, bounces projectiles off and pushes melee back. Each hit sends light backward along gold streams to four **life vessels**: withered people wound into root cocoons (the Chrysalis). Break the shell, then the body. All can be reached with a sword.
+2. **The end of perfection.** The last stream snaps, the Dial goes out, and she walks down the stairs, still young. "You have no idea what you've taken from me."
+3. **Young, 100 to 66%.** The fight as it is now, plus the **Ward**: she holds the Dial open for about 2 s, at most every 15 s.
+4. **Aging, 66 to 33%.** "I will not grow old. Not for you. Not for anyone." Faster. The Ward sometimes collapses: the outer ring slips first, then it bursts, and she stumbles and takes more damage.
+5. **Ancient, held at 33%.** Desperate Rejuvenation fails and makes her ancient. The Dial storms around her by itself and nothing gets through. Drag the cloth off four mirrors (hold it and walk backward, three rows of pins, progress stays), then off the great mirror. Every bare mirror makes her recoil.
+6. **The shattered reflection.** She sees herself, touches her cheek, tries to fix her hair. The rings sink to the floor, rise again and explode. She tears the great mirror out whole and throws it down a marked lane. A direct hit downs anyone who isn't close to full health.
+7. **The last of her, 33 to 0%.** No shield. She stays ancient to the end and never gives up.
+
+- **Changed attacks:** Life Drain and Desperate Rejuvenation no longer heal her, only her face or her reflections turn young for a moment. Servants are the Porcelain Handmaid, Vanity Moth and Kept One, instead of Briarhounds and a Gravebloom.
+- **New attacks:** Drawn Curtain (blocks the way to a vessel), Held Gaze (a beam on whoever stands still), Loose Runes and Shard Recall (stand between the lines).
+- **Colors:** gold is stolen life and never hurts. Violet, magenta and sick green are hers and always do.
 
 ## The story
 Long ago the **Grand Wizard**, an ancient human sorcerer, cast one enormous spell that woke everything in the catacombs. It left him exhausted. The **Knight**, who had been at his side, stabbed him, took his golden thorn crown and the throne, and calls himself king. His runes are a crude copy of the Wizard's. Every creature lives only by the Wizard's magic: when he dies, all of it stops.

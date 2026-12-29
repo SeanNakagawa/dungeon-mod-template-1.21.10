@@ -35,6 +35,7 @@ State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file
 - Envy copies by distance, not by what actually hit it last.
 - The Handcannon has no right click of its own.
 - New bosses and minibosses have no unique weapons of their own.
+- Aurelia's expansion (05) and the Gilded Hall (06). Design and look approved 29 Dec 2026, building waits for Sean's go. Still to make: her painted expressions, the servants' moves, a new intro film.
 
 ## Known rough edges
 - **Balance is guesswork**, above all Mage damage and mana, new boss health, the 60 s Sins phase and the 50 s Reclaimed timer.
@@ -50,6 +51,7 @@ State on 28 Dec 2026. Last release: 27 Dec, all tests passed. **Update this file
 - Plans for sound and music (the mod has no sound files of its own)
 - Which floors, bosses and classes have been played
 - Whether the spear goes through the Knight's chest or stomach
+- Aurelia: who the people in the life vessels were
 
 ## Loot management: ideas, nothing decided
 Only one rule is fixed: **valuable items are never silently destroyed by default.** What counts as valuable is TBD.
@@ -70,4 +72,4 @@ More weapon rarities with their own secondaries, more traps (arrows, gas, fallin
 - The friend is fine with the 44 spells being reusable. Sean may replace some or all of them later.
 - The longbow's right click is called Eagle's Focus.
 - Spells have no crits. Rend belongs to throwing weapons, not the tree. Class changes at an NPC. Orbs are Epic and up.
-- Picks: Hay Squire dummy, Walking Belfry Dreadringer, Stag b/c/d, blonde Aurelia with the simple Minecraft face, "Veiled" Seraph, Headsman c, Procession a, Pallbearer a and c, Gatekeeper a and c, darker Wizard, mixed Reclaimed.
+- Picks: Hay Squire dummy, Walking Belfry Dreadringer, Stag b/c/d, blonde Aurelia with the simple Minecraft face, "Veiled" Seraph, Headsman c, Procession a, Pallbearer a and c, Gatekeeper a and c, darker Wizard, mixed Reclaimed, Gilded Hall without windows, Chrysalis life vessels, the Dial shield, and Porcelain Handmaid, Vanity Moth and Kept One as Aurelia's servants.

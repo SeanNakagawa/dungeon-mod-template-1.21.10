@@ -26,7 +26,7 @@ Clearing a room opens its doors, and rooms behind them already have their enemie
 - Trap blocks (Spike Trap, Flame Vent) can be built right into the floor.
 
 ## Look: Overgrown Catacombs
-Ancient stone ruins slowly taken back by nature: crumbling walls, roots, moss, broken statues, burial chambers, crypts, old seals, some water. Different shapes and themes so it doesn't feel like one stone hallway. No arrangement that looks like a face by accident.
+Ancient stone ruins slowly taken back by nature: crumbling walls, roots, moss, broken statues, burial chambers, crypts, old seals, some water. Different shapes and themes so it doesn't feel like one stone hallway. No arrangement that looks like a face by accident. The whole dungeon should feel somewhat underground, even a pristine room: no windows.
 
 ## Events (chance grows with the floor, at most 3 in fight rooms, never the same one twice in a run)
 Survival (3 waves) · Protect the Heartstone (floor 2+, 45 s) · Destroy the Portals (2+) · Race the Clock (50 s) · Elite Encounter (3+) · Old Rivals (4+, very rare, two minibosses) · Sealed Treasure (optional) · Trial of the Shrine (optional, stay in the circle 30 s for two upgrades). **Losing an event never blocks the way**, you only miss its prize.
@@ -48,4 +48,5 @@ Spikes 15% and flame vents 6% of max health, with a click before they go off. A 
 ## Boss places
 - **Arena**: round, 25 blocks from the middle to the wall, used by floors 1 to 9.
 - **Throne room** (floor 10): 51 wide, about 70 long, vault about 22 high. Long nave with aisles and pillars, five half steps up to the throne. Built from Minecraft blocks with a royal theme, less overgrown than the rest. One pillar near the throne gets cut during the fight. Size goal: "not super crowded… a tough fight where the players are in a pinch".
+- **Gilded Hall** (floor 8, approved, not in yet): about 48 wide, 60 long, 18 high. A pristine ballroom with pale walls, gold trim and polished floor, lit only by candles, under a vault of old catacomb stone with roots in the joints. Blind arches instead of windows. Platform 4 up with a wide staircase, the great mirror behind it, four covered mirrors on the side walls, eight pillars, a gallery over the entrance, portraits of her. The ring in the floor is the edge of Desperate Rejuvenation. One group of candles goes out with every vessel.
 - **Dungeon Blocks** creative tab: 19 blocks made for it (pillar with band, base and capital; vault stone, stairs, slab; rib and stairs; hall slate, stairs, slab; royal inlay, relief, trim, carpet, carpet edge, banner, brazier and more). New blocks for new places are welcome and go in this tab. Banners stack: first the top, last the tip.
