@@ -118,6 +118,7 @@ public final class Hud {
 		extra(graphics, client.font, middle - 91 - (player.getOffhandItem().isEmpty() ? 26 : 55), bottom - 21, mana);
 		Meters.draw(graphics, client.font, middle);
 		velocity(graphics, middle + 92, bottom);
+		defiance(graphics, client.font, middle + 92, bottom);
 		int x = middle + 98 + (player.getOffhandItem().isEmpty() ? 0 : 2);
 		ability(graphics, client.font, x, bottom - 21, Slot.SECONDARY, 0, mana);
 		ability(graphics, client.font, x + 21, bottom - 21, Slot.ABILITY_1, 1, mana);
@@ -157,6 +158,50 @@ public final class Hud {
 		}
 		int notch = end - (high - 2) * 80 / 100;
 		graphics.fill(x - 1, notch, x + 6, notch + 1, full ? 0xFFFFFFFF : 0xFFC3B2D1);
+	}
+
+	/** Defiance, in the same place, since nobody has both: six notches. The thin one next to it is what's stored for the next hit, or what Iron Bastion has taken. */
+	private static void defiance(GuiGraphicsExtractor graphics, Font font, int x, int bottom) {
+		int steps = ClientState.get(Field.DEFIANCE) - 1, high = 34, top = bottom - 1 - high, end = top + high - 1;
+		int bastion = ClientState.get(Field.BASTION) - 1, stored = bastion >= 0 ? bastion : ClientState.get(Field.CHARGE);
+		if (stored > 0 || bastion == 0) {
+			boolean full = stored >= 80; // where stone comes out of the ground
+			boolean blink = full && net.minecraft.util.Util.getMillis() / 120 % 2 == 0;
+			graphics.fill(x - 4, top, x - 1, top + high, EDGE);
+			graphics.fill(x - 3, end - (high - 2) * Math.min(100, stored) / 100, x - 2, end, blink ? 0xFFFFE0A0 : full ? 0xFFFFA63D : 0xFFE0701E);
+		}
+		if (steps < 0) {
+			return;
+		}
+		boolean full = steps >= 6;
+		graphics.fill(x, top, x + 5, top + high, EDGE);
+		for (int i = 0; i < 6; i++) {
+			int low = end - i * 16 / 3, up = end - (i + 1) * 16 / 3 + 1;
+			graphics.fill(x + 1, up, x + 4, low, i >= steps ? 0xFF3A3338 : full ? 0xFFFF3A22 : SkillScreen.mix(0x8A6A62, 0xE8402C, steps / 6F) | 0xFF000000);
+			if (i < steps) {
+				graphics.fill(x + 1, up, x + 2, low, 0x50FFFFFF);
+			}
+		}
+		if (full) { // sparks off the top
+			long time = net.minecraft.util.Util.getMillis();
+			for (int i = 0; i < 4; i++) {
+				int up = (int) ((time / 45 + i * 5) % 14), off = (int) ((i * 7 + time / 700) % 5);
+				graphics.fill(x + off, top + 6 - up, x + off + 1, top + 7 - up, up < 7 ? 0xFFFFD27A : 0xC0FF7A2A);
+			}
+		}
+		if (steps == 0) {
+			return;
+		}
+		net.sean.dungeonmod.Config.Vanguard c = net.sean.dungeonmod.Config.get().vanguard;
+		String[] lines = {Integer.toString(ClientState.get(Field.ENEMIES)), "+" + Math.round(steps * c.damageEach) + "%", "-" + Math.round(steps * c.guardEach) + "%"};
+		int[] colors = {INK, 0xFFFF9A7A, 0xFFBFD8FF};
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x + 2.5F, top - 22);
+		graphics.pose().scale(0.6F, 0.6F);
+		for (int i = 0; i < 3; i++) {
+			graphics.text(font, lines[i], -font.width(lines[i]) / 2, i * 10, colors[i], true);
+		}
+		graphics.pose().popMatrix();
 	}
 
 	/** One of the HUD's numbered fields, counting from the first of its kind. */

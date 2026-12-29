@@ -65,6 +65,14 @@ public final class SkillTree {
 		ability("windbreak", 10, 2, 12, Slot.ABILITY_2, Assaults.WINDBREAK, "negative_zone", "thousandfold_assault");
 		ability("terminal_incision", 11, 0, 14, Slot.ULTIMATE, Assaults.INCISION, "velocity_vault", "thousandfold_assault", "windbreak");
 
+		// The Vanguard, off to the left. So far only its beginning, and Iron Bastion hangs from Defiance until what goes in between is there.
+		special(Kind.PATH, Vanguard.PATH, "Vanguard", "vanguard", -4, 0, 4, "A path for the whole class: force. You stand in the middle of them, take their hits and give them back. You can only be on one path until you reset your skills.", "might");
+		ability("bulldoze", -5, -1, 4, Slot.ABILITY_1, Vanguard.BULLDOZE, Vanguard.PATH);
+		ability("groundbreaker", -5, 0, 4, Slot.ABILITY_1, Vanguard.GROUNDBREAKER, Vanguard.PATH);
+		ability("power_absorption", -5, 1, 4, Slot.ABILITY_2, Vanguard.ABSORPTION, Vanguard.PATH);
+		special(Kind.PASSIVE, Vanguard.DEFIANCE, "Defiance", "defiance", -6, 0, 5, "The more enemies are within 6 blocks of you, the harder you hit and the less you take. Six of them fill the bar, for 21% more melee damage and 15% less damage taken. A miniboss counts as three and a boss as four.", "bulldoze", "groundbreaker", "power_absorption");
+		ability("iron_bastion", -7, 0, 10, Slot.ABILITY_2, Vanguard.BASTION, Vanguard.DEFIANCE);
+
 		start(HeroClass.MAGE);
 		stat("focus", "Focus", "star", 0, 0, 5, 1, StatBlock.of(Stat.ARCANA, 4));
 		stat("deep_well", "Deep Well", "drop", -1, 0, 5, 1, StatBlock.of(Stat.MANA, 10), "focus");

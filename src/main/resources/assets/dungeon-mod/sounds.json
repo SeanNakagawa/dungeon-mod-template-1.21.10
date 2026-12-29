@@ -90,5 +90,37 @@
       "dungeon-mod:storm"
     ],
     "subtitle": "subtitles.dungeon-mod.storm"
+  },
+  "thud": {
+    "sounds": [
+      "dungeon-mod:thud1",
+      "dungeon-mod:thud2"
+    ],
+    "subtitle": "subtitles.dungeon-mod.thud"
+  },
+  "stone": {
+    "sounds": [
+      "dungeon-mod:stone"
+    ],
+    "subtitle": "subtitles.dungeon-mod.stone"
+  },
+  "charge": {
+    "sounds": [
+      "dungeon-mod:charge"
+    ],
+    "subtitle": "subtitles.dungeon-mod.charge"
+  },
+  "release": {
+    "sounds": [
+      "dungeon-mod:release"
+    ],
+    "subtitle": "subtitles.dungeon-mod.release"
+  },
+  "brace": {
+    "sounds": [
+      "dungeon-mod:brace1",
+      "dungeon-mod:brace2"
+    ],
+    "subtitle": "subtitles.dungeon-mod.brace"
   }
 }

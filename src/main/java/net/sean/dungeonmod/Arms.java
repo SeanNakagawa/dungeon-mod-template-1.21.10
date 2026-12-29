@@ -35,7 +35,7 @@ public final class Arms {
 			builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
 	/** What someone's whole body is busy with. Everyone's game knows, since it changes the camera and whether they can jump. */
-	public static final int FREE = 0, CHARGING = 1, FINISHING = 2, TURNING = 3, THROWING = 4, FLYING = 5, STORMING = 6;
+	public static final int FREE = 0, CHARGING = 1, FINISHING = 2, TURNING = 3, THROWING = 4, FLYING = 5, STORMING = 6, BRACING = 7, BULLDOZING = 8, KNEELING = 9;
 	private static final AttachmentType<Integer> ACTION = AttachmentRegistry.create(DungeonMod.id("action"),
 			builder -> builder.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
 
@@ -798,6 +798,16 @@ public final class Arms {
 	}
 
 	// ---- Longsword: Defensive Stance, Guard Integrity and Guard Counter ----
+
+	/** Something else needs both arms. */
+	void drop() {
+		if (blocking) {
+			lower();
+		}
+		if (hooks.isGuarding()) {
+			hooks.reset();
+		}
+	}
 
 	private void raise() {
 		blocking = true;

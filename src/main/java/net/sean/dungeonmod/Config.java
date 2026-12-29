@@ -280,6 +280,40 @@ public final class Config {
 		public boolean cancelBetweenCuts = false;
 	}
 
+	/** The Berserker's bruiser. Times are in ticks, health and damage in percent, and strengths are compared to a normal swing. */
+	public static final class Vanguard {
+		/** The most all damage reduction together can take off a hit, and the most while a block is up. */
+		public float mostReduction = 75, mostBlocking = 85;
+
+		/** Defiance: how close, how many it takes, and what each one gives. hold is how long it stays after they're gone, and drop how long each step takes to go. */
+		public double range = 6;
+		public int most = 6, hold = 40, drop = 20;
+		public float damageEach = 3.5F, guardEach = 2.5F;
+
+		/** What a full charge adds to the next weapon hit. push is in blocks, here and below. */
+		public int chargeLasts = 120;
+		public double chargeHit = 2.5, chargeReach = 2, chargePush = 5, chargeWidth = 110;
+
+		public int groundCooldown = 140, hopTicks = 6, stompTicks = 7, stompStun = 12;
+		public double hopDistance = 4, hopHeight = 0.9, hopRadius = 3.5, stompRadius = 4.5, ground = 1.4, groundPush = 2;
+
+		/** absorbFull is the part of your full health you have to stop for a full charge. */
+		public int absorbTicks = 50, absorbCooldown = 160, absorbLeast = 6;
+		public float absorbBlocks = 55, absorbFull = 0.4F, absorbSlow = 40;
+		public double absorbWidth = 120;
+
+		/** Speeds are blocks a second, and turn is degrees over the whole run. */
+		public int bullTicks = 40, bullRamp = 12, bullCooldown = 240;
+		public double bullSlow = 6, bullFast = 9.5, bullTurn = 120, bullWidth = 1.7, bull = 0.9, bullPush = 2;
+		public float bullGuard = 30;
+		public double fan = 1.2, fanEach = 0.2, fanMost = 2.4, fanReach = 5, fanWidth = 110;
+
+		/** bastionFull is the part of your full health you have to be hit for, before anything makes it smaller. bastionHeal is a second. */
+		public int bastionTicks = 80, bastionDown = 6, bastionLeast = 10, bastionRelease = 5, bastionCooldown = 360;
+		public float bastionBlocks = 70, bastionFull = 0.6F, bastionHeal = 3;
+		public double bastionNear = 4, bastionFar = 7, bastionLow = 0.8, bastionHigh = 4, bastionPush = 4, bastionPushFull = 8;
+	}
+
 	public static final class Pings {
 		/** Seconds before the same player can ping again. */
 		public float rest = 2;
@@ -317,6 +351,7 @@ public final class Config {
 	public Weapons weapons = new Weapons();
 	public Marksman marksman = new Marksman();
 	public Assassin assassin = new Assassin();
+	public Vanguard vanguard = new Vanguard();
 	public Pings pings = new Pings();
 	public Combos combos = new Combos();
 	public Collections collections = new Collections();

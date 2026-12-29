@@ -163,5 +163,10 @@
   "subtitles.dungeon-mod.clap": "Air claps",
   "subtitles.dungeon-mod.strike": "Final strike",
   "subtitles.dungeon-mod.storm": "Storm of cuts",
-  "subtitles.dungeon-mod.full_speed": "Full Velocity"
+  "subtitles.dungeon-mod.full_speed": "Full Velocity",
+  "subtitles.dungeon-mod.thud": "Heavy blow",
+  "subtitles.dungeon-mod.stone": "Stone breaks",
+  "subtitles.dungeon-mod.charge": "Energy builds up",
+  "subtitles.dungeon-mod.release": "Energy is let go",
+  "subtitles.dungeon-mod.brace": "Arms take a hit"
 }

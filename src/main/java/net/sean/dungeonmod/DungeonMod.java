@@ -43,6 +43,7 @@ public class DungeonMod implements ModInitializer {
 		Downed.register();
 		Arms.register();
 		Assassin.register();
+		Vanguard.register();
 		Sounds.register();
 		Shots.register();
 		// Bosses on deep floors have more health than the game normally allows.

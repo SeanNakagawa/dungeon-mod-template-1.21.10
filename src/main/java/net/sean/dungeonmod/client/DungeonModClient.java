@@ -161,7 +161,13 @@ public class DungeonModClient implements ClientModInitializer {
 				}
 			}
 		});
-		ClientPlayNetworking.registerGlobalReceiver(Net.Gust.TYPE, (payload, context) -> Gusts.add(payload));
+		ClientPlayNetworking.registerGlobalReceiver(Net.Gust.TYPE, (payload, context) -> {
+			if (payload.kind() >= net.sean.dungeonmod.Vanguard.Show.BLAST) {
+				Force.add(payload);
+			} else {
+				Gusts.add(payload);
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Mark.TYPE, (payload, context) -> Marks.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Effects.TYPE, (payload, context) -> Overlay.effects(payload));
 		ClientPlayNetworking.registerGlobalReceiver(Net.Tell.TYPE, (payload, context) -> hear(context.client(), payload.topic(), payload.text()));
@@ -192,6 +198,8 @@ public class DungeonModClient implements ClientModInitializer {
 			Ride.stop();
 			Calm.stop();
 			Gusts.clear();
+			Force.clear();
+			Energy.clear();
 			GuardView.stop();
 			Sights.stop();
 			Overlay.clear();
@@ -215,6 +223,8 @@ public class DungeonModClient implements ClientModInitializer {
 		Chains.register();
 		Swings.register();
 		Gusts.register();
+		Force.register();
+		Energy.register();
 		Growths.register();
 		SpellView.register();
 		Sights.register();
@@ -353,6 +363,8 @@ public class DungeonModClient implements ClientModInitializer {
 		GuardView.tick(client);
 		Calm.tick(client);
 		Gusts.tick(client);
+		Force.tick(client);
+		Energy.tick(client);
 		Sights.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;
@@ -496,7 +508,7 @@ public class DungeonModClient implements ClientModInitializer {
 			default -> {
 			}
 		}
-		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG && move != Move.DRAW && move != Move.READ && move != Move.RELOAD && move != Move.GUARD && move != Move.SPIN && move != Move.DASH) {
+		if (client.options.getCameraType().isFirstPerson() && move != Move.RAGE && move != Move.CAST_LONG && move != Move.DRAW && move != Move.READ && move != Move.RELOAD && move != Move.GUARD && move != Move.SPIN && move != Move.DASH && move != Move.BRACE && move != Move.BULLDOZE && move != Move.KNEEL) {
 			InteractionHand hand = move == Move.SLASH_LEFT || move == Move.STAB_LEFT || move == Move.CUT_LEFT || move == Move.OFF_HAND_GUN ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 			player.swing(hand, SwingAnimation.DEFAULT, false);
 		}

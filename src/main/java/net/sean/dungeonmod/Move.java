@@ -12,7 +12,9 @@ public enum Move {
 	/** Behind a longsword. */
 	GUARD(400), COUNTER_RIGHT(13), COUNTER_LEFT(13),
 	/** An axe over someone's shoulder, and the pull. */
-	HAUL(18), HAUL_BOTH(18);
+	HAUL(18), HAUL_BOTH(18),
+	/** The Vanguard: fists into the ground after a hop, a stomp, arms up, the run and the blow at its end, one knee down and everything let go. */
+	POUND(14), STOMP(15), BRACE(400), BULLDOZE(400), RAM(13), KNEEL(400), BURST(18);
 
 	public final int ticks;
 

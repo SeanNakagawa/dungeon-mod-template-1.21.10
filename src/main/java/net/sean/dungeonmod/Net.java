@@ -208,7 +208,7 @@ public final class Net {
 		}
 	}
 
-	/** Wind and afterimages, see Assassin.Gust for the kinds and client/Gusts for how they look. */
+	/** Wind and afterimages, see Assassin.Gust for the kinds and client/Gusts for how they look. Vanguard.Show has more of them, which client/Force draws. */
 	public record Gust(int entity, int kind, int seed, int ticks, float power, int color, List<net.minecraft.world.phys.Vec3> points) implements CustomPacketPayload {
 		public static final Type<Gust> TYPE = new Type<>(DungeonMod.id("gust"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Gust> CODEC = StreamCodec.of((buf, g) -> {
@@ -416,7 +416,9 @@ public final class Net {
 		/** Velocity in percent plus 1 while it's unlocked and on, whether it counts as full, and Flashstep's charges plus 1. */
 		VELOCITY, FULL_SPEED, STEPS, 
 		/** The Assassin ability that's in the middle of something plus 1, percent of its time that's left, and percent stored for Velocity Vault plus 1. */
-		GOING, GOING_LEFT, STORED
+		GOING, GOING_LEFT, STORED,
+		/** Defiance out of 6 plus 1 while it's unlocked and on, how many enemies it counts, percent stored for the next weapon hit, and Iron Bastion's own percent plus 1. */
+		DEFIANCE, ENEMIES, CHARGE, BASTION
 	}
 
 	/** Stats and where each part comes from, for the inventory. */
@@ -547,9 +549,15 @@ public final class Net {
 		put(values, Field.VELOCITY, hero.assassin.isLearned() ? 1 + Math.round(hero.assassin.velocity()) : 0);
 		put(values, Field.FULL_SPEED, hero.assassin.isFull() ? 1 : 0);
 		put(values, Field.STEPS, 1 + hero.assassin.charges());
+		put(values, Field.DEFIANCE, hero.vanguard.isLearned() ? 1 + hero.vanguard.steps() : 0);
+		put(values, Field.ENEMIES, hero.vanguard.enemies());
+		put(values, Field.CHARGE, (int) Math.ceil(hero.vanguard.charge()));
+		put(values, Field.BASTION, Vanguard.BASTION.equals(hero.vanguard.active()) ? 1 + Math.round(hero.vanguard.meter()) : 0);
 		String going = hero.assassin.more.active();
+		boolean ours = going == null && hero.vanguard.active() != null;
+		going = ours ? hero.vanguard.active() : going;
 		put(values, Field.GOING, going == null ? 0 : 1 + all.indexOf(Abilities.get(going)));
-		put(values, Field.GOING_LEFT, going == null ? 0 : hero.assassin.more.activeLeft());
+		put(values, Field.GOING_LEFT, going == null ? 0 : ours ? hero.vanguard.activeLeft() : hero.assassin.more.activeLeft());
 		put(values, Field.STORED, hero.assassin.more.shownStored());
 		put(values, Field.HOOKED, hero.arms.hooks.isListening() ? 1 : 0);
 		Ability extra = hero.equipped(Slot.EXTRA);

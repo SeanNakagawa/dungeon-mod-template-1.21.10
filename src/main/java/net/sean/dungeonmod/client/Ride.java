@@ -10,7 +10,7 @@ import net.sean.dungeonmod.Slot;
 
 /** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple, the throw and the axe's pull. The server says when, your own game does the moving. */
 public final class Ride {
-	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL, PATH }
+	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL, PATH, BULLDOZE, ROOT }
 
 	/** Which way the camera looks during the throw, tick by tick, compared to where it started. */
 	private static final float[] AROUND = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6F, 11.9F, 25.7F, 42, 58.3F, 72.7F, 87.7F, 104.2F, 120.9F, 136.4F, 149.5F, 158.7F, 164.6F, 169.9F, 174.4F, 177.7F, 179.7F, 180};
@@ -20,7 +20,8 @@ public final class Ride {
 	private static boolean jumped, after;
 	private static int time, until, stuck;
 	private static float yaw, turning, turn, begin;
-	private static double speed;
+	private static double speed, fast;
+	private static int ramp;
 	private static final java.util.List<Vec3> path = new java.util.ArrayList<>();
 	private static Vec3 spot = Vec3.ZERO, flight = Vec3.ZERO, last = Vec3.ZERO;
 
@@ -34,7 +35,7 @@ public final class Ride {
 
 	/** Whether the mouse does nothing. */
 	public static boolean holdsHead() {
-		return mode == Mode.LANCE || mode == Mode.HOLD || mode == Mode.SLAM;
+		return mode == Mode.LANCE || mode == Mode.HOLD || mode == Mode.SLAM || mode == Mode.BULLDOZE;
 	}
 
 	/** Velocity Vault has its own jump, which the server does. True while it's waiting for one. */
@@ -52,6 +53,11 @@ public final class Ride {
 		after = on || held;
 		jumped = down;
 		return on || held;
+	}
+
+	/** How hard they're turning while they bulldoze, from -1 to 1. */
+	static float leaning() {
+		return mode == Mode.BULLDOZE && turn > 0 ? turning / turn : 0;
 	}
 
 	/** For testing. */
@@ -77,6 +83,19 @@ public final class Ride {
 				speed = Double.parseDouble(parts[1]);
 				turn = Float.parseFloat(parts[2]);
 				turning = 0;
+			}
+			case "bulldoze" -> { // speed at first, at the end and how long it takes to get there, and the most it turns each tick
+				mode = Mode.BULLDOZE;
+				speed = Double.parseDouble(parts[1]);
+				fast = Double.parseDouble(parts[2]);
+				ramp = Math.max(1, Integer.parseInt(parts[3]));
+				turn = Float.parseFloat(parts[4]);
+				turning = 0;
+			}
+			case "root" -> { // like hold, but they can look around
+				mode = Mode.ROOT;
+				until = Integer.parseInt(parts[1]);
+				player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
 			}
 			case "hold" -> {
 				mode = Mode.HOLD;
@@ -157,6 +176,25 @@ public final class Ride {
 				Vec3 way = ahead(yaw).scale(speed * Math.min(1, 0.3 + time * 0.11));
 				player.setDeltaMovement(way.x, Math.min(0, moving.y), way.z);
 				if (time > 200) {
+					mode = Mode.NONE;
+				}
+			}
+			case BULLDOZE -> {
+				float steer = (client.options.keyRight.isDown() ? 1 : 0) - (client.options.keyLeft.isDown() ? 1 : 0);
+				turning += (steer * turn - turning) * 0.3F;
+				yaw += turning;
+				face(player, yaw);
+				player.setXRot(player.getXRot() + (10 - player.getXRot()) * 0.15F);
+				boolean drop = player.onGround() && net.sean.dungeonmod.Vanguard.isDrop(player, ahead(yaw)); // the server stops them too, but a moment later
+				Vec3 way = ahead(yaw).scale(drop ? 0 : speed + (fast - speed) * Math.min(1, time / (double) ramp));
+				player.setDeltaMovement(way.x, Math.min(0, moving.y), way.z);
+				if (time > 100) {
+					mode = Mode.NONE;
+				}
+			}
+			case ROOT -> {
+				player.setDeltaMovement(0, Math.min(0, moving.y), 0);
+				if (time >= until) {
 					mode = Mode.NONE;
 				}
 			}

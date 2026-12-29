@@ -10,6 +10,8 @@ public final class Sounds {
 	public static final SoundEvent CRACK = add("crack"), CRACK_FULL = add("crack_full"), SNAP = add("snap");
 	public static final SoundEvent WHOOSH = add("whoosh"), WIND = add("wind"), ROAR = add("roar"), FULL_SPEED = add("full_speed");
 	public static final SoundEvent BOOM = add("boom"), SLASH = add("slash"), HUM = add("hum"), INHALE = add("inhale"), CLAP = add("clap"), STRIKE = add("strike"), STORM = add("storm");
+	/** The Vanguard's: fists and feet on the ground, stone breaking, energy building up and let go, and a hit on raised arms. */
+	public static final SoundEvent THUD = add("thud"), STONE = add("stone"), CHARGE = add("charge"), RELEASE = add("release"), BRACE = add("brace");
 
 	private Sounds() {
 	}

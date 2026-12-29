@@ -36,10 +36,37 @@ public final class Marks {
 		SHOWN.clear();
 	}
 
+	private static final java.util.Map<Integer, Float> GROWN = new java.util.HashMap<>();
+	private static List<Double> HEIGHTS = List.of();
+
+	/** Around everyone in an Iron Bastion: how far it would reach right now. It grows smoothly in between. */
+	private static List<Area> bastions() {
+		List<Area> all = new ArrayList<>();
+		List<Double> heights = new ArrayList<>();
+		net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
+		if (client.level != null) {
+			for (var player : client.level.players()) {
+				float blast = net.sean.dungeonmod.Vanguard.blast(player);
+				if (blast <= 0) {
+					GROWN.remove(player.getId());
+					continue;
+				}
+				float shown = GROWN.getOrDefault(player.getId(), blast);
+				shown += (blast - shown) * 0.12F;
+				GROWN.put(player.getId(), shown);
+				all.add(Area.circle(player.getX(), player.getZ(), shown));
+				heights.add(player.getY());
+			}
+		}
+		HEIGHTS = heights;
+		return all;
+	}
+
 	static void register() {
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
 			SHOWN.removeIf(shown -> shown.age() >= 1);
-			if (SHOWN.isEmpty()) {
+			List<Area> bastions = bastions();
+			if (SHOWN.isEmpty() && bastions.isEmpty()) {
 				return;
 			}
 			List<Shown> now = List.copyOf(SHOWN);
@@ -49,6 +76,11 @@ public final class Marks {
 			poses.translate(-camera.x, -camera.y, -camera.z);
 			context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
 				double lift = LIFT;
+				for (int i = 0; i < bastions.size(); i++) {
+					shape(pose, buffer, bastions.get(i), HEIGHTS.get(i) + lift, 0, 1, argb(Net.OWN, 0.16F));
+					outline(pose, buffer, bastions.get(i), HEIGHTS.get(i) + lift + 0.002, argb(Net.OWN, 0.9F));
+					lift += 0.004;
+				}
 				for (Shown shown : now) {
 					draw(pose, buffer, shown, lift);
 					lift += 0.004; // so overlapping ones don't flicker

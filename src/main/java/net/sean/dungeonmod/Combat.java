@@ -94,6 +94,7 @@ public final class Combat {
 		Evolution.hit(hero, mob, hit, Math.min(damage, left), crit);
 		if (hit.weapon != null && !hit.proc) {
 			hero.assassin.landed();
+			hero.vanguard.landed(mob, hit);
 		}
 		if (!hit.proc && !hit.light) {
 			hero.struck(new Perk.Struck(hero, mob, hit, damage, crit));
@@ -172,10 +173,14 @@ public final class Combat {
 				hero.after(1, () -> pulse(mob, back, 0x9BD66B, NO_ICON, hero));
 			}
 		}
-		amount = Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)) * (1 - hero.stats().get(Stat.TOUGHNESS) / 100);
-		float whole = amount;
-		amount = hero.arms.soak(source, amount); // a raised longsword
-		boolean blocked = amount < whole;
+		float whole = Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)), tough = hero.stats().get(Stat.TOUGHNESS);
+		// Everything that makes it smaller is one sum with a limit, so nothing multiplies out of hand here either.
+		float met = Math.max(0, whole * (1 - tough / 100)), weapon = met <= 0 ? 0 : 100 * (1 - hero.arms.soak(source, met) / met); // a raised longsword
+		float stance = hero.vanguard.blocks(source), cut = tough + hero.vanguard.guard() + stance + weapon;
+		boolean blocked = weapon > 0 || stance > 0 && hero.vanguard.isBlocking();
+		cut = Math.min(cut, Math.max(weapon, blocked ? Config.get().vanguard.mostBlocking : Config.get().vanguard.mostReduction));
+		amount = whole * (1 - cut / 100);
+		hero.vanguard.took(source, whole, whole * Math.min(stance, Math.max(0, cut)) / 100);
 		float left = hero.absorb(amount);
 		// Everyone else sees what you took. You only see it from outside your own head.
 		boolean ticking = source.getEntity() == null;

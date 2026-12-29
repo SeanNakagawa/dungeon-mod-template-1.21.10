@@ -93,6 +93,7 @@ public class Hero {
 	public final Arms arms = new Arms(this);
 	public final Shots shots = new Shots(this);
 	public final Assassin assassin = new Assassin(this);
+	public final Vanguard vanguard = new Vanguard(this);
 	/** When each kind of weapon can attack again. Putting one away and taking it back out doesn't change that. */
 	private final Map<WeaponType, Integer> ready = new java.util.EnumMap<>(WeaponType.class);
 	private WeaponType heldType;
@@ -543,6 +544,7 @@ public class Hero {
 		arms.reset();
 		shots.reset();
 		assassin.reset();
+		vanguard.reset();
 		Status.cleanse(player);
 		Net.play(player, null);
 		refresh();
@@ -558,6 +560,7 @@ public class Hero {
 		arms.reset();
 		shots.reset();
 		assassin.reset();
+		vanguard.reset();
 		Downed.stand(player);
 		arms.hooks.empty();
 		boons.clear();
@@ -671,6 +674,7 @@ public class Hero {
 		arms.tick();
 		shots.tick();
 		assassin.tick();
+		vanguard.tick();
 		Net.update(this);
 	}
 
@@ -701,7 +705,7 @@ public class Hero {
 			return;
 		}
 		pressing = slot;
-		if (assassin.more.press(slot)) {
+		if (assassin.more.press(slot) || vanguard.press(slot)) {
 			return;
 		}
 		if (slot == Slot.PRIMARY && aiming == null && arms.primary()) {
@@ -835,7 +839,7 @@ public class Hero {
 			return;
 		}
 		if (pay(ability)) {
-			if (Assassin.isOurs(ability)) {
+			if (Assassin.isOurs(ability) || Vanguard.isOurs(ability)) {
 				hush(pressing, ability.id().equals(Assassin.FLASHSTEP) ? 4 : 8); // the same press comes a few times
 			}
 			ability.cast().accept(this);
@@ -1231,7 +1235,7 @@ public class Hero {
 
 	/** Percent of extra damage for this hit from everything with a condition, up to the cap. */
 	float more(net.minecraft.world.entity.Mob mob, Hit hit) {
-		double more = 0;
+		double more = vanguard.more(hit);
 		for (Perk perk : perks.values()) {
 			if (perk.more != null) {
 				more += perk.more.percent(this, mob, hit);
@@ -1386,6 +1390,9 @@ public class Hero {
 
 	/** Throws them. */
 	public void push(Vec3 speed) {
+		if (vanguard.isRooted()) {
+			return;
+		}
 		player.setDeltaMovement(speed);
 		player.connection.send(new ClientboundSetEntityMotionPacket(player));
 	}

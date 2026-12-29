@@ -1,4 +1,4 @@
-"""Makes the Assassin's sounds from noise and sine waves, so nothing is borrowed. Needs numpy and soundfile.
+"""Makes the Assassin's and the Vanguard's sounds from noise and sine waves, so nothing is borrowed. Needs numpy and soundfile.
 Run from the project folder: python3 tools/make_sounds.py"""
 import json
 import os
@@ -106,9 +106,27 @@ while at < 2.9:
 parts.append((0, 0.3, noise(3, 250, 1400) * (time(3) / 3)))
 save("storm", join(3.0, *parts), 0.75)
 
-names = {"crack": 3, "crack_full": 3, "snap": 3, "slash": 3, "whoosh": 2, "wind": 0, "roar": 0, "full_speed": 0, "boom": 0, "hum": 0, "inhale": 0, "clap": 0, "strike": 0, "storm": 0}
+# The Vanguard: weight, stone, and energy that builds up and is let go.
+for i in range(2):
+    k = 1 + (i - 0.5) * 0.1
+    save(f"thud{i + 1}", join(0.75, (0, 0.55, noise(0.05, 300 * k, 2600) * fall(0.05, 80)), (0, 1.3, sweep(0.6, 105 * k, 34) * fall(0.6, 9)), (0.004, 0.7, noise(0.6, 50, 300) * fall(0.6, 9)),
+                              (0.03, 0.22, noise(0.6, 500, 2200) * fall(0.6, 9, 0.03))), 0.95)
+parts = [(0, 0.8, sweep(0.5, 80, 38) * fall(0.5, 9)), (0, 0.5, noise(1.2, 150, 900) * fall(1.2, 5, 0.01))]
+for i in range(26): # chunks, fewer and fewer
+    parts.append((0.9 * rng.random() ** 2, 0.7 * (1 - i / 34), noise(0.06, 500 + rng.random() * 900, 3500 + rng.random() * 2500) * fall(0.06, 70)))
+save("stone", join(1.3, *parts), 0.9)
+t = time(0.9)
+save("charge", (sweep(0.9, 88, 132) + 0.6 * sweep(0.9, 176, 266) + 0.25 * sweep(0.9, 353, 530) + 0.35 * noise(0.9, 300, 1800) * (t / 0.9)) * bell(0.9, 0.6) * (0.8 + 0.2 * np.sin(2 * np.pi * 17 * t)), 0.7)
+save("release", join(1.0, (0, 0.8, noise(0.06, 700, 5000) * fall(0.06, 60)), (0, 1.1, sweep(0.7, 210, 42, 0.5) * fall(0.7, 6)), (0.01, 0.4, sweep(0.6, 640, 150, 0.6) * fall(0.6, 9)), (0.01, 0.6, moving(0.9, (900, 4200), (150, 700), 0.15))), 0.95)
+for i in range(2):
+    k = 1 + (i - 0.5) * 0.12
+    save(f"brace{i + 1}", join(0.5, (0, 0.8, noise(0.04, 700 * k, 5000) * fall(0.04, 100)), (0, 0.9, sweep(0.3, 170 * k, 70) * fall(0.3, 15)), (0.004, 0.35, sweep(0.45, 410 * k, 520 * k) * fall(0.45, 11)), (0.004, 0.2, sweep(0.45, 815 * k, 1010 * k) * fall(0.45, 13))), 0.85)
+
+names = {"crack": 3, "crack_full": 3, "snap": 3, "slash": 3, "whoosh": 2, "wind": 0, "roar": 0, "full_speed": 0, "boom": 0, "hum": 0, "inhale": 0, "clap": 0, "strike": 0, "storm": 0,
+         "thud": 2, "stone": 0, "charge": 0, "release": 0, "brace": 2}
 said = {"crack": "Air cracks", "crack_full": "Air breaks", "snap": "Air snaps", "slash": "Blade cuts", "whoosh": "Someone rushes by", "roar": "Storm roars", "boom": "Air slams", "hum": "Air trembles",
-        "inhale": "Air is pulled in", "clap": "Air claps", "strike": "Final strike", "storm": "Storm of cuts", "full_speed": "Full Velocity"}
+        "inhale": "Air is pulled in", "clap": "Air claps", "strike": "Final strike", "storm": "Storm of cuts", "full_speed": "Full Velocity",
+        "thud": "Heavy blow", "stone": "Stone breaks", "charge": "Energy builds up", "release": "Energy is let go", "brace": "Arms take a hit"}
 sounds = {}
 for name, many in names.items():
     sounds[name] = {"sounds": [f"dungeon-mod:{name}{i + 1}" for i in range(many)] if many else [f"dungeon-mod:{name}"]}
