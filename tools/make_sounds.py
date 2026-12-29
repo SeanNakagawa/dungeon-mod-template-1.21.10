@@ -75,14 +75,14 @@ def save(name, sound, loud=0.85):
 os.makedirs(OUT, exist_ok=True)
 for i in range(3):
     k = 1 + (i - 1) * 0.07
-    # A small sonic crack: a hard click, a snap of bright noise, a push of low air.
-    save(f"crack{i + 1}", join(0.42, (0, 1, noise(0.05, 1800 * k, 9000) * fall(0.05, 110)), (0.004, 0.7, noise(0.12, 500 * k, 3000) * fall(0.12, 45)),
-                               (0.002, 0.75, sweep(0.16, 190 * k, 55) * fall(0.16, 26)), (0.02, 0.32, noise(0.4, 150, 900) * fall(0.4, 12, 0.02))))
-    # At full Velocity: deeper, longer, and a second crack right behind it like the real ones have.
-    save(f"crack_full{i + 1}", join(0.85, (0, 1, noise(0.06, 1300 * k, 8000) * fall(0.06, 80)), (0.028, 0.8, noise(0.07, 900 * k, 6000) * fall(0.07, 70)),
-                                    (0.002, 1.1, sweep(0.4, 130 * k, 36) * fall(0.4, 10)), (0.01, 0.55, noise(0.3, 200, 1800) * fall(0.3, 18)),
-                                    (0.05, 0.34, noise(0.8, 90, 600) * fall(0.8, 6, 0.03))), 0.95)
-    save(f"snap{i + 1}", join(0.14, (0, 1, noise(0.03, 2600 * k, 9000) * fall(0.03, 170)), (0.002, 0.35, noise(0.12, 700, 2500) * fall(0.12, 45))), 0.6)
+    # A small sonic boom: a dull click, a deep push of air under it, and a low tail.
+    save(f"crack{i + 1}", join(0.6, (0, 0.95, noise(0.05, 1000 * k, 5800) * fall(0.05, 95)), (0.004, 0.65, noise(0.14, 320 * k, 2000) * fall(0.14, 36)),
+                               (0.002, 1.15, sweep(0.32, 125 * k, 40) * fall(0.32, 14)), (0.015, 0.45, noise(0.56, 80, 480) * fall(0.56, 9, 0.02))))
+    # At full Velocity: deeper still, longer, and a second one right behind it like the real ones have.
+    save(f"crack_full{i + 1}", join(1.1, (0, 0.8, noise(0.06, 650 * k, 4600) * fall(0.06, 70)), (0.03, 0.65, noise(0.08, 480 * k, 3400) * fall(0.08, 60)),
+                                    (0.002, 1.35, sweep(0.6, 98 * k, 30) * fall(0.6, 7)), (0.032, 0.5, sweep(0.5, 150 * k, 45) * fall(0.5, 10)),
+                                    (0.01, 0.55, noise(0.4, 110, 950) * fall(0.4, 13)), (0.05, 0.45, noise(1.0, 55, 340) * fall(1.0, 5, 0.03))), 0.95)
+    save(f"snap{i + 1}", join(0.2, (0, 0.8, noise(0.035, 1500 * k, 6000) * fall(0.035, 140)), (0.002, 0.4, noise(0.13, 380, 1600) * fall(0.13, 40)), (0.001, 0.5, sweep(0.18, 150 * k, 60) * fall(0.18, 24))), 0.65)
     save(f"slash{i + 1}", join(0.2, (0, 0.8, moving(0.17, (2200 * k, 6000), (4200 * k, 10000), 0.25)), (0.03, 0.22, sweep(0.12, 5200 * k, 3800) * fall(0.12, 38))), 0.6)
 for i in range(2):
     save(f"whoosh{i + 1}", moving(0.5 + i * 0.08, (500, 2400), (160, 700), 0.22), 0.7)
@@ -91,11 +91,11 @@ t = time(3.7)
 roar = (noise(3.7, 90, 420) + 0.6 * noise(3.7, 500, 1700) * (0.6 + 0.4 * np.sin(2 * np.pi * 6.5 * t))) * (0.75 + 0.25 * np.sin(2 * np.pi * 3.2 * t))
 save("roar", roar * np.minimum(1, t / 0.5) * np.minimum(1, (3.7 - t) / 0.7))
 save("full_speed", join(0.7, (0, 0.8, sweep(0.3, 95, 48) * fall(0.3, 12)), (0.03, 0.3, sweep(0.6, 620, 940, 0.5) * bell(0.6, 0.25)), (0.03, 0.18, sweep(0.6, 930, 1410, 0.5) * bell(0.6, 0.25)), (0, 0.35, moving(0.6, (300, 900), (1500, 5000), 0.4))), 0.7)
-save("boom", join(1.1, (0, 0.5, noise(0.05, 900, 5000) * fall(0.05, 90)), (0, 1.2, sweep(0.9, 95, 28) * fall(0.9, 5)), (0.01, 0.8, noise(1.0, 60, 380) * fall(1.0, 5.5)), (0.03, 0.3, noise(0.8, 400, 1500) * fall(0.8, 8, 0.02))), 0.95)
+save("boom", join(1.4, (0, 0.4, noise(0.05, 550, 3200) * fall(0.05, 80)), (0, 1.35, sweep(1.2, 80, 28) * fall(1.2, 4)), (0, 0.3, sweep(0.7, 94, 34) * fall(0.7, 6)), (0.01, 0.6, noise(1.3, 40, 170) * fall(1.3, 4.5)), (0.03, 0.15, noise(0.9, 180, 650) * fall(0.9, 7, 0.02))), 0.95)
 t = time(1.3)
 save("hum", (sweep(1.3, 70, 210, 1.6) + 0.5 * sweep(1.3, 141, 424, 1.6) + 0.5 * noise(1.3, 200, 1400) * (t / 1.3)) * (0.25 + 0.75 * t / 1.3) * np.minimum(1, t / 0.1) * (0.8 + 0.2 * np.sin(2 * np.pi * 23 * t)), 0.75)
 save("inhale", moving(0.55, (250, 900), (1400, 5200), 0.85), 0.7)
-save("clap", join(0.6, (0, 1, noise(0.05, 1000, 7000) * fall(0.05, 80)), (0.012, 0.8, noise(0.06, 800, 5000) * fall(0.06, 80)), (0, 0.9, sweep(0.35, 150, 45) * fall(0.35, 13)), (0.02, 0.3, noise(0.55, 200, 1200) * fall(0.55, 10))), 0.9)
+save("clap", join(0.85, (0, 1, noise(0.05, 700, 5000) * fall(0.05, 70)), (0.014, 0.75, noise(0.07, 520, 3500) * fall(0.07, 70)), (0, 1.2, sweep(0.55, 105, 34) * fall(0.55, 8.5)), (0.02, 0.4, noise(0.8, 100, 650) * fall(0.8, 7.5))), 0.93)
 save("strike", join(1.4, (0, 1, noise(0.05, 2000, 9000) * fall(0.05, 90)), (0, 1, sweep(0.6, 110, 32) * fall(0.6, 8)), (0.005, 0.4, sweep(1.2, 2350, 2300) * fall(1.2, 5)), (0.005, 0.25, sweep(1.2, 3920, 3870) * fall(1.2, 7)), (0.02, 0.4, noise(1.2, 300, 2400) * fall(1.2, 5, 0.02))), 0.95)
 # Hundreds of small cuts, closer and closer together.
 parts = []
