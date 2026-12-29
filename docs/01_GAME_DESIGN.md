@@ -25,6 +25,7 @@ Class is changed at an NPC in town, not in the K menu.
 - Melee = weapon Attack × (1 + Damage%) × (1 + Strength%) × (1 + Bloodlust% × missing health). Ranged uses Deadeye, plus Longshot from 6 to 24 blocks. Magic uses Arcana plus the school's own Arcana. **Magic never crits.**
 - Crit: base 10% chance, +50% damage. Headshots always crit, and Crit Chance then becomes the chance of an **enhanced crit** (adds twice as much).
 - Defense: damage × 100 / (100 + Defense).
+- **Damage reductions add up**, they never multiply (Sean's rule). Together they stop at 75%, or 85% while a Vanguard block is up. Defense counts separately, before them.
 - Multi-Hit, Multishot and Pierce are chances for extra hits, extra shots and going through (over 100% starts the next one).
 - Any class can use any weapon: the wrong class does ×0.6, and off-class Arcana, Mending, Multishot, Deadeye and Longshot count half.
 - All "more damage when…" effects together are capped at 60%.
@@ -42,6 +43,13 @@ Class is changed at an NPC in town, not in the K menu.
 - The fuller, the faster: up to 40% extra speed, **on top of** the 60% Move Speed cap.
 - From 80%, Assassin abilities use their full version, until it falls below 65%.
 - A click in the skill tree switches it off.
+
+**Defiance** (Vanguard only) is the bar in Velocity's place, with six steps.
+- Each enemy within 6 blocks fills one step, a miniboss three, a boss four.
+- Each step: +3.5% melee damage and 2.5% less damage taken. Full: 21% and 15%.
+- Once they're gone it holds for 2 s, then loses a step a second.
+
+**Stored charge** (Vanguard): what Power Absorption stops charges the next weapon hit. A full charge adds 2.5 times a normal hit, reaches 2 blocks farther and throws enemies about 5 blocks. It lasts 6 s, and a miss doesn't use it up. The arms show it as orange energy: a glow on the hands, then gauntlets and shoulder pads, almost solid when full.
 
 ## Statuses
 Burn, Bleed, Chill, Freeze, Stun, Weak, Exposed, Poison, Slow, Root, Soaked, Cursed. Burn, Bleed, Chill and Poison stack to 5. Icons show on the HUD and over targets.
