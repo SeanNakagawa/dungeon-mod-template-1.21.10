@@ -219,19 +219,53 @@ public class VanguardTest extends SystemsTest {
 		context.getInput().holdKey(options -> options.keyUp);
 		context.waitTicks(1);
 		press(Slot.ABILITY_1);
-		context.waitTicks(4);
-		shot("v03-hop-up");
-		context.waitTicks(5);
+		context.waitTicks(6);
+		shot("v03-leap-up");
+		context.waitTicks(8);
 		context.getInput().releaseKey(options -> options.keyUp);
-		shot("v03-hop");
+		shot("v03-leap");
 		context.waitTicks(14);
-		close("hop", where().z - from.z, 4.3, 1.2);
-		check(lost(ahead) > 0, "the hop should hit whoever is there");
-		double moved = ask(server -> ahead.getZ());
-		close("hop's shove", moved - before, 2, 1);
+		close("leap", where().z - from.z, 9.3, 1.3);
+		check(lost(ahead) > 0, "the leap should hit whoever is there");
+		check(ask(server -> ahead.getZ()) - before > 1, "and shove them on");
+
+		leaps("a moment after letting go of the key", 9.3, () -> {
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitTicks(3);
+			context.getInput().releaseKey(options -> options.keyUp);
+			context.waitTicks(2);
+		});
+		leaps("in the middle of a jump", 9.3, () -> {
+			context.getInput().holdKey(options -> options.keyJump);
+			context.waitTicks(4);
+			context.getInput().releaseKey(options -> options.keyJump);
+		});
+		server(server -> wall(player(server).level(), true));
+		leaps("over a low wall", 9, () -> {
+			context.getInput().holdKey(options -> options.keyUp);
+			context.waitTicks(1);
+		});
+		server(server -> wall(player(server).level(), false));
 	}
 
-	/** A hop never ends over a drop. */
+	private void wall(net.minecraft.server.level.ServerLevel level, boolean up) {
+		for (int x = -4; x <= 4; x++) {
+			level.setBlockAndUpdate(BlockPos.containing(PIT.x + x, PIT.y + 0.5, PIT.z - 7), up ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState());
+		}
+	}
+
+	private void leaps(String what, double wanted, Runnable first) {
+		ready(ModItems.BERSERKER_AXE, Vanguard.GROUNDBREAKER, Slot.ABILITY_1);
+		Vec3 from = where();
+		first.run();
+		press(Slot.ABILITY_1);
+		context.waitTicks(4);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(26);
+		close("leap " + what, where().z - from.z, wanted, 1.5);
+	}
+
+	/** A leap never ends down a hole, but it crosses one it can clear. */
 	private void edge() {
 		ready(ModItems.BERSERKER_AXE, Vanguard.GROUNDBREAKER, Slot.ABILITY_1);
 		pit(true, 3);
@@ -245,6 +279,17 @@ public class VanguardTest extends SystemsTest {
 		double after = where().y;
 		pit(false, 3);
 		check(Math.abs(after - y) < 0.6, "they fell in: " + (after - y));
+		ready(ModItems.BERSERKER_AXE, Vanguard.GROUNDBREAKER, Slot.ABILITY_1);
+		pit(true, 1);
+		Vec3 from = where();
+		context.getInput().holdKey(options -> options.keyUp);
+		press(Slot.ABILITY_1);
+		context.waitTicks(3);
+		context.getInput().releaseKey(options -> options.keyUp);
+		context.waitTicks(22);
+		Vec3 over = where();
+		pit(false, 1);
+		check(over.z - from.z > 8 && Math.abs(over.y - from.y) < 0.6, "they should clear a gap of 7: " + over.subtract(from));
 	}
 
 	private final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> floor = new java.util.HashMap<>();
@@ -297,12 +342,18 @@ public class VanguardTest extends SystemsTest {
 		press(Slot.ABILITY_2);
 		context.waitTicks(4);
 		check(ask(server -> hero(server).vanguard.doing()).equals("NOTHING"), "the same button lowers them");
-		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Vanguard.ABSORPTION))) > 130, "only now it rests");
+		check(ask(server -> hero(server).cooldownLeft(Abilities.get(Vanguard.ABSORPTION))) > 170, "only now it rests");
 		check(ask(server -> hero(server).vanguard.charge()) > 30, "the charge stays");
 		context.waitTicks(125);
 		check(ask(server -> hero(server).vanguard.charge()) == 0, "for 6 seconds");
 		context.waitTicks(8);
 		check(arms() == 0, "and then their arms are plain again: " + arms());
+		ready(ModItems.BERSERKER_AXE, Vanguard.ABSORPTION, Slot.ABILITY_2);
+		press(Slot.ABILITY_2);
+		context.waitTicks(92);
+		check(ask(server -> hero(server).vanguard.doing()).equals("ABSORBING"), "the arms stay up for 5 seconds");
+		context.waitTicks(14);
+		check(ask(server -> hero(server).vanguard.doing()).equals("NOTHING"), "and then they come down");
 	}
 
 	private void charge() {
@@ -347,7 +398,7 @@ public class VanguardTest extends SystemsTest {
 		ready(ModItems.BERSERKER_AXE, Vanguard.BULLDOZE, Slot.ABILITY_1);
 		at(0, -14, 0);
 		Vec3 from = where();
-		Mob one = target(4, 0.2), two = target(8, -0.2), aside = target(6, 4), end = target(19.5, 0.3);
+		Mob one = target(4, 0.2), two = target(8, -0.2), aside = target(6, 4), end = target(19.5, 0.3), behind = target(14.5, 3);
 		context.waitTicks(3);
 		press(Slot.ABILITY_1);
 		context.waitTicks(12);
@@ -360,6 +411,7 @@ public class VanguardTest extends SystemsTest {
 		close("bulldozed", where().z - from.z, 17, 3);
 		System.out.println("POWER bulldoze: " + lost(one) + ", " + lost(two) + ", at the end " + lost(end));
 		check(lost(one) > 0 && lost(two) > 0 && lost(aside) == 0, "whoever is in the way is hit: " + lost(one) + ", " + lost(two) + ", " + lost(aside));
+		check(lost(behind) > 0, "the end should hit all around them");
 		check(lost(end) > lost(one), "the end should hit harder: " + lost(end));
 		double off = ask(server -> Math.abs(one.getX() - player(server).getX()));
 		check(off > 0.8, "they should be shoved aside");
@@ -493,7 +545,19 @@ public class VanguardTest extends SystemsTest {
 		press(Slot.ABILITY_1);
 		context.waitTicks(10);
 		shot("v10-bulldoze");
-		context.waitTicks(40);
+		context.waitTicks(35);
+		shot("v10-ram");
+		context.waitTicks(8);
+		ready(ModItems.BERSERKER_AXE, Vanguard.GROUNDBREAKER, Slot.ABILITY_1);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(1);
+		press(Slot.ABILITY_1);
+		context.waitTicks(8);
+		shot("v10-leap");
+		context.waitTicks(5);
+		context.getInput().releaseKey(options -> options.keyUp);
+		shot("v10-land");
+		context.waitTicks(20);
 		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
