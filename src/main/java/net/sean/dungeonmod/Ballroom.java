@@ -191,10 +191,11 @@ public final class Ballroom {
 
 	// ---- Candles ----
 
-	private static final int LIT = 15, OUT = 12, LAST_LIGHT = 7;
+	private static final int LIT = 15, OUT = 13, LAST_LIGHT = 8, HIGHEST = 13;
 
+	/** Close together, because light fades fast and this is the one bright room down here. */
 	private static boolean lights(int x, int h, int z, double top) {
-		return Math.floorMod(x, 4) == 2 && Math.floorMod(z, 4) == 2 && (h == (z >= 21 || z < -21 ? 7 : 4) || h == 10 && h < top - 1 || z >= 21 && h == 2);
+		return Math.floorMod(x, 3) == 1 && Math.floorMod(z, 3) == 1 && h < top - 1 && h <= HIGHEST && (h % 3 == 1 || h == 5 && (z >= 21 || z < -21));
 	}
 
 	private static BlockState lamp(int x, int h, int z, double top) {
@@ -213,7 +214,7 @@ public final class Ballroom {
 				if (group < 4 && group(x + 0.5, z + 0.5) != group) {
 					continue;
 				}
-				for (int h = 2; h <= 10; h++) {
+				for (int h = 1; h <= HIGHEST; h++) {
 					BlockPos at = new BlockPos((int) MIDDLE.x - x - 1, Places.FLOOR + h, -z - 1);
 					if (level.getBlockState(at).is(Blocks.LIGHT)) {
 						level.setBlock(at, light(group == 4 ? LAST_LIGHT : OUT), 2 | 16);
