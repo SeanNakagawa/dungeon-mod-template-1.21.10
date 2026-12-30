@@ -366,7 +366,7 @@ public class PlaythroughTest implements FabricClientGameTest {
 					}
 					context.waitTicks(12);
 					shot("40-" + hero.id() + "-" + name);
-					context.waitTicks(Set.of("terminal_incision", "thousandfold_assault", "iron_bastion").contains(name) ? 110 : 60); // those take longer
+					context.waitTicks(Set.of("terminal_incision", "thousandfold_assault", "iron_bastion", "power_absorption").contains(name) ? 110 : 60); // those take longer
 					Ability ability = Abilities.get(name);
 					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "empower", "flashstep", "updraft", "rewind", "velocity_vault", "power_absorption").contains(name);
 					server(server -> {
