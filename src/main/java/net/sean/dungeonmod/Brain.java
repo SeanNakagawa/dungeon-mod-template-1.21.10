@@ -347,6 +347,9 @@ public final class Brain {
 			double high = level().players().stream().filter(player -> Math.hypot(player.getX() - x, player.getZ() - z) < 3).mapToDouble(net.minecraft.world.entity.Entity::getY).max().orElse(0);
 			return Ballroom.floor(new net.minecraft.world.phys.Vec3(x, high, z));
 		}
+		if (Library.of(mob.position()) != null) {
+			return Library.of(mob.position()).floor(x, z);
+		}
 		return inHall() ? Hall.MIDDLE.y + Hall.floor(z - Hall.MIDDLE.z) : y();
 	}
 

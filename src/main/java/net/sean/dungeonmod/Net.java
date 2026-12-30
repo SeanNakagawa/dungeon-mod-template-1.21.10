@@ -208,6 +208,34 @@ public final class Net {
 		}
 	}
 
+	/** Something Elias's magic does, see Rite. */
+	public record Rite(int kind, int entity, int seed, float seconds, float[] values) implements CustomPacketPayload {
+		public static final Type<Rite> TYPE = new Type<>(DungeonMod.id("rite"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Rite> CODEC = StreamCodec.of((buf, rite) -> {
+			buf.writeVarInt(rite.kind);
+			buf.writeVarInt(rite.entity + 1);
+			buf.writeVarInt(rite.seed);
+			buf.writeFloat(rite.seconds);
+			buf.writeVarInt(rite.values.length);
+			for (float value : rite.values) {
+				buf.writeFloat(value);
+			}
+		}, buf -> {
+			int kind = buf.readVarInt(), entity = buf.readVarInt() - 1, seed = buf.readVarInt();
+			float seconds = buf.readFloat();
+			float[] values = new float[Math.min(600, buf.readVarInt())];
+			for (int i = 0; i < values.length; i++) {
+				values[i] = buf.readFloat();
+			}
+			return new Rite(kind, entity, seed, seconds, values);
+		});
+
+		@Override
+		public Type<Rite> type() {
+			return TYPE;
+		}
+	}
+
 	/** Wind and afterimages, see Assassin.Gust for the kinds and client/Gusts for how they look. Vanguard.Show has more of them, which client/Force draws. */
 	public record Gust(int entity, int kind, int seed, int ticks, float power, int color, List<net.minecraft.world.phys.Vec3> points) implements CustomPacketPayload {
 		public static final Type<Gust> TYPE = new Type<>(DungeonMod.id("gust"));
@@ -444,6 +472,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(Number.TYPE, Number.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Growth.TYPE, Growth.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Gust.TYPE, Gust.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Rite.TYPE, Rite.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Mark.TYPE, Mark.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Prop.TYPE, Prop.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Line.TYPE, Line.CODEC);

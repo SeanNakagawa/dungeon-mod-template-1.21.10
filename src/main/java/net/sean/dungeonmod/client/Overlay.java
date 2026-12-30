@@ -66,6 +66,20 @@ final class Overlay {
 		}
 	}
 
+	/** Whether we know that someone has this on them. */
+	static boolean has(int entity, Status status) {
+		Known known = EFFECTS.get(entity);
+		if (known == null) {
+			return false;
+		}
+		for (int[] one : statuses(entity)) {
+			if (one[0] == status.ordinal() && one[2] > 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	static int pings() {
 		return PINGS.size();
 	}

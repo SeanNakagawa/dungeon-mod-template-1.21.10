@@ -20,5 +20,9 @@ public class AbstractClientPlayerMixin {
 		} else if ((Object) this instanceof LocalPlayer && Sights.zoom(1) > 1.001F) {
 			info.setReturnValue(info.getReturnValue() / Sights.zoom(1));
 		}
+		float warp = (Object) this instanceof LocalPlayer ? net.sean.dungeonmod.client.Rites.warp(1) : 0;
+		if (warp > 0) { // distances aren't what they were
+			info.setReturnValue(info.getReturnValue() * (1 + warp * 0.13F * (float) Math.sin(net.minecraft.util.Util.getMillis() % 100000 / 770.0)));
+		}
 	}
 }

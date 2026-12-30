@@ -39,7 +39,9 @@ public enum Status {
 	/** Lightning hits harder and spreads. Puts fires out. */
 	SOAKED(1, 0x4FA0FF, "Soaked"),
 	/** Heals do half, and everything hurts a little more. */
-	CURSED(1, 0x8E5AC8, "Cursed");
+	CURSED(1, 0x8E5AC8, "Cursed"),
+	/** The room bends, but only for them. It never bends a warning. */
+	WARPED(1, 0x9CC6F7, "Distorted");
 
 	private static final int PULSE = 10; // ticks between burn and bleed damage
 	private static final float CHILL_SLOW = 0.12F, SLOW_BY = 0.35F;
@@ -71,6 +73,7 @@ public enum Status {
 			case ROOT -> "leaf";
 			case SOAKED -> "water";
 			case CURSED -> "skull";
+			case WARPED -> "eye";
 		};
 	}
 
@@ -86,6 +89,7 @@ public enum Status {
 			case ROOT -> "Can't walk.";
 			case SOAKED -> "Lightning hits harder.";
 			case CURSED -> "Heals do half, and hits hurt more.";
+			case WARPED -> "The room isn't where it looks.";
 		};
 	}
 

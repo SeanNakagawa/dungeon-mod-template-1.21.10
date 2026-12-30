@@ -54,7 +54,7 @@ public final class Collections {
 			Map.entry("old_root", prizes(2, "old_growth", "Rootcutter", ModItems.HEARTWOOD_LOCKET)),
 			Map.entry("widow", prizes(3, "unchained", "Chainbearer", ModItems.WIDOWS_CHAIN)),
 			Map.entry("twins", prizes(4, "two_as_one", "Third Brother", ModItems.TWIN_BAND)),
-			Map.entry("magister", prizes(5, "last_lesson", "Last Student", ModItems.SINGULARITY)));
+			Map.entry("elias", prizes(5, "last_lesson", "Last Student", ModItems.SINGULARITY)));
 
 	public static List<Prize> of(String boss) {
 		return ALL.getOrDefault(boss, List.of());

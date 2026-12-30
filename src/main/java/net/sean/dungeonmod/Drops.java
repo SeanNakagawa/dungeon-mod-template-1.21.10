@@ -20,7 +20,7 @@ public final class Drops {
 			Map.entry("old_root", List.of(new Entry(ModItems.HEARTWOOD_LOCKET, 0.12), new Entry(ModItems.BELLOWS, 0.06), new Entry(ModItems.STARFALL_CODEX, 0.05))),
 			Map.entry("widow", List.of(new Entry(ModItems.WIDOWS_CHAIN, 0.12), new Entry(ModItems.MORTAR, 0.06), new Entry(ModItems.RAZOR_WHIP, 0.03), new Entry(ModItems.RIFTBLADE, 0.05))),
 			Map.entry("twins", List.of(new Entry(ModItems.TWIN_BAND, 0.12), new Entry(ModItems.HOURGLASS, 0.06), new Entry(ModItems.HOOK_SWORDS, 0.1))),
-			Map.entry("magister", List.of(new Entry(ModItems.MAGISTERS_EYE, 0.12), new Entry(ModItems.SINGULARITY, 0.08), new Entry(ModItems.HOURGLASS, 0.05), new Entry(ModItems.RIFTBLADE, 0.05), new Entry(ModItems.STARFALL_CODEX, 0.05))),
+			Map.entry("elias", List.of(new Entry(ModItems.MAGISTERS_EYE, 0.12), new Entry(ModItems.SINGULARITY, 0.08), new Entry(ModItems.HOURGLASS, 0.05), new Entry(ModItems.RIFTBLADE, 0.05), new Entry(ModItems.STARFALL_CODEX, 0.05))),
 			Map.entry("hollow_stag", List.of(new Entry(ModItems.WARDENS_OATH, 0.06), new Entry(ModItems.HEARTWOOD_LOCKET, 0.06), new Entry(ModItems.BELLOWS, 0.04))),
 			Map.entry("reliquary", List.of(new Entry(ModItems.MORTAR, 0.08), new Entry(ModItems.TWIN_BAND, 0.06), new Entry(ModItems.WIDOWS_CHAIN, 0.05))),
 			Map.entry("aurelia", List.of(new Entry(ModItems.HOURGLASS, 0.12), new Entry(ModItems.MAGISTERS_EYE, 0.06), new Entry(ModItems.SINGULARITY, 0.04))),

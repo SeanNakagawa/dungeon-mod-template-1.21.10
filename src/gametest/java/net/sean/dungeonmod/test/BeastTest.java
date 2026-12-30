@@ -27,9 +27,9 @@ import net.sean.dungeonmod.client.DungeonModClient;
 /** Everyone who lives in the Overgrown Catacombs: how they look, that every attack does what it should, how they die, and the first two bosses. */
 @SuppressWarnings("UnstableApiUsage")
 public class BeastTest extends SystemsTest {
-	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia", "hanged_seraph", "throne_knight", "grand_wizard", "amalgam", "knot", "vessel", "curtain");
+	private static final List<String> BOSSES = List.of("hollowstag", "reliquary", "aurelia", "hanged_seraph", "throne_knight", "grand_wizard", "amalgam", "knot", "vessel", "curtain", "elias", "scripture", "book_shelf", "book_table", "book_jar", "book_orrery", "book_ladder", "book_stand");
 	/** These have a test of their own. */
-	protected static final List<String> LATEST = List.of("headsman", "procession", "pallbearer", "gatekeeper", "pride", "wrath", "greed", "envy", "sloth", "gluttony", "lust");
+	protected static final List<String> LATEST = List.of("headsman", "procession", "pallbearer", "gatekeeper", "pride", "wrath", "greed", "envy", "sloth", "gluttony", "lust", "cluster", "entangled", "mass");
 
 	@Override
 	public void runTest(ClientGameTestContext context) {

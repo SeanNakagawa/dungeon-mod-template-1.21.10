@@ -1397,6 +1397,48 @@ public final class Beasts {
 	static final Kind CURTAIN = new Kind("curtain", "Drawn Curtain", Archetype.BRUISER, "curtain").body(2.3, 7, 1, 1).dies(1.2)
 			.made(Blocks.NETHER_WART_BLOCK, SoundEvents.WOOL_HIT, SoundEvents.WOOL_BREAK, SoundEvents.WOOL_STEP);
 
+	/** Floor 9. He's himself almost to the end, and then there's only a shape left. */
+	public static final Kind ELIAS = new Kind("elias", "Elias", Archetype.BRUISER, "elias", "elias_hollow", "elias_student").body(0.9, 2.1, 1, 1.6).dies(1)
+			.made(Blocks.SCULK, SoundEvents.ILLUSIONER_HURT, SoundEvents.ILLUSIONER_DEATH, SoundEvents.WOOL_STEP);
+	/** They want whoever is closest. Now and then one of them stays with him instead. */
+	private static final Footwork LOST = (foe, target) -> {
+		if (!(foe.mob instanceof Beast shade) || !shade.once) {
+			return Footwork.ADVANCE.next(foe, target);
+		}
+		net.minecraft.world.entity.Mob him = Dungeon.fight() == null ? null : Dungeon.fight().main();
+		if (him == null || foe.mob.distanceTo(target) < 5) {
+			shade.once = false;
+			return target.position();
+		}
+		Vec3 out = foe.mob.position().subtract(him.position());
+		double turn = Math.atan2(out.z, out.x) + 0.7;
+		return him.position().add(Math.cos(turn) * 4.5, 0, Math.sin(turn) * 4.5);
+	};
+
+	/** What gets out of him. A bigger one only takes longer: the same arm, the same dash. */
+	private static Kind shade(String id, double health, double reach, double wide, double high) {
+		return new Kind(id, "Manifestation", fights("Skirmisher", Archetype.Role.FRONT, health, 0, 0.27, 0.3, 0, reach * 0.75, LOST, CLOSE, 0, 24, floor -> List.of(
+				cone(move("swipe", 0.75, 1.5), 110, reach, 12, 0.35, NOTHING).weight(1.4),
+				run(move("dash", 0.7, 1.7), 0.35, wide, 5, 14, 0.8).every(70))), id).body(wide, high, 1, 2).dies(1.5)
+				.made(Blocks.SCULK, SoundEvents.SCULK_BLOCK_HIT, SoundEvents.SCULK_SHRIEKER_BREAK, SoundEvents.SCULK_BLOCK_STEP);
+	}
+
+	public static final Kind CLUSTER = shade("cluster", 0.5, 2.6, 1.5, 1.7), ENTANGLED = shade("entangled", 1.5, 3.1, 2, 2.6), MASS = shade("mass", 4.5, 4, 3.2, 4);
+	static final List<Kind> SHADES = List.of(CLUSTER, ENTANGLED, MASS);
+
+	/** What can be broken in his library. Hits count there, not how hard they are. */
+	private static Kind thing(String id, double wide, double high, Block bits, SoundEvent hurt, SoundEvent dies, String... looks) {
+		return new Kind("book_" + id, "", Archetype.BRUISER, looks).body(wide, high, 1, 1).dies(1).made(bits, hurt, dies, SoundEvents.WOOD_STEP);
+	}
+
+	static final Kind SHELF = thing("shelf", 4, 6, Blocks.BOOKSHELF, SoundEvents.CHISELED_BOOKSHELF_HIT, SoundEvents.CHISELED_BOOKSHELF_BREAK, "book_shelf_0a", "book_shelf_0b", "book_shelf_0c", "book_shelf_1a", "book_shelf_1b", "book_shelf_1c", "book_shelf_2a",
+			"book_shelf_2b", "book_shelf_2c", "book_shelf_3a", "book_shelf_3b", "book_shelf_3c"), TABLE = thing("table", 2.8, 2.2, Blocks.DARK_OAK_PLANKS, SoundEvents.WOOD_HIT, SoundEvents.WOOD_BREAK, "book_table_0", "book_table_1", "book_table_2"),
+			JAR = thing("jar", 1.8, 3.6, Blocks.GLASS, SoundEvents.GLASS_HIT, SoundEvents.GLASS_BREAK, "book_jar_0", "book_jar_1", "book_jar_2"), ORRERY = thing("orrery", 2.4, 4, Blocks.GOLD_BLOCK, SoundEvents.COPPER_HIT, SoundEvents.COPPER_BREAK, "book_orrery_0", "book_orrery_1",
+					"book_orrery_2"), LADDER = thing("ladder", 1.6, 6, Blocks.LADDER, SoundEvents.LADDER_HIT, SoundEvents.LADDER_BREAK, "book_ladder_0", "book_ladder_1"),
+			STAND = thing("stand", 1.1, 2.9, Blocks.CANDLE, SoundEvents.CHAIN_HIT, SoundEvents.CHAIN_BREAK, "book_stand_0", "book_stand_1");
+	/** The book he holds up in Scripture of Ruin, and the hands that hold on to someone in Abyssal Grasp. */
+	static final Kind BOOK = new Kind("scripture", "Scripture", Archetype.BRUISER, "open_book").body(1.3, 1.1, 1.6, 1).dies(1).made(Blocks.BOOKSHELF, SoundEvents.CHISELED_BOOKSHELF_HIT, SoundEvents.CHISELED_BOOKSHELF_BREAK, SoundEvents.WOOL_STEP);
+
 	public static final Kind SERAPH = new Kind("hanged_seraph", "The Hanged Seraph", Archetype.BRUISER, "seraph_0", "seraph_1", "seraph_2", "seraph_3", "seraph_4", "seraph_5").body(2.6, 6.4, 1, 3.4).dies(8)
 			.made(Blocks.STONE_BRICKS, SoundEvents.STONE_HIT, SoundEvents.VINE_BREAK, SoundEvents.ROOTED_DIRT_STEP);
 	public static final Kind AMALGAM = new Kind("amalgam", "The Reclaimed", Archetype.BRUISER, "amalgam").body(5.4, 9, 0.88, 1.88 * 0.88).dies(1)
@@ -1410,12 +1452,16 @@ public final class Beasts {
 
 	/** Models nobody fights: they stand around, or belong to a scene. */
 	private static final List<String> SCENERY = List.of("seraph_rest", "spear", "spillar", "throne", "creatures", "ballroom", "ballroom_clock", "vessel_root", "cloth_side", "cloth_great", "great_mirror", "shard",
-			"dial_1", "dial_2", "dial_3", "locks", "loose", "gaze");
+			"dial_1", "dial_2", "dial_3", "locks", "loose", "gaze", "elizabeth", "bouquet", "bouquet_withered", "held_book", "scene_floats", "book_seat", "library_0", "library_1", "library_2", "library_chalk", "library_floats", "void_floats",
+			"yard_bench_alive", "yard_bench_dead", "yard_far_alive", "yard_far_dead", "tree_alive", "tree_dead", "tree_void", "void_near", "void_far");
 
 	static {
 		SERAPH.death = "off";
-		KNIGHT.death = WIZARD.death = AMALGAM.death = KNOT.death = AURELIA.death = VESSEL.death = "hidden";
+		KNIGHT.death = WIZARD.death = AMALGAM.death = KNOT.death = AURELIA.death = VESSEL.death = ELIAS.death = BOOK.death = "hidden";
 		CURTAIN.death = "cut";
+		for (Kind thing : List.of(SHELF, TABLE, JAR, ORRERY, LADDER, STAND)) {
+			thing.death = "hidden";
+		}
 		CRYPTWEAVER.death = "burst";
 		CHOIR.death = "death_tear";
 		RELIQUARY.death = "death_front";

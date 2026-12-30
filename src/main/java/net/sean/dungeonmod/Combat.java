@@ -59,6 +59,9 @@ public final class Combat {
 			damage *= 1 + hero.shots.headBonus() / 100;
 		}
 		damage = Foe.soften(mob, damage, hit.armor);
+		if (Dungeon.fight() != null) {
+			damage *= Dungeon.fight().soften(hero, mob, hit);
+		}
 		float left = mob.getHealth() * Formulas.SHOWN;
 		mob.damageCooldownTime = 0; // the game skips hits that come too soon after another, and fast moves have to land every one
 		net.minecraft.world.phys.Vec3 moving = mob.getDeltaMovement();

@@ -97,6 +97,11 @@ public abstract class BossFight {
 	void landed(Hero hero, Mob mob, float damage) {
 	}
 
+	/** What a hit on this mob is multiplied by, for fights where it matters where it came from. */
+	float soften(Hero hero, Mob mob, Hit hit) {
+		return 1;
+	}
+
 	/** Whether this player is close to something they can hold on to. */
 	boolean canGrab(ServerPlayer player) {
 		return false;

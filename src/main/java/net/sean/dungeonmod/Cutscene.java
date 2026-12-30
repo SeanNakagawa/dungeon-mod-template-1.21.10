@@ -60,8 +60,32 @@ public final class Cutscene {
 		}
 	}
 
+	/** Moments in a fight where everybody keeps their own eyes. Only the lines and the fades are shown. */
+	private static Cutscene free(String id, double seconds, Object... lines) {
+		Cutscene scene = new Cutscene(id);
+		scene.free = true;
+		scene.ticks = (int) (seconds * 20);
+		for (int i = 0; i < lines.length; i += 4) {
+			int start = (int) (((Number) lines[i]).doubleValue() * 20);
+			scene.lines.add(new Line(start, (int) (((Number) lines[i + 1]).doubleValue() * 20) - start, lines[i + 2] + ": " + lines[i + 3]));
+		}
+		return scene;
+	}
+
+	/** Elias's. The times are the ones his moves in them were made with, and the first scene starts at second 9 of its move. */
+	private static void elias() {
+		free("elias_turning", 10, 1.2, 2.6, "Elias", "What...?", 5, 7.6, "Elias", "Do you have any idea what you're interrupting?", 8, 9.9, "Elias", "Please. I'm working.");
+		free("elias_apparition", 26, 9.4, 11.2, "Elias", "You're here again...", 11.8, 14, "Elias", "I'm getting closer. I know I am.", 14.4, 16, "Elias", "Just a little longer...", 22.6, 25.6, "Elias", "You made her leave.");
+		free("elias_separation", 23, 7.3, 9.6, "Elias", "WHERE ARE YOU?!").fade(196, 10, false).fade(206, 12, true);
+		// Placeholder: what he says at the end of this one isn't decided.
+		free("elias_memory", 32.5, 10.6, 12, "Elias", "Elizabeth...", 14, 16.2, "Elizabeth", "Elias, are these for me?", 18.2, 20.4, "Elizabeth", "I thought you'd never ask.", 28.4, 31.4, "Elias", "...").fade(632, 16, false);
+		free("elias_reunion", 57, 9, 11.2, "Elizabeth", "It's time, my love.", 11.8, 14.4, "Elias", "I can do this. I can bring you back...", 14.6, 17.2, "Elias", "We can have the life we were meant to have...", 18.4, 21.8, "Elizabeth",
+				"You don't have to anymore. Come home.", 40.4, 43, "Elias", "I'm coming, my love.").fade(892, 28, false).fade(924, 34, true);
+	}
+
 	static {
 		films();
+		elias();
 		// Placeholder: the same shots for every boss, with its own name.
 		for (Bosses.Boss boss : Bosses.ALL) {
 			if (boss.id().equals("throne_knight")) { // down the whole hall first
@@ -79,6 +103,11 @@ public final class Cutscene {
 				get("aurelia_fall").fade(0, 8, true);
 				get("aurelia_mirror").fade(0, 6, true);
 				get("aurelia_death").fade(0, 8, true).fade(168, 12, false);
+				continue;
+			}
+			if (boss.id().equals("elias")) { // Placeholder: his opening is still to be made. Down the library to where he works
+				new Cutscene("intro_elias").fade(22, 14, true).shot(95, 0, 4.2, 24, 0, 5, -24, -5, 3.6, 6, 0, 4.6, -24)
+						.shot(75, 6, 3.2, -9, 0, 3.6, -24, 3.4, 3, -14, 0, 3.4, -24).title(108, 50, boss.name(), boss.title()).fade(162, 8, false);
 				continue;
 			}
 			if (boss.id().equals("hollow_stag") || boss.id().equals("reliquary")) { // these don't fit in the usual picture
@@ -104,6 +133,8 @@ public final class Cutscene {
 	public float[][] view;
 	/** Something that happened long ago. */
 	public boolean memory;
+	/** Everyone keeps their own camera, and can walk around. */
+	public boolean free;
 	public int ticks;
 
 	public Cutscene(String id) {

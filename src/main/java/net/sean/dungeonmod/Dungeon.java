@@ -94,6 +94,13 @@ public final class Dungeon {
 	private Dungeon() {
 	}
 
+	/** Everywhere a run can take place. */
+	private static List<net.minecraft.world.phys.AABB> places() {
+		List<net.minecraft.world.phys.AABB> all = new ArrayList<>(List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds(), Ballroom.bounds()));
+		all.addAll(Library.bounds());
+		return all;
+	}
+
 	/** Whether the rooms and the arena are held in memory. Without that the game puts away far off enemies, and they'd look beaten. */
 	private static boolean kept = true;
 
@@ -102,7 +109,7 @@ public final class Dungeon {
 			return;
 		}
 		kept = on;
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds(), Ballroom.bounds())) {
+		for (net.minecraft.world.phys.AABB place : places()) {
 			for (int x = (int) Math.floor(place.minX) >> 4; x <= (int) Math.floor(place.maxX) >> 4; x++) {
 				for (int z = (int) Math.floor(place.minZ) >> 4; z <= (int) Math.floor(place.maxZ) >> 4; z++) {
 					level.setChunkForced(x, z, on);
@@ -581,6 +588,8 @@ public final class Dungeon {
 				int slice = slices++ - Rooms.ARENA_SLICES;
 				if (floor == Ballroom.FLOOR) {
 					Ballroom.build(level, slice);
+				} else if (floor == Library.FLOOR) {
+					Library.build(level, slice);
 				} else {
 					Hall.build(level, slice);
 				}
@@ -596,7 +605,7 @@ public final class Dungeon {
 		if (timer > 0) {
 			return;
 		}
-		for (net.minecraft.world.phys.AABB place : List.of(Rooms.bounds(), Rooms.arenaBounds(), Hall.bounds(), Ballroom.bounds())) {
+		for (net.minecraft.world.phys.AABB place : places()) {
 			level.getEntitiesOfClass(Mob.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(ItemEntity.class, place).forEach(Entity::discard);
 			level.getEntitiesOfClass(Actor.class, place).forEach(Entity::discard);
@@ -841,30 +850,35 @@ public final class Dungeon {
 		return true;
 	}
 
-	// ---- Where the boss is. Floors 8 and 10 have a room of their own, see Ballroom and Hall ----
+	// ---- Where the boss is. Floors 8, 9 and 10 have a room of their own, see Ballroom, Library and Hall ----
 
 	private static int arenaSlices() {
-		return Rooms.ARENA_SLICES + (floor == Layout.FLOORS ? Hall.SLICES : floor == Ballroom.FLOOR ? Ballroom.SLICES : 0);
+		return Rooms.ARENA_SLICES + (floor == Layout.FLOORS ? Hall.SLICES : floor == Ballroom.FLOOR ? Ballroom.SLICES : floor == Library.FLOOR ? Library.SLICES : 0);
 	}
 
 	/** The middle of where the boss of this floor is fought. */
 	public static Vec3 middle() {
-		return floor == Layout.FLOORS ? Hall.MIDDLE : floor == Ballroom.FLOOR ? Ballroom.MIDDLE : Rooms.ARENA;
+		return floor == Layout.FLOORS ? Hall.MIDDLE : floor == Ballroom.FLOOR ? Ballroom.MIDDLE : floor == Library.FLOOR ? Library.now().middle : Rooms.ARENA;
 	}
 
 	static Vec3 arenaSpawn() {
-		return floor == Layout.FLOORS ? Hall.SPAWN : floor == Ballroom.FLOOR ? Ballroom.SPAWN : Rooms.ARENA_SPAWN;
+		return floor == Layout.FLOORS ? Hall.SPAWN : floor == Ballroom.FLOOR ? Ballroom.SPAWN : floor == Library.FLOOR ? Library.spawn() : Rooms.ARENA_SPAWN;
 	}
 
 	/** Where the way out opens. */
 	public static Vec3 exit() {
-		return floor == Layout.FLOORS ? Hall.EXIT : floor == Ballroom.FLOOR ? Ballroom.EXIT : Rooms.EXIT;
+		return floor == Layout.FLOORS ? Hall.EXIT : floor == Ballroom.FLOOR ? Ballroom.EXIT : floor == Library.FLOOR ? Library.ROOM.at(0, 0, 29) : Rooms.EXIT;
 	}
 
 	/** Puts someone somewhere, looking toward the throne. */
 	static void place(ServerPlayer player, ServerLevel level, Vec3 at) {
-		send(player, level, at, 0);
+		send(player, level, at, arenaYaw());
 		Hero.of(player).noFallFor(40);
+	}
+
+	/** Which way you look when you come in. */
+	private static float arenaYaw() {
+		return floor == Library.FLOOR ? 180 : 0;
 	}
 
 	/** Nobody survived this. */
@@ -894,13 +908,14 @@ public final class Dungeon {
 		});
 		int i = 0;
 		for (ServerPlayer player : fighters) {
-			send(player, level, arenaSpawn().add((i++ - (fighters.size() - 1) / 2.0) * 2, 0, 0), 0);
+			send(player, level, arenaSpawn().add((i++ - (fighters.size() - 1) / 2.0) * 2, 0, 0), arenaYaw());
 			Hero.of(player).noFallFor(40);
 		}
 		encounters.values().forEach(Encounter::mend);
 		encounters.clear();
 		fighters.forEach(player -> Encounter.show(player, null, ""));
 		Bosses.Boss which = Bosses.forFloor(floor);
+		Library.go(Library.ROOM);
 		boss = which.fight().get();
 		boss.begin(which, level, floor, fighters.size());
 		boss.bodies().forEach(body -> homes.put(body, layout.boss.id));

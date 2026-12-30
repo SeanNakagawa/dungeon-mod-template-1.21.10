@@ -93,7 +93,7 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		float strength = move == null ? 0 : Math.min(1, state.since / 3);
 		if (state.whole) {
 			strength = move == null ? 0 : 1;
-		} else if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst") && !state.move.equals("collapse") && !state.move.equals("off") && !state.move.equals("cut")) {
+		} else if (move != null && !move.loops() && !state.move.startsWith("death") && !state.move.equals("burst") && !state.move.equals("collapse") && !state.move.equals("off") && !state.move.equals("cut") && !state.move.equals("vanish")) {
 			strength = Math.min(strength, Mth.clamp((move.length() - state.seconds) * 5, 0, 1));
 		}
 		Matrix4f[][] pose = moves.pose(state.stance, state.age, state.step, state.going, state.move, state.seconds, strength);

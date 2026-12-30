@@ -20,6 +20,7 @@ public final class CutscenePlayer {
 	private static boolean voted, whole; // nobody skips this one
 	private static CameraType before;
 	private static long ended;
+	private static int held; // how long they've been holding the key that skips a free one
 	private static boolean follows; // right after another one, so the bars are already there
 
 	/** Where the camera is and which way it points. */
@@ -31,6 +32,11 @@ public final class CutscenePlayer {
 
 	public static boolean isPlaying() {
 		return playing != null;
+	}
+
+	/** Whether this one has taken the camera, and with it everything on the screen. */
+	public static boolean holdsCamera() {
+		return playing != null && !playing.free;
 	}
 
 	/** text is "id x y z yaw", or empty to stop. */
@@ -50,14 +56,20 @@ public final class CutscenePlayer {
 		votes = "";
 		voted = false;
 		whole = parts.length > 5;
+		held = 0;
 		before = client.options.getCameraType();
+		if (playing.free) {
+			return;
+		}
 		client.options.setCameraType(CameraType.THIRD_PERSON_BACK); // so you can see yourself in it
 		client.gui.setScreen(null);
 	}
 
 	static void stop() {
 		if (playing != null) {
-			Minecraft.getInstance().options.setCameraType(before);
+			if (!playing.free) {
+				Minecraft.getInstance().options.setCameraType(before);
+			}
 			playing = null;
 			ended = net.minecraft.util.Util.getMillis();
 		}
@@ -76,6 +88,20 @@ public final class CutscenePlayer {
 			stop();
 			return;
 		}
+		if (playing.free) { // they can still walk and jump, so skipping takes something they wouldn't do by accident
+			held = client.options.keyShift.isDown() ? held + 1 : 0;
+			if (held >= 30 && !voted && !whole) {
+				voted = true;
+				ClientPlayNetworking.send(new Net.Act("skip", ""));
+			}
+			for (KeyMapping key : new KeyMapping[] {client.options.keyAttack, client.options.keyUse}) {
+				key.setDown(false);
+				while (key.consumeClick()) {
+					continue;
+				}
+			}
+			return;
+		}
 		if (client.options.keyJump.isDown() && !voted && !whole) { // your own vote, whoever else already pressed it
 			voted = true;
 			ClientPlayNetworking.send(new Net.Act("skip", ""));
@@ -84,7 +110,7 @@ public final class CutscenePlayer {
 	}
 
 	public static View view(float partial) {
-		if (playing == null) {
+		if (!holdsCamera()) {
 			return null;
 		}
 		float now = Math.min(playing.ticks - 0.01F, tick + partial);
@@ -140,12 +166,14 @@ public final class CutscenePlayer {
 		}
 		float now = tick + partial;
 		int wide = graphics.guiWidth(), high = graphics.guiHeight();
-		int bar = Math.round(high * 0.12F * (follows ? 1 : Math.min(1, now / 8)));
+		int bar = playing.free ? high / 10 : Math.round(high * 0.12F * (follows ? 1 : Math.min(1, now / 8)));
 		if (playing.memory) { // a little faded, like an old picture
 			graphics.fill(0, 0, wide, high, 0x38C89A50);
 		}
-		graphics.fill(0, 0, wide, bar, 0xFF000000);
-		graphics.fill(0, high - bar, wide, high, 0xFF000000);
+		if (!playing.free) {
+			graphics.fill(0, 0, wide, bar, 0xFF000000);
+			graphics.fill(0, high - bar, wide, high, 0xFF000000);
+		}
 		for (Cutscene.Text text : playing.texts) {
 			float age = now - text.start();
 			if (age < 0 || age > text.ticks()) {
@@ -163,7 +191,7 @@ public final class CutscenePlayer {
 				graphics.text(font, line.text(), (wide - long_) / 2, high - bar - 18, 0xFFF0EAD6, false);
 			}
 		}
-		if (!playing.fades.isEmpty() && playing.fades.getFirst().in() && now < playing.fades.getFirst().start()) {
+		if (!playing.free && !playing.fades.isEmpty() && playing.fades.getFirst().in() && now < playing.fades.getFirst().start()) {
 			graphics.fill(0, 0, wide, high, 0xFF000000); // still dark while the place loads
 		}
 		for (Cutscene.Fade fade : playing.fades) {
@@ -175,7 +203,7 @@ public final class CutscenePlayer {
 		if (whole) {
 			return;
 		}
-		String skip = (voted ? "Waiting for the others" : "Press " + Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage().getString() + " to skip") + (votes.isEmpty() ? "" : ", " + votes + " ready");
+		String skip = (voted ? "Waiting for the others" : (playing.free ? "Hold " : "Press ") + (playing.free ? Minecraft.getInstance().options.keyShift : Minecraft.getInstance().options.keyJump).getTranslatedKeyMessage().getString() + " to skip") + (votes.isEmpty() ? "" : ", " + votes + " ready");
 		graphics.text(font, skip, wide - font.width(skip) - 10, high - Math.max(12, bar / 2 + 4), 0xFFC3B2D1, true);
 	}
 }

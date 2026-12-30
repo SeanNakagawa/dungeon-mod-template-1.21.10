@@ -1,6 +1,5 @@
 package net.sean.dungeonmod;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -414,119 +413,6 @@ final class BossFights {
 		@Override
 		protected String hint() {
 			return buried.isEmpty() ? "Bring them down close together" : "The other one digs him out in " + (buried.values().iterator().next() + 19) / 20 + "s";
-		}
-	}
-
-	/** Floor 10. High up he can't be reached, and everything in the room is his. When he comes down, so can his health. */
-	static final class Magister extends BossFight {
-		private static final int ABOVE = 460, BELOW = 260;
-		private static final Vec3 STAGE = MIDDLE.add(0, 6, 17);
-		private boolean down;
-		private int clock = ABOVE;
-		private final List<Vec3> pools = new ArrayList<>();
-
-		@Override
-		protected void start() {
-			BlockPos base = BlockPos.containing(STAGE);
-			for (int x = -4; x <= 4; x++) {
-				for (int z = -3; z <= 3; z++) {
-					if (Math.hypot(x, z * 1.3) > 4.6) {
-						continue;
-					}
-					for (int h = 1; h <= 6; h++) {
-						boolean top = h == 1;
-						level.setBlock(base.offset(x, -h, z), (top ? (x + z) % 2 == 0 ? Blocks.POLISHED_DEEPSLATE : Blocks.CRYING_OBSIDIAN : Math.abs(x) == 4 || Math.abs(z) == 3 ? Blocks.MOSSY_STONE_BRICKS : Blocks.STONE_BRICKS).defaultBlockState(), 2);
-					}
-				}
-			}
-			body(EntityTypes.EVOKER, STAGE, 1.05, 1.7, 0.27, ItemStack.EMPTY);
-			above();
-		}
-
-		private void above() {
-			int violet = 0x9B7BFF;
-			boolean late = main().getHealth() < main().getMaxHealth() * 0.5F;
-			Brain.of(main()).seal(true).pause(late ? 16 : 26).only(1, Attacks.barrage(late ? 6 : 4, 14, 2.8, 28, violet), Attacks.volley(20, late ? 9 : 6, 70, 3, 22, violet), pool(late ? 4 : 2).every(120), Attacks.summon(late ? 4 : 3).every(200));
-		}
-
-		private void below() {
-			int violet = 0x9B7BFF;
-			boolean late = main().getHealth() < main().getMaxHealth() * 0.5F;
-			Brain.of(main()).seal(false).pause(late ? 14 : 22).only(1, Attacks.swipe(18, 130, 6, 30), Attacks.shockwave(24, late ? 4 : 3, 3.4, 32), Attacks.slam(22, 5, 36), Attacks.volley(18, 14, 360, late ? 4 : 2, 20, violet));
-		}
-
-		/** Leaves something on the floor you don't want to stand in. */
-		private Attack pool(int many) {
-			return new Attack("pools", 24, 4, 16).onWarn(brain -> {
-				pools.clear();
-				for (int i = 0; i < many; i++) {
-					ServerPlayer near = brain.players().isEmpty() ? null : brain.players().get(i % brain.players().size());
-					Vec3 at = near == null ? MIDDLE : near.position().add(brain.mob.getRandom().nextGaussian() * 3 * Math.min(1, i), 0, brain.mob.getRandom().nextGaussian() * 3 * Math.min(1, i));
-					pools.add(new Vec3(at.x, Places.FLOOR, at.z));
-					Net.mark(level, Area.circle(at.x, at.z, 3), Places.FLOOR, 24, Net.HARM, true);
-				}
-			}).onStrike(brain -> {
-				for (Vec3 pool : List.copyOf(pools)) {
-					Area area = Area.circle(pool.x, pool.z, 3);
-					Net.mark(level, area, Places.FLOOR, 140, Net.HARM, false);
-					for (int pulse = 0; pulse < 14; pulse++) {
-						brain.after(pulse * 10, () -> {
-							spark(this, pool.add(0, 0.3, 0), 0x5A2A8A, 6, 1);
-							for (ServerPlayer player : players()) {
-								if (area.contains(player.getX(), player.getZ(), 0.1) && player.getY() < Places.FLOOR + 2) {
-									brain.hurt(player, 9, Vec3.ZERO);
-									Status.put(player, Status.CURSED, 60, 1, 0, null);
-								}
-							}
-						});
-					}
-				}
-			});
-		}
-
-		@Override
-		protected void tick() {
-			Mob mob = main();
-			clock--;
-			// Clearing the room brings him down early.
-			if (!down && clock < ABOVE - 160 && helpers() == 0 && clock > 30 && !players().isEmpty() && called) {
-				clock = 30;
-			}
-			called |= helpers() > 0;
-			if (clock <= 0) {
-				down = !down;
-				called = false;
-				clock = down ? BELOW : ABOVE;
-				Vec3 to = down ? MIDDLE : STAGE;
-				level.sendParticles(ParticleTypes.REVERSE_PORTAL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 0.5, 1, 0.5, 0.1);
-				mob.teleportTo(to.x, to.y, to.z);
-				level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + 1, to.z, 40, 0.5, 1, 0.5, 0.1);
-				level.playSound(null, BlockPos.containing(to), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 3, 0.5F);
-				if (down) {
-					below();
-					say("The Magister descends", "He can be hurt down here");
-					Spell.ripple(level, MIDDLE, 6, boss.color());
-				} else {
-					above();
-					say("He goes back up", "Deal with his students");
-				}
-			}
-			if (down) {
-				chase(mob, 3);
-			} else {
-				mob.getNavigation().stop();
-				mob.snapTo(STAGE.x, STAGE.y, STAGE.z, mob.getYRot(), mob.getXRot());
-				if (ticks % 5 == 0) {
-					Brain.of(mob).face();
-				}
-			}
-		}
-
-		private boolean called;
-
-		@Override
-		protected String hint() {
-			return down ? "He's down here for " + (clock + 19) / 20 + "s" : called ? "Beat his students to bring him down" : "Dodge, and wait for him to come down";
 		}
 	}
 }

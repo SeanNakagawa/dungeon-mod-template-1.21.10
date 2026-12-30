@@ -74,7 +74,7 @@ public class ExpansionTest extends SystemsTest {
 			step("run screen", this::runScreen);
 			leave();
 			for (Bosses.Boss boss : Bosses.ALL) {
-				if (boss.floor() > 1 && !List.of("hollow_stag", "reliquary", "aurelia", "hanged_seraph", "throne_knight").contains(boss.id())) { // those have their own tests
+				if (boss.floor() > 1 && !List.of("hollow_stag", "reliquary", "aurelia", "elias", "hanged_seraph", "throne_knight").contains(boss.id())) { // those have their own tests
 					step("boss " + boss.name(), () -> boss(boss));
 				}
 			}
@@ -870,14 +870,6 @@ public class ExpansionTest extends SystemsTest {
 				waitFor(server -> !Brain.isUntouchable(main), 300, "nobody dug him out");
 				check(ask(server -> main.getHealth() > main.getMaxHealth() * 0.3F), "he came back with nothing");
 			}
-			case "magister" -> {
-				check(ask(server -> Brain.isUntouchable(main) && main.getY() > Places.FLOOR + 4), "he should start up high");
-				waitFor(server -> !Brain.isUntouchable(main), 700, "he never came down");
-				context.waitTicks(20);
-				check(ask(server -> main.getY() < Places.FLOOR + 2), "he's hurt up there");
-				shot("e51-" + boss.id() + "-down");
-				waitFor(server -> Brain.isUntouchable(main), 400, "he never went back up");
-			}
 			default -> {
 			}
 		}
@@ -895,7 +887,7 @@ public class ExpansionTest extends SystemsTest {
 		check(ask(server -> hero(server).progress.bosses.get(boss.id())) == beaten + 1, "the collection didn't count it");
 		context.waitTicks(76);
 		screen(one -> one instanceof ResultsScreen, "no results, but " + context.computeOnClient(client -> String.valueOf(client.gui.screen())) + " at " + ask(server -> Dungeon.phase() + " with " + player(server).getHealth() + (player(server).isSpectator() ? " as a spectator" : "")));
-		if (boss.floor() == 9) {
+		if (boss.floor() == 7) {
 			shot("e53-results");
 		}
 		context.setScreen(() -> null);

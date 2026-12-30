@@ -4,6 +4,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.client.CutscenePlayer;
+import org.joml.Quaternionf;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,6 +26,10 @@ public abstract class CameraMixin {
 
 	@Shadow
 	private float xRot, yRot;
+
+	@Shadow
+	@Final
+	private Quaternionf rotation;
 
 	@Shadow
 	protected abstract void setPosition(Vec3 position);
@@ -66,6 +72,10 @@ public abstract class CameraMixin {
 		float recoil = view == null && entity == net.minecraft.client.Minecraft.getInstance().player ? net.sean.dungeonmod.client.Sights.recoil(partial) : 0;
 		if (recoil > 0) { // only the picture
 			setRotation(yRot, Math.max(-90, xRot - recoil));
+		}
+		float tilt = view == null ? net.sean.dungeonmod.client.Rites.tilt(partial) : 0;
+		if (tilt != 0) { // the room bends, but you still aim where you look
+			rotation.rotateZ(tilt);
 		}
 	}
 }
