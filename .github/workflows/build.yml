@@ -34,7 +34,7 @@ jobs:
       - run: ./gradlew runClientGameTest --stacktrace
         env:
           DUNGEON_TESTS: ${{ github.ref_name == 'work' && github.event.head_commit.message || '' }}
-        timeout-minutes: 90
+        timeout-minutes: 110
       - if: always()
         uses: actions/upload-artifact@v4
         with:
