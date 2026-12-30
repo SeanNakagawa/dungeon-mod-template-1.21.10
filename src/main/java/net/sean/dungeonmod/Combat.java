@@ -71,9 +71,11 @@ public final class Combat {
 		boolean cold = hit.status == Status.CHILL || hit.status == Status.FREEZE, hot = hit.status == Status.BURN;
 		boolean magic = hit.kind == Formulas.Kind.MAGIC, blood = magic && hit.school == School.BLOOD;
 		int icon = !magic ? NO_ICON : cold ? FROST_ICON : hot ? FIRE_ICON : schoolIcon(hit.school);
-		Net.number(level, mob, Math.max(1, Math.round(damage)), enhanced ? ENHANCED : head ? HEAD : crit ? CRIT : NORMAL,
-				enhanced ? 0xFF5AD2 : head ? 0xFF8A3A : crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
-				blood ? BLOOD_ICON : icon);
+		if (!(mob instanceof Beast beast && beast.kind().label.isEmpty())) { // how hard you hit a bookshelf means nothing
+			Net.number(level, mob, Math.max(1, Math.round(damage)), enhanced ? ENHANCED : head ? HEAD : crit ? CRIT : NORMAL,
+					enhanced ? 0xFF5AD2 : head ? 0xFF8A3A : crit ? 0xFFD23F : magic && cold ? Status.CHILL.color : magic && hot ? Status.BURN.color : magic ? brighten(hit.school.color) : 0xFFFFFF,
+					blood ? BLOOD_ICON : icon);
+		}
 		if (hit.kind == Formulas.Kind.PROJECTILE && !hit.proc) { // for the marks around the crosshair
 			Net.tell(player, "hit", (enhanced ? 3 : head ? 2 : crit ? 1 : 0) + (mob.isDeadOrDying() ? " kill" : ""));
 		}

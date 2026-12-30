@@ -59,7 +59,7 @@ final class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> {
 		state.going = beast.going(partial);
 		state.seconds = beast.seconds(partial);
 		state.since = beast.ticksSince(partial);
-		state.hurt = beast.hurtTime > 0;
+		state.hurt = beast.hurtTime > 0 && !beast.kind().label.isEmpty();
 		state.stance = beast.stance();
 		state.whole = false;
 		state.aura = beast.aura();

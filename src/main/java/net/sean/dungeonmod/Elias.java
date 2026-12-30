@@ -53,7 +53,7 @@ final class Elias extends BeastFights.Fight {
 	}
 
 	private static final Vec3 DESK = Library.ROOM.at(0, 1.45, -24.1);
-	private static final double INTERRUPTED = 0.6;
+	private static final float INTERRUPTED = 0.6F;
 	private static final int BLUE = 0x7FB2EE, RED = 0xB23A48, BLACK = 0x3A0B14, WOOD = 0xC9A25A, LASTS = 1200;
 	/** What a hit has to do, at level 1, to count as a heavy one. Two of those never land within a second. */
 	private static final float HEAVY = 20;
@@ -346,7 +346,7 @@ final class Elias extends BeastFights.Fight {
 	private void fighting() {
 		Mob him = main();
 		if (part == Part.FIRST && him.getHealth() <= him.getMaxHealth() * INTERRUPTED) {
-			him.setHealth(him.getMaxHealth() * (float) INTERRUPTED);
+			him.setHealth(him.getMaxHealth() * INTERRUPTED);
 			apparition();
 			return;
 		}
@@ -1011,7 +1011,7 @@ final class Elias extends BeastFights.Fight {
 		}
 		mob.setHealth(1);
 		if (part == Part.FIRST) {
-			mob.setHealth(mob.getMaxHealth() * (float) INTERRUPTED); // it can't be skipped
+			mob.setHealth(mob.getMaxHealth() * INTERRUPTED); // it can't be skipped
 		} else if (part == Part.SECOND || part == Part.VOID) {
 			boolean second = part == Part.SECOND;
 			next(second ? Part.SEPARATION : Part.REUNION);
@@ -1030,7 +1030,7 @@ final class Elias extends BeastFights.Fight {
 
 	@Override
 	protected List<Double> marks() {
-		return part == Part.STUDY ? List.of(LEAKS[0], LEAKS[1], LEAKS[2]) : part == Part.FIRST ? List.of(INTERRUPTED) : part == Part.VOID ? List.of(0.5) : List.of();
+		return part == Part.STUDY ? List.of(LEAKS[0], LEAKS[1], LEAKS[2]) : part == Part.FIRST ? List.of(0.6) : part == Part.VOID ? List.of(0.5) : List.of();
 	}
 
 	@Override
@@ -1065,7 +1065,7 @@ final class Elias extends BeastFights.Fight {
 	public void hurry() {
 		switch (part) {
 			case STUDY -> noise = ENOUGH;
-			case FIRST -> main().setHealth(main().getMaxHealth() * (float) INTERRUPTED);
+			case FIRST -> main().setHealth(main().getMaxHealth() * INTERRUPTED);
 			case SECOND, VOID -> main().hurtServer(level, level.damageSources().genericKill(), 1000000);
 			case YARD -> since = LASTS;
 			default -> {

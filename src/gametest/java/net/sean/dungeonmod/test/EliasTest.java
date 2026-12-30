@@ -260,7 +260,7 @@ public class EliasTest extends BeastTest {
 			hit(book, 1);
 			context.waitTicks(4);
 		}
-		expect(ask(server -> book.isRemoved() && !Brain.of(him).isAttacking()), "the book should have closed");
+		expect(book != null && ask(server -> book.isRemoved() && !Brain.of(him).isAttacking()), "the book should have closed");
 
 		// Everything that gets out of him, close by.
 		stand(4, 0, 8, 0, 1.6, 0);

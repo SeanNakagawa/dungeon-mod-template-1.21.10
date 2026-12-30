@@ -339,7 +339,7 @@ final class Overlay {
 		if (on == null) {
 			on = friend;
 		}
-		if (on == null || on instanceof net.minecraft.world.entity.npc.villager.Villager || on instanceof net.sean.dungeonmod.Beast beast && beast.move().equals("hidden")) {
+		if (on == null || on instanceof net.minecraft.world.entity.npc.villager.Villager || on instanceof net.sean.dungeonmod.Beast beast && (beast.move().equals("hidden") || beast.kind().label.isEmpty())) {
 			return;
 		}
 		boolean boss = !ClientState.boss.name.isEmpty() && !(on instanceof Player) && on.getMaxHealth() > 60 && on.getCustomName() != null && ClientState.boss.name.startsWith(on.getName().getString());
