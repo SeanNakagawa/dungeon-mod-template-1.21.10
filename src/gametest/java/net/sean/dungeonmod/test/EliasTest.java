@@ -69,6 +69,7 @@ public class EliasTest extends BeastTest {
 	/** Turns to a place on the plan from wherever they are. */
 	private void watchAt(double x, double y, double z) {
 		Vec3 eye = ask(server -> player(server).getEyePosition());
+		Library.Place place = List.of(Library.ROOM, Library.YARD, Library.VOID).stream().min(java.util.Comparator.comparingDouble(one -> one.middle.distanceTo(eye))).orElseThrow(); // scenes take you along
 		look(place.at(x, y, z).subtract(eye));
 	}
 
@@ -161,6 +162,7 @@ public class EliasTest extends BeastTest {
 		waitFor(server -> !Cutscenes.isPlaying(), 200, "the intro never ended");
 		sturdy(true);
 		camera(CameraType.FIRST_PERSON);
+		shot("l0-intro-3");
 		expect(part().equals("STUDY"), "he should be working");
 		expect(things("book_") == 56, "the library is missing something: " + things("book_"));
 
@@ -232,6 +234,14 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(2);
 		expect(part().equals("FIRST") && things("book_") == 0 && actors("book_") >= 55, "what's left of the library should stay: " + actors("book_"));
 		server(server -> Brain.of(him).quiet());
+		stand(0, 0, 2.6, 0, 1.6, 0);
+		server(server -> {
+			him.teleportTo(place.middle.x, place.middle.y, place.middle.z);
+			him.setYRot(0);
+			him.yBodyRot = him.yHeadRot = 0;
+		});
+		context.waitTicks(12);
+		shot("m0-close");
 		stage(him, "m1", "rift", 9, ticks(16, 28, 36, 48, 60), "gravitic", 8, ticks(24, 38, 48, 62), "runes", 8, ticks(18, 32, 74, 90, 110), "spatial", 9, ticks(20, 40), "discharge", 6, ticks(12, 21, 25), "ward", 7, ticks(20, 60, 104));
 		stand(6, 0, 9, 0, 3, -20);
 		server(server -> Status.put(player(server), Status.WARPED, 100, 1, 0, null));
@@ -289,7 +299,7 @@ public class EliasTest extends BeastTest {
 		server(server -> Combat.hit(hero(server), him, Hit.melee(100000)));
 		context.waitTicks(4);
 		expect(ask(server -> him.isAlive()) && part().equals("YARD"), "he can't be beaten here");
-		stand(-5, 0, 9, 0, 1.6, 0);
+		stand(-3.4, 0, 0.5, 0, 1.6, -2);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
 		expect(part().equals("MEMORY"), "it never ended");
@@ -317,7 +327,7 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(40);
 		expect(ask(server -> player(server).getHealth()) > whole * 0.98F, "the shadow should have kept them safe");
 		context.waitTicks(60);
-		stand(-3, 0, 7, 1, 1.6, 0);
+		stand(1, 0, 4.4, 1, 1.6, 0);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
 		expect(part().equals("REUNION"), "he should have stopped");
@@ -361,6 +371,7 @@ public class EliasTest extends BeastTest {
 		on("FIRST");
 		context.waitTicks(260);
 		shot("s1-first");
+		System.out.println("POWER s1 stands at " + ask(server -> plan(player(server).position())));
 		on("SECOND");
 		context.waitTicks(360);
 		shot("s2-second");

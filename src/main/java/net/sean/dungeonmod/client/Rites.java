@@ -98,11 +98,15 @@ public final class Rites {
 			List<Entity> leaking = new ArrayList<>();
 			for (Entity entity : client.level.entitiesForRendering()) {
 				String look = entity instanceof Beast beast ? beast.move().equals("hidden") || beast.move().equals("vanish") ? "" : beast.look() : entity instanceof Actor actor && !actor.move().startsWith("story") ? actor.look() : "";
+				if (entity instanceof Actor actor) {
+					Sky.sees(actor.look());
+				}
 				if ((look.equals("elias") || look.equals("elias_hollow")) && entity.distanceToSqr(camera) < 60 * 60) {
 					leaking.add(entity);
 				}
 			}
-			if (SHOWN.isEmpty() && leaking.isEmpty()) {
+			boolean sky = Sky.changes();
+			if (SHOWN.isEmpty() && leaking.isEmpty() && !sky) {
 				return;
 			}
 			List<Shown> now = List.copyOf(SHOWN);
@@ -115,6 +119,9 @@ public final class Rites {
 			}
 			collector.submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
 				Pen pen = new Pen(pose, buffer, camera);
+				if (sky) {
+					Sky.draw(pen);
+				}
 				for (Entity entity : leaking) {
 					Vec3 at = entity.getPosition(partial);
 					float yaw = entity instanceof LivingEntity living ? Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot) : entity.getYRot();
@@ -130,6 +137,69 @@ public final class Rites {
 				}
 			});
 		});
+	}
+
+	/** His places aren't under the game's own sky. This hangs in front of it, and the scenery says which one it is. */
+	private static final class Sky {
+		private static final float AWAY = 250;
+		private static final int AROUND = 28;
+		/** How high each ring is, from straight down to straight up. The horizon gets most of them. */
+		private static final float[] RINGS = {-1, -0.7F, -0.45F, -0.3F, -0.2F, -0.12F, -0.05F, 0.02F, 0.09F, 0.16F, 0.24F, 0.34F, 0.5F, 0.75F, 1};
+		private static final int LIBRARY = 0x17151A, ALIVE = 0xF0D9B4, DEAD = 0xAEB0B8, NOTHING = 0x030305;
+		private static String seen = "";
+		private static long last, before;
+		private static float r, g, b, glow, blood;
+
+		static void sees(String look) {
+			String now = look.startsWith("library_") ? "library" : look.equals("yard_far_alive") ? "alive" : look.equals("yard_far_dead") ? "dead" : look.startsWith("void_") ? "void" : "";
+			if (!now.isEmpty()) {
+				seen = now;
+				last = Util.getMillis();
+			}
+		}
+
+		static boolean changes() {
+			long now = Util.getMillis();
+			if (now - last > 1500) { // it stays for a moment, so nothing flashes while a place is put away
+				before = 0;
+				return false;
+			}
+			int want = switch (seen) {
+				case "alive" -> ALIVE;
+				case "dead" -> DEAD;
+				case "void" -> NOTHING;
+				default -> LIBRARY;
+			};
+			boolean nothing = seen.equals("void");
+			float much = before == 0 ? 1 : Math.min(1, (now - before) / 700F);
+			before = now;
+			r += ((want >> 16 & 255) - r) * much;
+			g += ((want >> 8 & 255) - g) * much;
+			b += ((want & 255) - b) * much;
+			glow += ((nothing ? 1 : 0) - glow) * much;
+			blood += ((nothing && !ClientState.boss.name.isEmpty() && ClientState.boss.part < 0.5F ? 1 : 0) - blood) * much;
+			return true;
+		}
+
+		private static int color(float high) {
+			float haze = (float) Math.exp(-Math.pow((high - 0.04) * 3.6, 2)) * glow * 0.85F;
+			float one = Mth.lerp(haze, r, 56 + 20 * blood), two = Mth.lerp(haze, g, 59 - 46 * blood), three = Mth.lerp(haze, b, 76 - 57 * blood);
+			return 0xFF000000 | (int) Mth.clamp(one, 0, 255) << 16 | (int) Mth.clamp(two, 0, 255) << 8 | (int) Mth.clamp(three, 0, 255);
+		}
+
+		static void draw(Pen pen) {
+			for (int ring = 1; ring < RINGS.length; ring++) {
+				float low = RINGS[ring - 1], high = RINGS[ring], lowWide = Mth.sqrt(1 - low * low) * AWAY, highWide = Mth.sqrt(1 - high * high) * AWAY;
+				int under = color(low), over = color(high);
+				for (int i = 0; i < AROUND; i++) {
+					double a = TAU * i / AROUND, c = TAU * (i + 1) / AROUND;
+					pen.far(Math.cos(a) * lowWide, low * AWAY, Math.sin(a) * lowWide, under);
+					pen.far(Math.cos(c) * lowWide, low * AWAY, Math.sin(c) * lowWide, under);
+					pen.far(Math.cos(c) * highWide, high * AWAY, Math.sin(c) * highWide, over);
+					pen.far(Math.cos(a) * highWide, high * AWAY, Math.sin(a) * highWide, over);
+				}
+			}
+		}
 	}
 
 	// ---- What everything's drawn with ----
@@ -151,6 +221,11 @@ public final class Rites {
 
 		private void at(double x, double y, double z, int color) {
 			buffer.addVertex(pose, (float) (x - cx), (float) (y - cy), (float) (z - cz)).setColor(color);
+		}
+
+		/** From where you are, not from the middle of the world. */
+		void far(double x, double y, double z, int color) {
+			buffer.addVertex(pose, (float) x, (float) y, (float) z).setColor(color);
 		}
 
 		private int color(int rgb, double much) {
