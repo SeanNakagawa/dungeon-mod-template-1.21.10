@@ -76,7 +76,7 @@ The levels and all numbers are a first guess.
 
 ### The Vanguard
 
-Another path in the Berserker's tree, all about force: stand in the middle of them, take their hits and give them back. Only its first part is in the game so far. All abilities work with any weapon.
+Another path in the Berserker's tree, all about force: stand in the middle of them, take their hits and give them back. It has no ultimates of its own yet. All abilities work with any weapon.
 
 **Defiance** is its passive. Every awake enemy within 6 blocks that you can see fills one of six notches (a miniboss three, a boss four), and each notch is 3.5% more melee damage and 2.5% less damage taken. It holds for 2 seconds after they're gone.
 
@@ -86,6 +86,17 @@ Another path in the Berserker's tree, all about force: stand in the middle of th
 | Bulldoze | 2 seconds straight through them, A and D steer. Ends in a blow all around you that's stronger for each one you ran into |
 | Power Absorption | Arms up for up to 5 seconds: stops 55% from the front, and what it stops charges your next weapon hit. Press again to lower them |
 | Iron Bastion | On one knee for up to 4 seconds, 70% less damage from everywhere. Everything you took goes back out in one blast. Press again to let go early |
+| Landfall | A long leap where you look, higher the higher you look. Everyone you land in front of is thrown back and charges your next hit |
+| Skybreaker | Straight up, up to 3 seconds in the air to pick a spot, and down on it with a click |
+| Seismic Rupture | A crack in the floor that throws enemies to both sides, with a real stone wall at its end for 6 seconds. It stops you and your shots too |
+| Calibrated Severance | Press right before a hit lands: you take nothing and they take twice as much. Then press again for the next one, up to five times |
+| Defiant Counter | Walk at them behind your weapon. Whoever hits it is kicked away. Press again to stop |
+| Razor Ward | Hold your ground and cut whoever stands in front with blades of air. Press again to stop |
+| Unbreakable | A plate of energy for each enemy near you. Less damage and hard to push, while you do whatever else you like |
+| Guardian's Wall | A wall that stops what comes from the other side. Your team walks and shoots right through |
+| Challenge | Everyone within 8 blocks has to come and fight you |
+| Rally | Teammates near you take less damage, and you hit harder for each of them |
+| Intercept | Your shield around a teammate. If enemies break it, it bursts and charges your next hit |
 
 The energy on your arms shows how much is stored. A full charge adds 2.5 times a normal hit, 2 blocks of reach and a throw, and lasts 6 seconds.
 
@@ -357,7 +368,7 @@ Ready-made: `slam`, `charge`, `shockwave`, `swipe`, `barrage`, `volley`, `summon
 - `Hero.java`: one player's class, stats, mana, cooldowns and the berserker's moves.
 - `Stat.java`, `Formulas.java`, `Combat.java`: the stats, the math, and hits.
 - `Assassin.java`, `Assaults.java`: Velocity, finding a way without passing through walls, and the Assassin's abilities. `client/Gusts.java` draws the wind and afterimages, `client/Calm.java` holds the camera still during the fast ones, and `Sounds.java` has the mod's own sounds, made by `tools/make_sounds.py`.
-- `Vanguard.java`: Defiance, the stored charge, and the Vanguard's abilities. `client/Energy.java` draws the energy on their arms and `client/Force.java` the dust, sparks and stone.
+- `Vanguard.java`: Defiance, the stored charge, and the Vanguard's first abilities. `Upheaval.java` has the big moves, `Bulwark.java` the counters and what they do for a team, and `Walls.java` both walls. `client/Energy.java` draws the energy on their arms, `client/Force.java` the dust, sparks and stone, and `client/Barriers.java` walls and plates.
 - `Gear.java`, `ModItems.java`, `Loot.java`: the items, what they give, and how drops are rolled.
 - `Arms.java`: the shortsword, dagger, flail and longsword, and their right clicks.
 - `Axe.java`: the axe's right click.

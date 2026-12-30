@@ -49,7 +49,7 @@ Class is changed at an NPC in town, not in the K menu.
 - Each step: +3.5% melee damage and 2.5% less damage taken. Full: 21% and 15%.
 - Once they're gone it holds for 2 s, then loses a step a second.
 
-**Stored charge** (Vanguard): what Power Absorption stops charges the next weapon hit. A full charge adds 2.5 times a normal hit, reaches 2 blocks farther and throws enemies about 5 blocks. It lasts 6 s, and a miss doesn't use it up. The arms show it as orange energy: a glow on the hands, then gauntlets and shoulder pads, almost solid when full.
+**Stored charge** (Vanguard): what Power Absorption stops charges the next weapon hit. Landfall and a broken Intercept add to it too. A full charge adds 2.5 times a normal hit, reaches 2 blocks farther and throws enemies about 5 blocks. It lasts 6 s, and a miss doesn't use it up. The arms show it as orange energy: a glow on the hands, then gauntlets and shoulder pads, almost solid when full.
 
 ## Statuses
 Burn, Bleed, Chill, Freeze, Stun, Weak, Exposed, Poison, Slow, Root, Soaked, Cursed. Burn, Bleed, Chill and Poison stack to 5. Icons show on the HUD and over targets.

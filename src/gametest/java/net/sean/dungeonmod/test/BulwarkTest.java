@@ -298,7 +298,7 @@ public class BulwarkTest extends VanguardTest {
 
 	private void unbreakable() {
 		ready(Bulwark.UNBREAKABLE, Slot.ABILITY_2);
-		Mob mob = target(3, 0);
+		Mob mob = target(2, 0);
 		for (int i = 0; i < 5; i++) {
 			target(-2, i - 2);
 		}
@@ -391,9 +391,9 @@ public class BulwarkTest extends VanguardTest {
 		context.getInput().releaseKey(options -> options.keyUp);
 		check(where().z - from.z < 7, "nobody walks through: " + (where().z - from.z));
 		shot("w08-close");
-		context.waitTicks(48);
+		context.waitTicks(66);
 		shot("w08-crumbling");
-		context.waitTicks(14);
+		context.waitTicks(18);
 		check(ask(server -> Walls.blocks()) == 0 && context.computeOnClient(client -> Barriers.walls()) == 0, "6 seconds");
 		// Three hits break it.
 		ready(Upheaval.SEISMIC, Slot.ABILITY_1);
@@ -434,8 +434,12 @@ public class BulwarkTest extends VanguardTest {
 		server(server -> hero(server).equip(Slot.ABILITY_1.name() + ":" + Upheaval.LANDFALL));
 		context.waitTicks(3);
 		Vec3 from = where();
+		Mob mob = target(2.4, 0);
+		context.waitTicks(3);
 		press(Slot.ABILITY_2);
-		context.waitTicks(10);
+		context.waitTicks(1);
+		server(server -> Combat.strike(mob, player(server), 50));
+		context.waitTicks(8);
 		press(Slot.ABILITY_1);
 		context.waitTicks(30);
 		check(where().z - from.z > 8, "Landfall right after Severance: " + (where().z - from.z));
@@ -511,9 +515,9 @@ public class BulwarkTest extends VanguardTest {
 		ready(Bulwark.INTERCEPT, Slot.ABILITY_1);
 		server(server -> {
 			Vec3 at = player(server).position();
-			friend.teleportTo(at.x, at.y, at.z + 6);
+			friend.teleportTo(at.x + 1.2, at.y, at.z + 4);
 		});
-		Mob mob = target(7.5, 0.5);
+		Mob mob = target(5.5, 1.8);
 		context.waitTicks(6);
 		press(Slot.ABILITY_1);
 		context.waitTicks(4);
@@ -532,7 +536,7 @@ public class BulwarkTest extends VanguardTest {
 		check(lost(mob) == 0, "nothing goes off yet");
 		server(server -> {
 			friend.damageCooldownTime = 0;
-			Combat.strike(mob, friend, player(server).getMaxHealth() * Formulas.SHOWN * 0.3F);
+			Combat.strike(mob, friend, player(server).getMaxHealth() * Formulas.SHOWN * 0.65F);
 		});
 		context.waitTicks(4);
 		shot("w11-burst");

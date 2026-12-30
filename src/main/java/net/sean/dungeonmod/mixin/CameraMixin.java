@@ -38,7 +38,7 @@ public abstract class CameraMixin {
 		if (!blocking && high <= 0) {
 			return position;
 		}
-		Vec3 eye = entity.getEyePosition(partial), far = eye.add(position.subtract(eye).scale(blocking ? 1.35 : 1 + 0.2 * high)).add(0, 1.8 * high, 0);
+		Vec3 eye = entity.getEyePosition(partial), far = eye.add(position.subtract(eye).scale(blocking ? 1.35 : 1 + 0.2 * high)).add(0, 2.8 * high, 0);
 		var wall = entity.level().clip(new net.minecraft.world.level.ClipContext(position, far, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
 		return wall.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? far : wall.getLocation().lerp(position, 0.2);
 	}
