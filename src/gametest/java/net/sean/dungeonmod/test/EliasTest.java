@@ -36,6 +36,14 @@ public class EliasTest extends BeastTest {
 		step("skipped", this::skipped);
 	}
 
+	/** Says so and goes on, because there's a lot of him to look at. */
+	private void expect(boolean good, String problem) {
+		if (!good) {
+			problems.add(problem);
+			System.out.println("PROBLEM elias: " + problem);
+		}
+	}
+
 	private String part() {
 		return ask(server -> Dungeon.fight() == null ? "" : Dungeon.fight().part());
 	}
@@ -69,8 +77,8 @@ public class EliasTest extends BeastTest {
 	}
 
 	private void scene(String name, int every, double x, double y, double z) {
-		check(context.computeOnClient(client -> CutscenePlayer.isPlaying()), name + " doesn't play");
-		check(!context.computeOnClient(client -> CutscenePlayer.holdsCamera()), name + " took the camera");
+		expect(context.computeOnClient(client -> CutscenePlayer.isPlaying()), name + " doesn't play");
+		expect(!context.computeOnClient(client -> CutscenePlayer.holdsCamera()), name + " took the camera");
 		int frame = 0;
 		for (int t = 0; t < 1300 && ask(server -> Cutscenes.isPlaying()); t++) {
 			if (t % every == every / 2) {
@@ -80,7 +88,7 @@ public class EliasTest extends BeastTest {
 			}
 			context.waitTick();
 		}
-		check(!ask(server -> Cutscenes.isPlaying()), name + " never ended");
+		expect(!ask(server -> Cutscenes.isPlaying()), name + " never ended");
 	}
 
 	private Vec3 plan(Vec3 at) {
@@ -101,7 +109,7 @@ public class EliasTest extends BeastTest {
 			Brain.of(him).force(attack);
 			return player(server).getHealth();
 		}), least = full;
-		check(ask(server -> Brain.of(him).doing()).equals(attack), "he can't do " + attack + " here");
+		expect(ask(server -> Brain.of(him).doing()).equals(attack), "he can't do " + attack + " here");
 		for (int t = 0; t < 230; t++) {
 			context.waitTick();
 			least = Math.min(least, ask(server -> player(server).getHealth()));
@@ -128,7 +136,7 @@ public class EliasTest extends BeastTest {
 				harmless.add(attack);
 			}
 		}
-		check(harmless.isEmpty(), name + ": these never hit someone standing still: " + harmless);
+		expect(harmless.isEmpty(), name + ": these never hit someone standing still: " + harmless);
 	}
 
 	private static int[] ticks(int... all) {
@@ -153,8 +161,8 @@ public class EliasTest extends BeastTest {
 		waitFor(server -> !Cutscenes.isPlaying(), 200, "the intro never ended");
 		sturdy(true);
 		camera(CameraType.FIRST_PERSON);
-		check(part().equals("STUDY"), "he should be working");
-		check(things("book_") == 53, "the library is missing something: " + things("book_"));
+		expect(part().equals("STUDY"), "he should be working");
+		expect(things("book_") == 56, "the library is missing something: " + things("book_"));
 
 		// The library, before anybody touches it.
 		stand(0, 0, 29, 0, 6, -24);
@@ -180,8 +188,8 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(4);
 		shot("l2-warded");
 		context.waitTicks(20);
-		check(ask(server -> him.getHealth() == him.getMaxHealth()), "he shouldn't be hurt");
-		check(things("book_jar") == jars - 1, "his circle should have broken a jar");
+		expect(ask(server -> him.getHealth() == him.getMaxHealth()), "he shouldn't be hurt");
+		expect(things("book_jar") == jars - 1, "his circle should have broken a jar");
 
 		// A shelf falls apart in steps, and only hits count.
 		Beast shelf = (Beast) ask(server -> Dungeon.mobs().stream().filter(mob -> mob instanceof Beast beast && beast.look().startsWith("book_shelf") && plan(mob.position()).distanceTo(new Vec3(-17.2, 0, 10)) < 1).findFirst().orElse(null));
@@ -191,7 +199,7 @@ public class EliasTest extends BeastTest {
 		hit(shelf, 9000);
 		context.waitTicks(4);
 		hit(shelf, 9000);
-		check(ask(server -> shelf.look()).startsWith("book_shelf_0"), "how hard it is shouldn't matter, or how fast");
+		expect(ask(server -> shelf.look()).startsWith("book_shelf_0"), "how hard it is shouldn't matter, or how fast");
 		for (int i = 1; i < 12; i++) {
 			context.waitTicks(11);
 			hit(shelf, 0.1);
@@ -202,7 +210,7 @@ public class EliasTest extends BeastTest {
 		}
 		context.waitTicks(6);
 		shot("l3-shelf-3");
-		check(ask(server -> shelf.isRemoved()) && actors("book_shelf_3") == 1, "it should lie there now");
+		expect(ask(server -> shelf.isRemoved()) && actors("book_shelf_3") == 1, "it should lie there now");
 		for (int round = 0; round < 60 && ask(server -> Dungeon.mobs().stream().noneMatch(mob -> mob instanceof Beast beast && SHADES.contains(beast.kind()))); round++) {
 			server(server -> List.copyOf(Dungeon.mobs()).stream().filter(mob -> mob instanceof Beast beast && beast.look().startsWith("book_") && plan(mob.position()).z > 8).forEach(mob -> Combat.hit(hero(server), mob, Hit.melee(0.1))));
 			context.waitTicks(11);
@@ -215,14 +223,14 @@ public class EliasTest extends BeastTest {
 		}
 		context.waitTicks(10);
 		shot("l4-leaks-z");
-		check(things("cluster") > 0, "nothing came out of him");
+		expect(things("cluster") > 0, "nothing came out of him");
 		context.waitTicks(80);
 		stand(0, 0, -10, 0, 1.6, -21);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(3);
 		scene("l5-turning", 20, 0, 1.6, -21);
 		context.waitTicks(2);
-		check(part().equals("FIRST") && things("book_") == 0 && actors("book_") >= 52, "what's left of the library should stay: " + actors("book_"));
+		expect(part().equals("FIRST") && things("book_") == 0 && actors("book_") >= 55, "what's left of the library should stay: " + actors("book_"));
 		server(server -> Brain.of(him).quiet());
 		stage(him, "m1", "rift", 9, ticks(16, 28, 36, 48, 60), "gravitic", 8, ticks(24, 38, 48, 62), "runes", 8, ticks(18, 32, 74, 90, 110), "spatial", 9, ticks(20, 40), "discharge", 6, ticks(12, 21, 25), "ward", 7, ticks(20, 60, 104));
 		stand(6, 0, 9, 0, 3, -20);
@@ -232,10 +240,10 @@ public class EliasTest extends BeastTest {
 
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
-		check(part().equals("APPARITION"), "she never came");
+		expect(part().equals("APPARITION"), "she never came");
 		scene("n1-apparition", 40, 2, 2, -1);
 		context.waitTicks(2);
-		check(part().equals("SECOND"), "he should be fighting again");
+		expect(part().equals("SECOND"), "he should be fighting again");
 		server(server -> Brain.of(him).quiet());
 		stage(him, "n2", "rift", 9, ticks(28, 40, 56), "gravitic", 8, ticks(24, 40), "runes", 8, ticks(34, 74, 110), "scripture", 7, ticks(20, 50, 80), "unmaking", 8, ticks(24, 48, 61, 66), "reflection", 9, ticks(24, 34, 46, 80), "read", 5, ticks(20), "sees", 6, ticks(40, 80), "struggle",
 				5, ticks(40), "blink", 6, ticks(5, 14), "ward", 7, ticks(40, 104));
@@ -247,12 +255,12 @@ public class EliasTest extends BeastTest {
 		});
 		context.waitTicks(20);
 		Beast book = (Beast) ask(server -> Dungeon.mobs().stream().filter(mob -> mob instanceof Beast beast && beast.look().equals("open_book")).findFirst().orElse(null));
-		check(book != null, "there's no book");
+		expect(book != null, "there's no book");
 		for (int i = 0; i < 8 && book != null; i++) {
 			hit(book, 1);
 			context.waitTicks(4);
 		}
-		check(ask(server -> book.isRemoved() && !Brain.of(him).isAttacking()), "the book should have closed");
+		expect(ask(server -> book.isRemoved() && !Brain.of(him).isAttacking()), "the book should have closed");
 
 		// Everything that gets out of him, close by.
 		stand(4, 0, 8, 0, 1.6, 0);
@@ -267,28 +275,28 @@ public class EliasTest extends BeastTest {
 		stand(0, 0, 16, 0, 5, -8);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
-		check(part().equals("SEPARATION"), "he should have lost his patience");
+		expect(part().equals("SEPARATION"), "he should have lost his patience");
 		scene("o1-separation", 30, 0, 5, -8);
 		context.waitTicks(2);
 		place = Library.YARD;
-		check(part().equals("YARD") && ask(server -> plan(player(server).position()).length() < 34), "nobody is in the schoolyard");
+		expect(part().equals("YARD") && ask(server -> plan(player(server).position()).length() < 34), "nobody is in the schoolyard");
 		stand(8, 0, 14, 0, 6, -10);
 		context.waitTicks(6);
 		shot("o2-yard");
 		server(server -> Brain.of(him).quiet());
 		stage(him, "o3", "rift", 9, ticks(28, 40, 56), "gravitic", 8, ticks(24, 40), "runes", 8, ticks(34, 74, 100, 116), "discharge", 6, ticks(12, 23, 33), "scripture", 7, ticks(40, 80));
-		check(ask(server -> him.getHealth() > him.getMaxHealth() * 0.9F), "he should be healing");
+		expect(ask(server -> him.getHealth() > him.getMaxHealth() * 0.9F), "he should be healing");
 		server(server -> Combat.hit(hero(server), him, Hit.melee(100000)));
 		context.waitTicks(4);
-		check(ask(server -> him.isAlive()) && part().equals("YARD"), "he can't be beaten here");
+		expect(ask(server -> him.isAlive()) && part().equals("YARD"), "he can't be beaten here");
 		stand(-5, 0, 9, 0, 1.6, 0);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
-		check(part().equals("MEMORY"), "it never ended");
+		expect(part().equals("MEMORY"), "it never ended");
 		scene("p1-memory", 40, 0, 1.6, -2);
 		context.waitTicks(2);
 		place = Library.VOID;
-		check(part().equals("VOID"), "there should be nothing left");
+		expect(part().equals("VOID"), "there should be nothing left");
 		stand(0, 0, 18, 0, 4, -8);
 		context.waitTicks(10);
 		shot("p2-void");
@@ -307,12 +315,12 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(60);
 		shot("q3-shadow");
 		context.waitTicks(40);
-		check(ask(server -> player(server).getHealth()) > whole * 0.98F, "the shadow should have kept them safe");
+		expect(ask(server -> player(server).getHealth()) > whole * 0.98F, "the shadow should have kept them safe");
 		context.waitTicks(60);
 		stand(-3, 0, 7, 1, 1.6, 0);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(4);
-		check(part().equals("REUNION"), "he should have stopped");
+		expect(part().equals("REUNION"), "he should have stopped");
 		for (int frame = 0; ask(server -> Cutscenes.isPlaying()) && frame < 40; frame++) {
 			if (frame > 23) {
 				place = Library.ROOM;
@@ -358,13 +366,13 @@ public class EliasTest extends BeastTest {
 		shot("s2-second");
 		on("YARD");
 		place = Library.YARD;
-		check(ask(server -> plan(player(server).position()).length() < 34), "skipping left them in the library");
-		check(actors("tree_dead") == 1 && actors("tree_alive") == 0, "the tree should be dead");
+		expect(ask(server -> plan(player(server).position()).length() < 34), "skipping left them in the library");
+		expect(actors("tree_dead") == 1 && actors("tree_alive") == 0, "the tree should be dead");
 		context.waitTicks(260);
 		shot("s3-yard");
 		on("VOID");
 		place = Library.VOID;
-		check(ask(server -> plan(player(server).position()).length() < 34), "skipping left them in the yard");
+		expect(ask(server -> plan(player(server).position()).length() < 34), "skipping left them in the yard");
 		context.waitTicks(360);
 		shot("s4-void");
 		server(server -> Dungeon.fight().hurry());

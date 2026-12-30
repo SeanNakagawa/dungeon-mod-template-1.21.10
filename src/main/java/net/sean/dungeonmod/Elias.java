@@ -452,6 +452,7 @@ final class Elias extends BeastFights.Fight {
 			body.setNoAi(true);
 			body.setNoGravity(true);
 			body.setSilent(true);
+			body.noPhysics = true; // it stands in the blocks that stop you, and would suffocate in there
 			turn(body, yaw);
 			Dungeon.set(body, Attributes.MAX_HEALTH, 100000);
 			Dungeon.set(body, Attributes.KNOCKBACK_RESISTANCE, 1);
