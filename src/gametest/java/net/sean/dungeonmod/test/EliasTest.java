@@ -131,8 +131,8 @@ public class EliasTest extends BeastTest {
 		check(harmless.isEmpty(), name + ": these never hit someone standing still: " + harmless);
 	}
 
-	private static int[] at(int... ticks) {
-		return ticks;
+	private static int[] ticks(int... all) {
+		return all;
 	}
 
 	private long things(String look) {
@@ -224,7 +224,7 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(2);
 		check(part().equals("FIRST") && things("book_") == 0 && actors("book_") >= 52, "what's left of the library should stay: " + actors("book_"));
 		server(server -> Brain.of(him).quiet());
-		stage(him, "m1", "rift", 9, at(16, 28, 36, 48, 60), "gravitic", 8, at(24, 38, 48, 62), "runes", 8, at(18, 32, 74, 90, 110), "spatial", 9, at(20, 40), "discharge", 6, at(12, 21, 25), "ward", 7, at(20, 60, 104));
+		stage(him, "m1", "rift", 9, ticks(16, 28, 36, 48, 60), "gravitic", 8, ticks(24, 38, 48, 62), "runes", 8, ticks(18, 32, 74, 90, 110), "spatial", 9, ticks(20, 40), "discharge", 6, ticks(12, 21, 25), "ward", 7, ticks(20, 60, 104));
 		stand(6, 0, 9, 0, 3, -20);
 		server(server -> Status.put(player(server), Status.WARPED, 100, 1, 0, null));
 		context.waitTicks(50);
@@ -237,8 +237,8 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(2);
 		check(part().equals("SECOND"), "he should be fighting again");
 		server(server -> Brain.of(him).quiet());
-		stage(him, "n2", "rift", 9, at(28, 40, 56), "gravitic", 8, at(24, 40), "runes", 8, at(34, 74, 110), "scripture", 7, at(20, 50, 80), "unmaking", 8, at(24, 48, 61, 66), "reflection", 9, at(24, 34, 46, 80), "read", 5, at(20), "sees", 6, at(40, 80), "struggle",
-				5, at(40), "blink", 6, at(5, 14), "ward", 7, at(40, 104));
+		stage(him, "n2", "rift", 9, ticks(28, 40, 56), "gravitic", 8, ticks(24, 40), "runes", 8, ticks(34, 74, 110), "scripture", 7, ticks(20, 50, 80), "unmaking", 8, ticks(24, 48, 61, 66), "reflection", 9, ticks(24, 34, 46, 80), "read", 5, ticks(20), "sees", 6, ticks(40, 80), "struggle",
+				5, ticks(40), "blink", 6, ticks(5, 14), "ward", 7, ticks(40, 104));
 		// It stops when you close the book.
 		stand(0, 0, 6, 0, 1.6, 0);
 		server(server -> {
@@ -276,7 +276,7 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(6);
 		shot("o2-yard");
 		server(server -> Brain.of(him).quiet());
-		stage(him, "o3", "rift", 9, at(28, 40, 56), "gravitic", 8, at(24, 40), "runes", 8, at(34, 74, 100, 116), "discharge", 6, at(12, 23, 33), "scripture", 7, at(40, 80));
+		stage(him, "o3", "rift", 9, ticks(28, 40, 56), "gravitic", 8, ticks(24, 40), "runes", 8, ticks(34, 74, 100, 116), "discharge", 6, ticks(12, 23, 33), "scripture", 7, ticks(40, 80));
 		check(ask(server -> him.getHealth() > him.getMaxHealth() * 0.9F), "he should be healing");
 		server(server -> Combat.hit(hero(server), him, Hit.melee(100000)));
 		context.waitTicks(4);
@@ -293,9 +293,9 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(10);
 		shot("p2-void");
 		server(server -> Brain.of(him).quiet());
-		stage(him, "q1", "voidfall", 9, at(20, 36, 44, 70), "rupture", 7, at(30, 42, 46), "unbound", 9, at(30, 60, 90, 120), "grasp", 7, at(20, 44, 60), "oblivion", 9, at(40, 70, 78, 82), "damned", 8, at(20, 44, 62, 80), "silence", 8, at(40, 62, 80, 118), "pain", 5, at(30));
+		stage(him, "q1", "voidfall", 9, ticks(20, 36, 44, 70), "rupture", 7, ticks(30, 42, 46), "unbound", 9, ticks(30, 60, 90, 120), "grasp", 7, ticks(20, 44, 60), "oblivion", 9, ticks(40, 70, 78, 82), "damned", 8, ticks(20, 44, 62, 80), "silence", 8, ticks(40, 62, 80, 118), "pain", 5, ticks(30));
 		server(server -> him.setHealth(him.getMaxHealth() * 0.4F));
-		stage(him, "q2", "voidfall", 9, at(40, 60), "rupture", 7, at(44, 60), "unbound", 9, at(60, 90), "oblivion", 9, at(50, 74), "damned", 8, at(44, 80), "silence", 8, at(60));
+		stage(him, "q2", "voidfall", 9, ticks(40, 60), "rupture", 7, ticks(44, 60), "unbound", 9, ticks(60, 90), "oblivion", 9, ticks(50, 74), "damned", 8, ticks(44, 80), "silence", 8, ticks(60));
 		// Behind the tree it can't see you.
 		stand(0, 0, -11, 0, 3, 0);
 		float whole = ask(server -> {
