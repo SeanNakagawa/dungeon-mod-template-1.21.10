@@ -62,11 +62,12 @@ public final class Sculpt {
 		texture = DungeonMod.id("textures/entity/" + name + ".png");
 		glow = from.has("glows") ? DungeonMod.id("textures/entity/" + name + "_glow.png") : null;
 		float wide = from.getAsJsonArray("size").get(0).getAsFloat(), high = from.getAsJsonArray("size").get(1).getAsFloat();
+		boolean wound = from.has("wound");
 		Map<String, Integer> numbers = new HashMap<>();
 		Map<String, List<float[]>> sides = new HashMap<>(), glowing = new HashMap<>();
 		for (JsonElement element : from.getAsJsonArray("cubes")) {
 			JsonObject cube = element.getAsJsonObject();
-			(cube.has("glow") ? glowing : sides).computeIfAbsent(cube.get("bone").getAsString(), key -> new ArrayList<>()).addAll(sides(cube, wide, high));
+			(cube.has("glow") ? glowing : sides).computeIfAbsent(cube.get("bone").getAsString(), key -> new ArrayList<>()).addAll(sides(cube, wide, high, wound));
 		}
 		for (JsonElement element : from.getAsJsonArray("bones")) {
 			JsonObject bone = element.getAsJsonObject();
@@ -93,6 +94,7 @@ public final class Sculpt {
 					quad[13 + i * 2] = h;
 				}
 				quad[22] = -1;
+				wind(quad);
 				faces.add(new Face(find(face.get("bone").getAsString()), DungeonMod.id(called + ".png"), DungeonMod.id(called + "_far.png"), quad));
 			}
 		}
@@ -125,7 +127,7 @@ public final class Sculpt {
 	private static final Map<String, Side> SIDES = Map.of("north", new Side(2, -1, 0, 1, -1), "south", new Side(2, 1, 0, 1, 1), "east", new Side(0, 1, 2, 1, -1), "west", new Side(0, -1, 2, 1, 1),
 			"up", new Side(1, 1, 0, 2, 1), "down", new Side(1, -1, 0, 2, 1));
 
-	private static List<float[]> sides(JsonObject cube, float wide, float high) {
+	private static List<float[]> sides(JsonObject cube, float wide, float high, boolean wound) {
 		Vector3f from = vector(cube.getAsJsonArray("a")), to = vector(cube.getAsJsonArray("b")), around = cube.has("o") ? vector(cube.getAsJsonArray("o")) : new Vector3f();
 		Matrix4f turn = new Matrix4f();
 		if (cube.has("rot")) {
@@ -155,9 +157,31 @@ public final class Sculpt {
 			quad[20] = out.x;
 			quad[21] = out.y;
 			quad[22] = out.z;
+			if (wound) {
+				wind(quad);
+			}
 			all.add(quad);
 		}
 		return all;
+	}
+
+	/** The game lights a side by which way round its corners go. The older models have them the wrong way round, so their tops are dark, and they were picked like that. */
+	private static void wind(float[] quad) {
+		Vector3f a = new Vector3f(quad[0], quad[1], quad[2]), b = new Vector3f(quad[3], quad[4], quad[5]).sub(a), c = new Vector3f(quad[6], quad[7], quad[8]).sub(a);
+		if (b.cross(c).dot(quad[20], quad[21], quad[22]) < 0) {
+			swap(quad, 0, 3, 3);
+			swap(quad, 6, 9, 3);
+			swap(quad, 12, 14, 2);
+			swap(quad, 16, 18, 2);
+		}
+	}
+
+	private static void swap(float[] all, int one, int two, int many) {
+		for (int i = 0; i < many; i++) {
+			float keep = all[one + i];
+			all[one + i] = all[two + i];
+			all[two + i] = keep;
+		}
 	}
 
 	int size() {

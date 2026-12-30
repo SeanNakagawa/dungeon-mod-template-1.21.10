@@ -591,12 +591,12 @@ public final class Rites {
 				}
 			}
 			case Rite.WAVE -> { // what the great circle leaves of the room. v: speed along z, how wide, how high, when, how long
-				double u = t - v[7];
-				if (u > 0 && u < v[8] + 0.6) {
-					double at = z + v[3] * ease(u / v[8]) * v[8];
+				double u = t - v[6];
+				if (u > 0 && u < v[7] + 0.6) {
+					double at = z + v[3] * ease(u / v[7]) * v[7];
 					for (int i = 0; i < 620; i++) {
 						double a = rnd(i, 1) * TAU, r = Math.sqrt(rnd(i, 2)), back = rnd(i, step(now * 10), 3) * 7;
-						pen.bit(x + Math.cos(a) * r * v[5], y + Math.abs(v[6] * 0.4 + Math.sin(a) * r * v[6]), at - Math.signum(v[3]) * back, 0.35 + rnd(i, 4) * 0.8, i % 5 == 4 ? 0x5F92DA : COLORS[Rite.WOOD][i % 4], now * 4 + i);
+						pen.bit(x + Math.cos(a) * r * v[4], y + Math.abs(v[5] * 0.4 + Math.sin(a) * r * v[5]), at - Math.signum(v[3]) * back, 0.35 + rnd(i, 4) * 0.8, i % 5 == 4 ? 0x5F92DA : COLORS[Rite.WOOD][i % 4], now * 4 + i);
 					}
 				}
 			}
@@ -835,15 +835,15 @@ public final class Rites {
 
 	/** v: where it stood, how high and wide it was, which way it goes, how far, when, and whether it's stone. */
 	private static void unmake(Pen pen, float[] v, double t, double now, int seed) {
-		double h = v[8], rad = Math.toRadians(v[6]), fx = -Math.sin(rad), fz = Math.cos(rad), falls = part(t, 0, h * 0.6);
-		int[] colors = v[9] > 0 ? STONES : PLANKS;
+		double h = v[7], rad = Math.toRadians(v[5]), fx = -Math.sin(rad), fz = Math.cos(rad), falls = part(t, 0, h * 0.6);
+		int[] colors = v[8] > 0 ? STONES : PLANKS;
 		for (int j = 0; j < 420; j++) {
 			double begun = part(falls, rnd(j, seed) * 0.8, rnd(j, seed) * 0.8 + 0.2), f = t > h ? t - h - rnd(j, 4) * 0.35 : 0;
 			if (begun <= 0 || f > 1.4) {
 				continue;
 			}
 			double hang = ease(part(t, h * 0.4, h)), y = v[1] + mix((1 - rnd(j, seed) * 0.95) * v[3], 0.6 + rnd(j, 5) * 3.4, hang) + Math.sin(now * 3 + j) * 0.08 * hang;
-			double along = rnd(j, seed, 3) * 1.2 + begun * rnd(j, 6) * 1.4 + Math.pow(Math.max(0, f), 1.4) * v[7] * 0.9, across = (rnd(j, seed, 2) - 0.5) * v[4] + (rnd(j, 7) - 0.5) * begun * 1.4;
+			double along = rnd(j, seed, 3) * 1.2 + begun * rnd(j, 6) * 1.4 + Math.pow(Math.max(0, f), 1.4) * v[6] * 0.9, across = (rnd(j, seed, 2) - 0.5) * v[4] + (rnd(j, 7) - 0.5) * begun * 1.4;
 			double x = v[0] + fx * along + fz * across, z = v[2] + fz * along - fx * across;
 			int kind = j % 8;
 			if (kind < 4) {
