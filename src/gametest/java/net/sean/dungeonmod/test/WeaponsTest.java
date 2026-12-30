@@ -218,7 +218,7 @@ public class WeaponsTest extends SystemsTest {
 		context.waitTicks(4);
 	}
 
-	private double far(Mob mob) {
+	protected double far(Mob mob) {
 		return ask(server -> mob.position().subtract(player(server).position()).horizontalDistance());
 	}
 

@@ -56,7 +56,7 @@ public final class Vanguard {
 
 	private final Hero hero;
 	final Upheaval upheaval;
-	final Bulwark guards;
+	public final Bulwark guards;
 	int now;
 
 	private boolean learned;
