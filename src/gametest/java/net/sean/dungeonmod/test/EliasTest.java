@@ -28,6 +28,10 @@ public class EliasTest extends BeastTest {
 
 	@Override
 	protected void all() {
+		if (String.valueOf(System.getenv("DUNGEON_TESTS")).contains("sky")) {
+			step("sky", this::sky);
+			return;
+		}
 		step("shades", () -> gallery(SHADES::contains));
 		for (Beasts.Kind kind : SHADES) {
 			step(kind.id, () -> fights(kind));
@@ -360,6 +364,25 @@ public class EliasTest extends BeastTest {
 		context.waitTicks(4);
 		skip();
 		waitFor(server -> Dungeon.fight().part().equals(to), 30, "skipping lost him before " + to);
+	}
+
+	/** Quickly through his places, to see what's behind them. */
+	private void sky() {
+		goTo(9);
+		waitFor(server -> !Cutscenes.isPlaying(), 300, "the intro never ended");
+		sturdy(true);
+		for (String part : List.of("STUDY", "FIRST", "SECOND", "YARD", "VOID")) {
+			if (!part.equals("STUDY")) {
+				server(server -> Dungeon.fight().hurry());
+				waitFor(server -> !Cutscenes.isPlaying() && Dungeon.fight().part().equals(part), 1300, "never got to " + part);
+			}
+			context.waitTicks(20);
+			for (int away : new int[] {250, 150, 90, 40}) {
+				System.out.println("POWER sky " + part + " " + context.computeOnClient(client -> net.sean.dungeonmod.client.Rites.sky(away)));
+				context.waitTicks(4);
+				shot("t-" + part + "-" + away);
+			}
+		}
 	}
 
 	/** Everyone has seen it now, so every scene can be skipped. In between he does whatever he likes. */
