@@ -1,6 +1,6 @@
 # Bosses
 
-Code: `BeastFights.java` (Stag, Reliquary), `Aurelia.java`, `Seraph.java`, `Finale.java`, `BossFights.java` (stand-ins), base class `BossFight`, attacks run by `Brain`. Boss list: `Bosses.java`. Each boss has an intro film `intro_<id>`.
+Code: `BeastFights.java` (Stag, Reliquary), `Aurelia.java`, `Elias.java`, `Seraph.java`, `Finale.java`, `BossFights.java` (stand-ins), base class `BossFight`, attacks run by `Brain`. Boss list: `Bosses.java`. Each boss has an intro film `intro_<id>`.
 
 ## Rules for every boss
 - One clear mechanic or question per boss, not a bigger health bar.
@@ -21,10 +21,10 @@ Code: `BeastFights.java` (Stag, Reliquary), `Aurelia.java`, `Seraph.java`, `Fina
 | 6 | **The Hanged Seraph** | real |
 | 7 | The Brothers Hollow | stand-in: bring both down close together |
 | 8 | **Aurelia, the Eternal Bloom** | real |
-| 9 | The Pale Magister | stand-in: beat his students to bring him down |
+| 9 | **Elias, the Unspoken Valentine** | real |
 | 10 | **The Throne Knight, then the Grand Wizard** | real |
 
-The plan has always been big designed bosses on the even floors. The odd ones are the older stand-ins. (The Gate Warden only appears if a floor has no boss.)
+The plan has always been big designed bosses on the even floors. Floor 9 is the first real one on an odd floor. The other odd ones are the older stand-ins. (The Gate Warden only appears if a floor has no boss.)
 
 ## Floor 2: The Hollow Stag
 Hunched giant of branches and vines with a stag skull made of many small skulls, writhing vines inside, one bone antler and one wooden one, old weapons stuck in it. Three models (b, c, d), one picked per fight.
@@ -57,6 +57,26 @@ Phases at 66% and 33%. **Hexbolt**: three small when young, one huge when old ·
 - **New attacks:** Drawn Curtain (blocks the way to a vessel), Held Gaze (a beam on whoever stands still), Loose Runes and Shard Recall (stand between the lines).
 - **Two at once** (after Sean's playtest, 29 Dec): from part 3 on, Hexbolt and Withering Curse sometimes come together, more often as she ages. From part 4 on, bolts burst where they end, and Life Drain throws bolts at whoever runs.
 - **Colors:** gold is stolen life and never hurts. Violet, magenta and sick green are hers and always do.
+
+## Floor 9: Elias, the Unspoken Valentine
+A gifted young wizard who never told Elizabeth he loved her. She died before he could. He knows that, and can't accept it. He came to the catacombs to study the magic that woke everything, and nearly has the power to undo her death, but not the mind to control it. He isn't evil: the fight should feel like putting down something that has suffered too long. The question: what do you do about someone who isn't fighting you, only trying to finish?
+
+**In the game since 30 Dec 2026** (`Elias.java`, `EliasMagic.java`, `EliasVoid.java`). It takes the Pale Magister's place. Three places, see 06.
+
+1. **The Disturbance.** He sits at his desk with his back to you, and nothing reaches him: his circle bends the first blow into a specimen jar. Breaking the library fills the **Disruption** meter. Hits count there, not damage, so every class is equal: a shelf gives the most, then tables, jars and orreries, then ladders and candles. At three marks something gets out of him. Everything broken stays broken.
+2. **The Interruption, 100 to 60%.** Annoyed, not angry. **Rift Lance** (fans of beams, one after another) · **Gravitic Collapse** (circles that crush, some of them slide) · **Forbidden Runes** (pillars, beams that cross, corridors) · **Spatial Distortion** (the room leans and sways for you; marks on the floor never do) · **Arcane Discharge** (12 blocks around him) · **Unstable Ward** (circles that take most of a hit from the side they're on).
+3. **The Apparition** (scene). He almost ends everything, then he sees her reading. She doesn't see him. "You made her leave."
+4. **The Obsession, 60 to 0%.** The same attacks, bigger and overlapping, gray and red with black sparks. New: **Scripture of Ruin** (hit the book to close it) · **Unmaking** (a piece of the library comes apart and crosses the room) · **Dark Reflection** (his copies run down wide lanes and come back) · he **blinks** away, **reads** (hurt him before he finishes the page), sees her, or struggles with himself.
+5. **The Great Separation** (scene). A circle as big as the room takes the library apart. Everyone is in the schoolyard, and the circle comes back once to kill it. "WHERE ARE YOU?!"
+6. **The Memory.** He heals faster than anyone can hurt him: survive for 60 seconds. Red, black and gray, everything at once.
+7. **The bouquet** (scene). She looks at him for the first time. He walks to her through grass that turns green again and is young when he gets there. She withers before their hands touch.
+8. **The Hollow Valentine**, a health bar of its own. A black shape in the void, no circles any more. **Voidfall** · **Crimson Rupture** · **the Unbound** (his shadows go their own ways) · **Abyssal Grasp** (smoke with hands in it) · **Oblivion** (get behind the dead tree or a bench) · **Rift of the Damned** (walls of it cross the platform, find the gap) · **Devouring Silence** (the light goes, the marks stay). Worse below half. Now and then he drops to his knees.
+9. **The reunion** (scene). She comes to get him. Nobody can fight, but everyone keeps their own eyes.
+
+- **Manifestations** (Cluster, Entangled, Mass) always come out of his body. They hit whoever is closest. Bigger ones have more health, not other attacks.
+- **Colors:** red on the floor hurts, as everywhere. In the void, pale marks are the safe places.
+- **Scenes** can be skipped after the first time, by holding sneak. The camera stays yours in all but the intro.
+- **Numbers are first guesses.** What's still open is in 08.
 
 ## The story
 Long ago the **Grand Wizard**, an ancient human sorcerer, cast one enormous spell that woke everything in the catacombs. It left him exhausted. The **Knight**, who had been at his side, stabbed him, took his golden thorn crown and the throne, and calls himself king. His runes are a crude copy of the Wizard's. Every creature lives only by the Wizard's magic: when he dies, all of it stops.

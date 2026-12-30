@@ -265,7 +265,7 @@ What they do is in `Beasts.java`. The bosses are in `BeastFights.java`, `Seraph.
 | 6 | The Hanged Seraph | Nothing hurts the stone. Wait for the vines between two pieces to stretch and turn red, and cut those. Six times, piece by piece |
 | 7 | The Brothers Hollow | Bring both down close together. A stand-in |
 | 8 | Aurelia, the Eternal Bloom | She gets older the more you hurt her, and her magic gets worse and bigger |
-| 9 | The Pale Magister | Beat his students to bring him down. A stand-in |
+| 9 | Elias, the Unspoken Valentine | He's working and won't look up. Break his library until he does. Once nothing seems to hurt him, just survive |
 | 10 | The Throne Knight, and then the Grand Wizard | Below |
 
 **Floor 10** has a room of its own. The Knight stays on his throne and sends the Seven Sins: nothing kills them, so survive for a minute. When he gets up, jump over his first swing. Beat him, and the story takes over until the Wizard's fight begins. The first time everyone sees all of it, after that a vote skips it. Below 30% health the Wizard starts Reclamation: tear the Reclaimed apart within 50 seconds, or nobody walks out.

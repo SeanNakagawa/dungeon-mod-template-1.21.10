@@ -23,10 +23,10 @@ Java 25, Fabric, Minecraft 26.3, **Mojang names**. Main package `net.sean.dungeo
 **Upgrades:** `Boon` (run), `Upgrade` (permanent), `Perk`/`Perks` (effects with conditions, shared by upgrades, sets, uniques and evolutions), `Collections`.
 **Run:** `Dungeon` (town, ready, rooms, rosters, portal, boss, loot), `Layout`, `Rooms`, `Encounter`, `RoomEvent(s)`, `RoomModifier`, `Secret(s)`, `Altar`, `Sacrifice`, `Merchant`, `Npc`, `TrapBlock`, `Run`, `Score`, `Places` (town), `Hall`, `HallBlocks`.
 **Enemies:** `Foe` (one enemy), `Archetype`, `Footwork`, `Squad`, `Modifier`, `Brain` (runs attacks and phases), `Attack`, `Attacks` (ready-made), `Beast` (the one entity for all custom monsters), `Beasts` (each kind and its attacks), `Ways` (where a move carries the body), `Grow` (roots, vines, spikes, cages, bars).
-**Bosses and films:** `BossFight`, `Bosses`, `BossFights`, `BeastFights`, `Aurelia` (her fight), `Ballroom` (her room), `Seraph`, `Finale`, `Cutscene(s)`, `Actor` (models that only act).
+**Bosses and films:** `BossFight`, `Bosses`, `BossFights`, `BeastFights`, `Aurelia` (her fight), `Ballroom` (her room), `Elias` (his fight in order, his scenes, what breaks), `EliasMagic` (his attacks until the void), `EliasVoid` (his last ones), `Library` (his three places, from baked grids in `data/dungeon-mod/places/`), `Rite` (one piece of his magic, sent to everyone), `Seraph`, `Finale`, `Cutscene(s)`, `Actor` (models that only act).
 **Co-op:** `Aim` (lock-on), `Pings`, `Combos`.
 **Net:** `Net` (every message), `Net.Field` (status numbers for the HUD).
-**Client:** `Hud`, `Meters`, `Marks` (ground shapes), `Popups` (damage numbers), `Overlay`, screens (`*Screen`, shared look in `Ui`, `PageScreen`), `BeastRenderer`, `ActorRenderer`, `Growths`, `Sculpt` (draws box models), `WeaponMotion`/`Poses`/`Swings`/`WeaponHands` (first and third person), `Aimed`/`Sights` (bows, scope), `Ride` (moves you during a charge or grapple), `CutscenePlayer`, `CombatAnimation`.
+**Client:** `Hud`, `Meters`, `Marks` (ground shapes), `Popups` (damage numbers), `Overlay`, screens (`*Screen`, shared look in `Ui`, `PageScreen`), `BeastRenderer`, `ActorRenderer`, `Growths`, `Rites` (draws every `Rite`, his darkness and the sky of his places), `Sculpt` (draws box models, smooth faces, and bodies that fall apart), `WeaponMotion`/`Poses`/`Swings`/`WeaponHands` (first and third person), `Aimed`/`Sights` (bows, scope), `Ride` (moves you during a charge or grapple), `CutscenePlayer`, `CombatAnimation`.
 
 ## How monsters work
 - `Beast` syncs three things: look (which model), move (which recorded clip), stance (idle or special). The move "hidden" isn't drawn.
@@ -37,7 +37,7 @@ Java 25, Fabric, Minecraft 26.3, **Mojang names**. Main package `net.sean.dungeo
 
 ## Animations and films
 - Monster clips: `assets/dungeon-mod/beasts/*.bin`, recorded from the design pages. Models: `sculpts/*.json` + `textures/entity/*.png`. Player and weapon poses: `poses/`.
-- Films: `data/dungeon-mod/films.json`. Every 2 ticks [camera x,y,z, look x,y,z, shake, zoom] plus lines [start, length, text]. `id:from:to` plays a part. `Finale` says who is in them. Simple ones: `new Cutscene(id).shot(...).title(...).fade(...)`.
+- Films: `data/dungeon-mod/films.json`. Every 2 ticks [camera x,y,z, look x,y,z, shake, zoom] plus lines [start, length, text]. `id:from:to` plays a part. `Finale` says who is in them. Simple ones: `new Cutscene(id).shot(...).title(...).fade(...)`. `Cutscene.free(id, seconds, lines...)` is a scene where everyone keeps their own camera and only can't fight.
 - `Actor.place(level, look, position, yaw, clip)` puts a model anywhere. Clips starting with `story_` are in the throne room's own space, so the actor stands in the room's middle.
 
 ## Adding things
@@ -61,7 +61,7 @@ The game writes all numbers to `config/dungeon-mod-defaults.json`. Put only the 
 Test commands (cheats on): `/dungeon xp|coins|essence <n>`, `unlock`, `upgrades`, `loot`, `reward`, `ultimate`, `boss`, `foe <name> [modifier]`, `try <event|modifier|altar|peddler|trap|secret>`, `cutscene <id>`, `reload`.
 
 **GitHub Actions** builds every push to `work` or `dungeon-26.3`, plays the real game by itself, and prints small screenshots into the log (`SHOT name` / `IMG base64`). A line with `PROBLEM` in the log means something is wrong. All tests take about 80 minutes (the limit is 90), so on `work` put `[only FinaleTest BeastTest]` in the commit message to run just those.
-Tests: ArmsTest, AssassinTest, AssaultsTest, AureliaTest, BeastTest, BulwarkTest, DummyTest, ExpansionTest, FinaleTest, MarksmanTest, PlaythroughTest, SpellTest, SystemsTest, VanguardTest, WeaponsTest. New content gets a test with screenshots.
+Tests: ArmsTest, AssassinTest, AssaultsTest, AureliaTest, BeastTest, BulwarkTest, DummyTest, EliasTest, ExpansionTest, FinaleTest, MarksmanTest, PlaythroughTest, SpellTest, SystemsTest, VanguardTest, WeaponsTest. New content gets a test with screenshots.
 
 A cloud workspace usually can't download Minecraft itself, so it can't compile there: check syntax locally, then let GitHub build.
 `gh` works only through REST there (`gh api …`); `gh release view` fails.
@@ -76,4 +76,4 @@ A cloud workspace usually can't download Minecraft itself, so it can't compile t
 - Don't run it with the tricking mod: they share keys.
 
 ## Art tools (not in the repo)
-Models are sculpted by Python scripts, animated on three.js pages (the design artifacts), and recorded into game files by `bake.py`/`bake2.py`. They're in **dungeon-art-tools.zip**, which Sean has (with his original design briefs in `design-notes`). Attach it when a new animated monster is needed; without it, start a new pipeline that writes the same file formats, or let Sean model in Blockbench.
+Models are sculpted by Python scripts, animated on three.js pages (the design artifacts), and recorded into game files by `bake.py`/`bake2.py`. They're in **dungeon-art-tools.zip**, which Sean has (with his original design briefs in `design-notes`). Attach it when a new animated monster is needed; without it, start a new pipeline that writes the same file formats, or let Sean model in Blockbench. Elias's pipeline is a newer one, in the project files under `elias/build/bake`. Models with `"wound": 1` have their corners the way the game's light wants them. Older ones don't, so their tops are a bit dark.

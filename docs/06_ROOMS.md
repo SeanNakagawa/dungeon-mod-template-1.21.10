@@ -46,7 +46,11 @@ Blood Offering (better boss loot / boss +35% health) · Soul Contract (+20% dama
 Spikes 15% and flame vents 6% of max health, with a click before they go off. A Wandering Peddler appears in 45% of runs.
 
 ## Boss places
-- **Arena**: round, 25 blocks from the middle to the wall, used by floors 1 to 9.
+- **Arena**: round, 25 blocks from the middle to the wall, used by floors 1 to 7.
 - **Throne room** (floor 10): 51 wide, about 70 long, vault about 22 high. Long nave with aisles and pillars, five half steps up to the throne. Built from Minecraft blocks with a royal theme, less overgrown than the rest. One pillar near the throne gets cut during the fight. Size goal: "not super crowded… a tough fight where the players are in a pinch".
 - **Gilded Hall** (floor 8, `Ballroom.java`): about 48 wide, 60 long, 18 high. A pristine ballroom with pale walls, gold trim and polished floor, lit only by candles, under a vault of old catacomb stone with roots in the joints. Blind arches instead of windows. Platform 4 up with a wide staircase, the great mirror behind it, four covered mirrors on the side walls, eight pillars, a gallery over the entrance, portraits of her. The ring in the floor is the edge of Desperate Rejuvenation. One group of candles goes out with every vessel.
+- **Elias's three places** (floor 9, `Library.java`), built from vanilla blocks as far as possible, with custom furniture, trees and floating things:
+  - **The library**: about 60 wide and 70 long. Shelves to the ceiling, walkways, his desk at the far end and Elizabeth's portrait over it, always clean. 56 things in it can be broken.
+  - **The schoolyard**: 62 across, one big tree. Alive with grass, a path and flowers, dead with pale moss and gravel. The only open sky in the dungeon, because it's a memory.
+  - **The void**: a round platform of about 28 blocks, the dead tree, two benches, and nothing else. Whoever falls is put back.
 - **Dungeon Blocks** creative tab: 19 blocks made for it (pillar with band, base and capital; vault stone, stairs, slab; rib and stairs; hall slate, stairs, slab; royal inlay, relief, trim, carpet, carpet edge, banner, brazier and more). New blocks for new places are welcome and go in this tab. Banners stack: first the top, last the tip.

@@ -151,7 +151,7 @@ public final class Library {
 	}
 
 	static Vec3 spawn() {
-		return now == ROOM ? ROOM.at(0, 0, 31) : now.at(0, 0, 14);
+		return now == ROOM ? ROOM.at(0, 0, 27) : now.at(0, 0, 14);
 	}
 
 	static List<AABB> bounds() {

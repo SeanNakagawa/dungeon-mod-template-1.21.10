@@ -1,26 +1,28 @@
 # Current Tasks
 
-State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file whenever something is finished or decided.**
+State on 30 Dec 2026. Last release: 30 Dec, all tests passed. **Update this file whenever something is finished or decided.**
 
 ## Done
 - Systems: classes, levels, trees, abilities menu, stats, rarities, equipment, sets, uniques, reforging, evolution, loot filter, run and permanent upgrades, reward pool, collections, scoring, results, TAB board, pings, combos, revive.
 - Dungeon: layouts, events, modifiers, secrets, altars, traps, merchants, portal, exit.
 - Weapons: all melee and ranged types with right clicks, Hook Swords, War Hammer, Guard Spear, 8 two-spell mage weapons.
-- Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants; Sean played it on 29 Dec, it felt great, and his changes are in), full floor 10 with story, training dummies.
+- Monsters: 16 enemies (33 looks), 7 minibosses, Hollow Stag, Graven Reliquary, Hanged Seraph, Aurelia (the whole fight in the Gilded Hall, with her three servants; Sean played it on 29 Dec, it felt great, and his changes are in), Elias (floor 9, all five stages and scenes in three places; Sean approved the design on 30 Dec and hasn't played it yet), full floor 10 with story, training dummies.
 - **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. Sean played it and it feels great. Balance numbers and tree levels are still guesses.
 - **Vanguard**, the Berserker's second path: Defiance, the stored charge and all 15 abilities. Sean played the first four on 29 Dec, and his changes are in. He hasn't played the other eleven yet. Numbers and tree levels are guesses.
 - Throne room with 19 new blocks and their own creative tab.
 
 ## Next, waiting on Sean
-1. **Play the new content** (floors 6, 8 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
-2. **Two-player test** of revive, combos, story sync, Rootbound Prison and Aurelia's fight.
-3. Which design to explore next: real rooms, a boss for floor 1, 3, 5, 7 or 9, Marksman abilities, or skill trees.
+1. **Play the new content** (floors 6, 8, 9 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
+2. **Two-player test** of revive, combos, story sync, Rootbound Prison, Aurelia's fight and Elias's fight.
+3. Which design to explore next: real rooms, a boss for floor 1, 3, 5 or 7, Marksman abilities, or skill trees.
 
 ## Stand-ins to replace
 | What | Now |
 |---|---|
 | Normal rooms | generated boxes; Sean builds real ones (sizes in 06) |
-| Bosses 1, 3, 5, 7, 9 | working fights with simple bodies |
+| Bosses 1, 3, 5, 7 | working fights with simple bodies |
+| Elias's intro | a few camera shots down the library, until Sean designs the opening |
+| Elias's drops | the Pale Magister's, until Sean decides |
 | Ember room enemies | vanilla mobs |
 | Marksman abilities | all but Deadman's Reel |
 | Skill trees, all three | simple stat nodes |
@@ -41,7 +43,7 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - New bosses and minibosses have no unique weapons of their own.
 
 ## Known rough edges
-- **Balance is guesswork**, above all Mage damage and mana, new boss health, all of Aurelia's numbers, the 60 s Sins phase and the 50 s Reclaimed timer.
+- **Balance is guesswork**, above all Mage damage and mana, new boss health, all of Aurelia's and Elias's numbers, the 60 s Sins phase and the 50 s Reclaimed timer.
 - Two invented film lines: "Now. Where were we." and "No, wait—". Keep or cut?
 - README mistakes: says "nine bosses" (there are ten), says any other pair of ultimates gives Resonance (only two of the same do), calls the longbow's right click Hunter's Focus (it's Eagle's Focus), says K changes class (the Class Trainer does), says Lance Dash lasts 4 s (3.5 s), and calls the Brothers Hollow "the Twins".
 - The War Hammer's tooltip in the game says only swings that hit build Momentum. Every swing does, hit or miss.
@@ -55,6 +57,10 @@ State on 29 Dec 2026. Last release: 29 Dec, all tests passed. **Update this file
 - Which floors, bosses and classes have been played
 - Whether the spear goes through the Knight's chest or stomach
 - Aurelia: who the people in the life vessels were
+- Elias: what he says after the bouquet (shown as "..." now)
+- Elias: whether the Pale Magister is really gone for good, and what happens to his drops and lore page
+- Elias: whether his manifestations can hurt him, what happens to downed players in his scenes, and whether Elizabeth is really there at the end
+- Elias: a setting to turn Spatial Distortion down for people who get motion sick
 
 ## Loot management: ideas, nothing decided
 Only one rule is fixed: **valuable items are never silently destroyed by default.** What counts as valuable is TBD.
@@ -78,4 +84,4 @@ More weapon rarities with their own secondaries, more traps (arrows, gas, fallin
 - The friend is fine with the 44 spells being reusable. Sean may replace some or all of them later.
 - The longbow's right click is called Eagle's Focus.
 - Spells have no crits. Rend belongs to throwing weapons, not the tree. Class changes at an NPC. Orbs are Epic and up.
-- Picks: Hay Squire dummy, Walking Belfry Dreadringer, Stag b/c/d, blonde Aurelia with the simple Minecraft face, "Veiled" Seraph, Headsman c, Procession a, Pallbearer a and c, Gatekeeper a and c, darker Wizard, mixed Reclaimed, Gilded Hall without windows, Chrysalis life vessels, the Dial shield, and Porcelain Handmaid, Vanity Moth and Kept One as Aurelia's servants.
+- Picks: Hay Squire dummy, Walking Belfry Dreadringer, Stag b/c/d, blonde Aurelia with the simple Minecraft face, "Veiled" Seraph, Headsman c, Procession a, Pallbearer a and c, Gatekeeper a and c, darker Wizard, mixed Reclaimed, Gilded Hall without windows, Chrysalis life vessels, the Dial shield, and Porcelain Handmaid, Vanity Moth and Kept One as Aurelia's servants, Elias's Fallen Scholar robes, and faces drawn smoothly without a nose for human characters.

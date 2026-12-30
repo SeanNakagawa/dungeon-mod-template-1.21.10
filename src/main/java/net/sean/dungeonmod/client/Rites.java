@@ -139,15 +139,9 @@ public final class Rites {
 		});
 	}
 
-	/** For finding out why it doesn't show. */
-	public static String sky(float away) {
-		Sky.away = away;
-		return Sky.seen + " " + (Util.getMillis() - Sky.last) + "ms " + Sky.r + " " + Sky.g + " " + Sky.b + " " + Sky.glow + " far " + Minecraft.getInstance().options.getEffectiveRenderDistance();
-	}
-
 	/** His places aren't under the game's own sky. This hangs in front of it, and the scenery says which one it is. */
 	private static final class Sky {
-		private static float away = 250;
+		private static final float FAR = 250;
 		private static final int AROUND = 28;
 		/** How high each ring is, from straight down to straight up. The horizon gets most of them. */
 		private static final float[] RINGS = {-1, -0.7F, -0.45F, -0.3F, -0.2F, -0.12F, -0.05F, 0.02F, 0.09F, 0.16F, 0.24F, 0.34F, 0.5F, 0.75F, 1};
@@ -194,6 +188,8 @@ public final class Rites {
 		}
 
 		static void draw(Pen pen) {
+			// Nothing's drawn much further than you can see, and what's near the edge fades into the game's own sky.
+			float away = Math.min(FAR, Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.92F);
 			for (int ring = 1; ring < RINGS.length; ring++) {
 				float low = RINGS[ring - 1], high = RINGS[ring], lowWide = Mth.sqrt(1 - low * low) * away, highWide = Mth.sqrt(1 - high * high) * away;
 				int under = color(low), over = color(high);
