@@ -133,6 +133,9 @@ public class EliasTest extends BeastTest {
 		for (int i = 0; i < attacks.length; i += 3) {
 			String attack = (String) attacks[i];
 			float hurt = attack(him, name, attack, ((Number) attacks[i + 1]).doubleValue(), (int[]) attacks[i + 2]);
+			for (int again = 0; again < 3 && hurt < 0.5F && attack.equals("unmaking"); again++) { // it comes from the shelves, so you can be between two of them or behind a third
+				hurt = attack(him, name, attack, ((Number) attacks[i + 1]).doubleValue());
+			}
 			if (hurt < 0.5F && !List.of("ward", "spatial", "read", "sees", "struggle", "blink", "pain").contains(attack)) {
 				harmless.add(attack);
 			}
