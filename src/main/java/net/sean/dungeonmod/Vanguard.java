@@ -19,15 +19,17 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Berserker's bruiser: Defiance, which grows with every enemy close by, and defenses that turn the hits they take into one
- * of their own. The server decides everything. client/Energy draws the energy on their arms and client/Force the dust and stone.
+ * of their own. The first four abilities are here, the big moves in Upheaval and the rest in Bulwark. The server decides everything.
+ * client/Energy draws the energy on their arms, client/Force the dust and stone, and client/Barriers walls, plates and blades of air.
  */
 public final class Vanguard {
 	public static final String GROUNDBREAKER = "groundbreaker", ABSORPTION = "power_absorption", BULLDOZE = "bulldoze", BASTION = "iron_bastion";
-	private static final Set<String> OURS = Set.of(GROUNDBREAKER, ABSORPTION, BULLDOZE, BASTION);
+	private static final Set<String> OURS = Set.of(GROUNDBREAKER, ABSORPTION, BULLDOZE, BASTION, Upheaval.LANDFALL, Upheaval.SKYBREAKER, Upheaval.SEISMIC, Bulwark.SEVERANCE, Bulwark.COUNTER,
+			Bulwark.RAZOR, Bulwark.UNBREAKABLE, Bulwark.WALL, Bulwark.CHALLENGE, Bulwark.RALLY, Bulwark.INTERCEPT);
 	/** The skill that turns the bar on, and the choice that opens the branch. */
 	public static final String DEFIANCE = "defiance", PATH = "vanguard";
 
-	private static final int ORANGE = 0xFF8A2A;
+	static final int ORANGE = 0xFF8A2A;
 	/** From this much charge on, attacks break stone out of the ground. */
 	private static final double STONE = 0.8;
 
@@ -42,15 +44,20 @@ public final class Vanguard {
 	public static final class Show {
 		/** BLAST goes out all around the first point, FAN from the first toward the second. SPARKS fly off a point, away from the second. DUST is left behind while running, and PULL is dragged in from all around. */
 		public static final int BLAST = 40, FAN = 41, SPARKS = 42, DUST = 43, PULL = 44;
+		/** These go to client/Barriers. CUT is a blade of air from the first point to the second. SEVER is the line where a hit would have landed. WALL and STONES are the two walls, by their number, and RIPPLE is something going
+		 * through the first one. MARKED is over an enemy that has to fight you, SHINE goes up someone who was rallied, WAVE rolls out low and FLASH is a hit on Intercept. */
+		public static final int CUT = 45, SEVER = 46, WALL = 47, RIPPLE = 48, STONES = 49, MARKED = 50, SHINE = 51, WAVE = 52, FLASH = 53;
 
 		private Show() {
 		}
 	}
 
-	private enum Doing { NOTHING, ABSORBING, BULLDOZING, KNEELING }
+	enum Doing { NOTHING, ABSORBING, BULLDOZING, KNEELING, HOVERING, COUNTERING, WARDING }
 
 	private final Hero hero;
-	private int now;
+	final Upheaval upheaval;
+	final Bulwark guards;
+	int now;
 
 	private boolean learned;
 	private int enemies, steps, held; // held is when a step last had a reason to be there
@@ -60,7 +67,8 @@ public final class Vanguard {
 	private boolean spending;
 
 	private Doing doing = Doing.NOTHING;
-	private int began, stuck, turn;
+	private int began, stuck;
+	int turn; // goes up with every new move, so that nothing left over from an old one still happens
 	private boolean leaving; // the last moments of Iron Bastion
 	private float meter; // Iron Bastion's own, percent
 	private Vec3 last = Vec3.ZERO;
@@ -70,6 +78,8 @@ public final class Vanguard {
 
 	Vanguard(Hero hero) {
 		this.hero = hero;
+		upheaval = new Upheaval(hero, this);
+		guards = new Bulwark(hero, this);
 	}
 
 	private static Config.Vanguard config() {
@@ -77,7 +87,7 @@ public final class Vanguard {
 	}
 
 	public static void register() {
-		// Loads the class, which registers the attachments.
+		Bulwark.register(); // and this class itself, which registers the attachments
 	}
 
 	/** Works on both sides. */
@@ -100,6 +110,8 @@ public final class Vanguard {
 		Abilities.explain(BULLDOZE, null, "About 18 blocks, with 30% less damage taken", "Each enemy is hit once and shoved aside", "The blow at the end hits 5 blocks around you", "A wall, a miniboss or a boss stops you early", "You stop before a drop");
 		Abilities.add(Ability.of(BASTION, "Iron Bastion", "iron_bastion", ORANGE, 0, c.bastionCooldown, "Go down on one knee and let them hit you. Everything you take goes back out in one blast. Press again to let go early.", hero -> hero.vanguard.bastion()));
 		Abilities.explain(BASTION, null, "Up to 4 seconds, 70% less damage from every side, and nothing moves you", "Heals 3% of your health a second while enemies are close", "The blast grows from 4 to 7 blocks and from 0.8 to 4 times a normal hit", "The blue circle shows how far it goes right now");
+		Upheaval.abilities();
+		Bulwark.abilities();
 	}
 
 	// ---- Defiance ----
@@ -124,7 +136,7 @@ public final class Vanguard {
 		return enemies;
 	}
 
-	private int count() {
+	int count() {
 		int all = 0;
 		for (Mob mob : hero.assassin.near(hero.player.position(), config().range)) {
 			Foe foe = Foe.of(mob);
@@ -167,14 +179,14 @@ public final class Vanguard {
 	}
 
 	float more(Hit hit) {
-		return hit.kind == Formulas.Kind.MELEE ? damage() : 0;
+		return hit.kind == Formulas.Kind.MELEE ? damage() + guards.rallied() : 0;
 	}
 
 	// ---- Getting hit ----
 
 	/** Arms up or on one knee, which allows for less damage than anything else. */
 	boolean isBlocking() {
-		return doing == Doing.ABSORBING || doing == Doing.KNEELING;
+		return doing == Doing.ABSORBING || doing == Doing.KNEELING || doing == Doing.COUNTERING || doing == Doing.WARDING;
 	}
 
 	/** Nothing pushes them. */
@@ -182,19 +194,21 @@ public final class Vanguard {
 		return doing == Doing.KNEELING;
 	}
 
-	private boolean isInFront(DamageSource source) {
+	private boolean isInFront(DamageSource source, double wide) {
 		Vec3 from = source.getEntity() != null ? source.getEntity().position() : source.getSourcePosition();
 		if (from == null) {
 			return false;
 		}
 		Vec3 to = new Vec3(from.x - hero.player.getX(), 0, from.z - hero.player.getZ());
-		return to.lengthSqr() < 0.01 || Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(hero.ahead()))))) <= config().absorbWidth / 2;
+		return to.lengthSqr() < 0.01 || Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(hero.ahead()))))) <= wide / 2;
 	}
 
 	/** Percent this hit loses to what they're doing. It's added to everything else that makes hits smaller. */
 	float blocks(DamageSource source) {
 		return switch (doing) {
-			case ABSORBING -> isInFront(source) ? config().absorbBlocks : 0;
+			case ABSORBING -> isInFront(source, config().absorbWidth) ? config().absorbBlocks : 0;
+			case COUNTERING -> isInFront(source, config().counterWidth) ? config().counterBlocks : 0;
+			case WARDING -> isInFront(source, config().razorWidth) ? config().razorBlocks : 0;
 			case BULLDOZING -> config().bullGuard;
 			case KNEELING -> now - began >= config().bastionDown ? config().bastionBlocks : 0;
 			default -> 0;
@@ -218,6 +232,12 @@ public final class Vanguard {
 			meter = Math.min(100, meter + whole / most * 100 / config().bastionFull);
 			show(Show.SPARKS, 0.6F + meter / 100, 0, body.add(out.scale(0.6)), body);
 			hero.sound(Sounds.BRACE, 1, 0.7F + 0.4F * meter / 100);
+		} else if ((doing == Doing.COUNTERING || doing == Doing.WARDING) && stopped > 0) {
+			show(Show.SPARKS, 0.8F, 0, body.add(hero.ahead().scale(0.7)), body);
+			hero.sound(Sounds.BRACE, 0.8F, 1);
+			if (doing == Doing.COUNTERING) {
+				guards.kick(mob);
+			}
 		}
 	}
 
@@ -229,6 +249,19 @@ public final class Vanguard {
 
 	public float meter() {
 		return meter;
+	}
+
+	/** Stores more of it for the next weapon hit. */
+	void gain(float percent) {
+		if (percent > 0) {
+			charge = Math.min(100, charge + percent);
+			gained = now;
+		}
+	}
+
+	/** Enough stored to break stone out of the ground. */
+	boolean isLoaded() {
+		return charge >= STONE * 100;
 	}
 
 	/** For testing. */
@@ -304,16 +337,20 @@ public final class Vanguard {
 				switch (doing) {
 					case ABSORBING -> absorbing();
 					case BULLDOZING -> bulldozing();
+					case HOVERING -> upheaval.hovering();
+					case COUNTERING -> guards.countering(now - began);
+					case WARDING -> guards.warding(now - began);
 					default -> kneeling();
 				}
 			}
 		}
+		guards.tick();
 		int full = Math.round(Math.max(charge, meter));
 		sync(ENERGY, full <= 0 ? 0 : Math.max(5, Math.round(full / 5F) * 5));
 		sync(BLAST, doing == Doing.KNEELING ? (int) Math.round(radius() * 10) : 0);
 	}
 
-	private void sync(AttachmentType<Integer> what, int value) {
+	void sync(AttachmentType<Integer> what, int value) {
 		if (hero.player.getAttachedOrElse(what, 0) != value) {
 			if (value == 0) {
 				hero.player.removeAttached(what);
@@ -324,7 +361,7 @@ public final class Vanguard {
 	}
 
 	/** Ends whatever they're doing, and only now does it start to recharge. */
-	private void stop() {
+	void stop() {
 		Doing old = doing;
 		doing = Doing.NOTHING;
 		turn++;
@@ -336,10 +373,13 @@ public final class Vanguard {
 		switch (old) {
 			case ABSORBING -> hero.cool(ABSORPTION, config().absorbCooldown);
 			case BULLDOZING -> hero.cool(BULLDOZE, config().bullCooldown);
+			case HOVERING -> hero.cool(Upheaval.SKYBREAKER, config().skyCooldown);
+			case COUNTERING -> hero.cool(Bulwark.COUNTER, config().counterCooldown);
+			case WARDING -> hero.cool(Bulwark.RAZOR, config().razorCooldown);
 			default -> hero.cool(BASTION, config().bastionCooldown);
 		}
 		hero.arms.act(Arms.FREE);
-		if (old != Doing.ABSORBING) {
+		if (old == Doing.BULLDOZING || old == Doing.KNEELING || old == Doing.HOVERING) {
 			Net.tell(hero.player, "ride", "stop");
 		}
 		Net.play(hero.player, null);
@@ -347,8 +387,15 @@ public final class Vanguard {
 		hero.refresh();
 	}
 
+	/** Over without anything ending: what comes next takes it from here. */
+	void settle() {
+		doing = Doing.NOTHING;
+		turn++;
+	}
+
 	void reset() {
 		stop();
+		guards.reset();
 		charge = 0;
 		steps = enemies = 0;
 		spending = false;
@@ -357,7 +404,7 @@ public final class Vanguard {
 		sync(BLAST, 0);
 	}
 
-	private void begin(Doing what, String id, int action, Move move) {
+	void begin(Doing what, String id, int action, Move move) {
 		hero.refund(Abilities.get(id)); // see stop
 		hero.arms.drop();
 		doing = what;
@@ -375,16 +422,34 @@ public final class Vanguard {
 		return ability != null && OURS.contains(ability.id());
 	}
 
+	/** Why it can't go off right now even though it's ready, so that it costs nothing. null when it can. */
+	String problem(Ability ability, LivingEntity target) {
+		String big = isOurs(ability) ? upheaval.problem(ability) : null;
+		return big != null || !isOurs(ability) ? big : guards.problem(ability, target);
+	}
+
 	/** Any button while they're in the middle of something. Returns whether it was for us. */
 	boolean press(Slot slot) {
+		Ability ability = slot == Slot.ABILITY_1 || slot == Slot.ABILITY_2 ? hero.equipped(slot) : null;
 		if (doing == Doing.NOTHING) {
+			if (ability != null && ability.id().equals(Bulwark.SEVERANCE) && guards.isWaiting()) {
+				guards.sever();
+				hero.hush(slot, 7);
+				return true;
+			}
 			return false;
 		}
-		Ability ability = slot == Slot.ABILITY_1 || slot == Slot.ABILITY_2 ? hero.equipped(slot) : null;
+		if (doing == Doing.HOVERING) {
+			upheaval.press(slot, ability);
+			return true;
+		}
 		if (ability != null) {
 			if (doing == Doing.ABSORBING && ability.id().equals(ABSORPTION) && now - began >= config().absorbLeast) {
 				stop();
 				hero.hush(slot, 8); // the same press comes a few times
+			} else if (now - began >= config().absorbLeast && (doing == Doing.COUNTERING && ability.id().equals(Bulwark.COUNTER) || doing == Doing.WARDING && ability.id().equals(Bulwark.RAZOR))) {
+				stop();
+				hero.hush(slot, 8);
 			} else if (doing == Doing.KNEELING && !leaving && ability.id().equals(BASTION) && now - began >= config().bastionLeast) {
 				release();
 				hero.hush(slot, 12);
@@ -399,15 +464,26 @@ public final class Vanguard {
 			case ABSORBING -> ABSORPTION;
 			case BULLDOZING -> BULLDOZE;
 			case KNEELING -> BASTION;
-			default -> null;
+			case HOVERING -> Upheaval.SKYBREAKER;
+			case COUNTERING -> Bulwark.COUNTER;
+			case WARDING -> Bulwark.RAZOR;
+			default -> guards.active();
 		};
 	}
 
 	/** Percent of its time. */
 	int activeLeft() {
+		if (doing == Doing.NOTHING) {
+			return guards.activeLeft();
+		}
+		if (doing == Doing.HOVERING) {
+			return upheaval.hoverLeft();
+		}
 		int all = switch (doing) {
 			case ABSORBING -> config().absorbTicks;
 			case BULLDOZING -> config().bullTicks;
+			case COUNTERING -> config().counterTicks;
+			case WARDING -> config().razorTicks;
 			default -> config().bastionTicks;
 		};
 		return Math.max(0, 100 - (now - began) * 100 / all);
@@ -427,7 +503,7 @@ public final class Vanguard {
 			return;
 		}
 		turn++; // no stomp anymore
-		List<Vec3> arc = leap(walking ? headed : hero.ahead());
+		List<Vec3> arc = leap(walking ? headed : hero.ahead(), config().leapDistance, config().leapHeight, config().leapTicks);
 		int ticks = arc.size();
 		double radius = hero.reach(config().leapRadius);
 		Vec3 from = hero.player.position(), to = arc.getLast();
@@ -497,21 +573,20 @@ public final class Vanguard {
 	}
 
 	/** The longest leap that way that doesn't end down a hole. It can cross one. Straight up and down when there's nowhere to go. */
-	private List<Vec3> leap(Vec3 way) {
+	List<Vec3> leap(Vec3 way, double most, double high, int ticks) {
 		double floor = hero.player.getY() - (hero.player.onGround() ? 0 : 3) - config().leapDrop;
-		for (double far = config().leapDistance; far >= 1.5; far -= 0.5) {
-			List<Vec3> arc = arc(way, far);
+		for (double far = most; far >= 1.5; far -= 0.5) {
+			List<Vec3> arc = arc(way, far, most / ticks / 4, high, ticks);
 			if (arc.getLast().y >= floor) {
 				return arc;
 			}
 		}
-		return arc(way, 0);
+		return arc(way, 0, 0, high, ticks);
 	}
 
 	/** Tick by tick, up over whatever is in the way and sliding down what's too high. */
-	private List<Vec3> arc(Vec3 way, double far) {
-		int ticks = config().leapTicks;
-		double gravity = 8 * config().leapHeight / (ticks * ticks), up = gravity * ticks / 2, step = config().leapDistance / ticks / 4, gone = 0;
+	private List<Vec3> arc(Vec3 way, double far, double step, double high, int ticks) {
+		double gravity = 8 * high / (ticks * ticks), up = gravity * ticks / 2, gone = 0;
 		Vec3 at = hero.player.position();
 		List<Vec3> arc = new java.util.ArrayList<>();
 		for (int i = 0; i < ticks + 40; i++) {
@@ -730,17 +805,17 @@ public final class Vanguard {
 		return way.scale(blocks / ((1 - kept) / 0.09 + kept * 1.2)).add(0, lift, 0);
 	}
 
-	private void sparks(Mob mob, Vec3 from) {
+	void sparks(Mob mob, Vec3 from) {
 		show(Show.SPARKS, 1, 0, mob.getBoundingBox().getCenter(), from.add(0, 1, 0));
 	}
 
 	/** detail is degrees for a FAN. For a BLAST, 2 means stone comes up with it, and for a FAN power says so. */
-	private void show(int kind, float power, double detail, Vec3... points) {
+	void show(int kind, float power, double detail, Vec3... points) {
 		Net.gust(hero.player, new Net.Gust(hero.player.getId(), kind, hero.player.getRandom().nextInt(1 << 20), 10, power, (int) detail, List.of(points)));
 	}
 
 	/** Only their own picture. */
-	private void shake(float much) {
+	void shake(float much) {
 		Net.tell(hero.player, "kick", Float.toString(much));
 	}
 }

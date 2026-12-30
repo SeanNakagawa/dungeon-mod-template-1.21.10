@@ -162,7 +162,9 @@ public class DungeonModClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(Net.Gust.TYPE, (payload, context) -> {
-			if (payload.kind() >= net.sean.dungeonmod.Vanguard.Show.BLAST) {
+			if (payload.kind() >= net.sean.dungeonmod.Vanguard.Show.CUT) {
+				Barriers.add(payload);
+			} else if (payload.kind() >= net.sean.dungeonmod.Vanguard.Show.BLAST) {
 				Force.add(payload);
 			} else {
 				Gusts.add(payload);
@@ -200,6 +202,7 @@ public class DungeonModClient implements ClientModInitializer {
 			Gusts.clear();
 			Force.clear();
 			Energy.clear();
+			Barriers.clear();
 			GuardView.stop();
 			Sights.stop();
 			Overlay.clear();
@@ -225,6 +228,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Gusts.register();
 		Force.register();
 		Energy.register();
+		Barriers.register();
 		Growths.register();
 		SpellView.register();
 		Sights.register();
@@ -365,6 +369,7 @@ public class DungeonModClient implements ClientModInitializer {
 		Gusts.tick(client);
 		Force.tick(client);
 		Energy.tick(client);
+		Barriers.tick(client);
 		Sights.tick(client);
 		if (pushTicks > 0) {
 			pushTicks--;

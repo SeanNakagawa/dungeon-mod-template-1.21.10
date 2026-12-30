@@ -188,6 +188,28 @@ public final class Force {
 		put(new Bit(false, at, speed, 0.018F + random.nextFloat() * 0.018F, random.nextInt(3) == 0 ? 0xFFD98A : random.nextBoolean() ? 0xFF9A3A : 0xFF6A14, 9 + random.nextInt(11), floor, random));
 	}
 
+	/** A few sparks that fly off in every direction. */
+	static void burst(Vec3 at, int many) {
+		for (int i = 0; i < many; i++) {
+			spark(at, any(RANDOM, 0.16).add(0, 0.08, 0), at.y - 2.5, RANDOM);
+		}
+	}
+
+	/** Pieces of the floor that come off something. */
+	static void rubble(Vec3 at, int many) {
+		ClientLevel level = Minecraft.getInstance().level;
+		BlockParticleOption dirt = new BlockParticleOption(ParticleTypes.BLOCK, ground(level, at.add(0, -1, 0)));
+		for (int i = 0; i < many; i++) {
+			Vec3 from = at.add(any(RANDOM, 0.4));
+			int color = ground(level, at.add(0, -1, 0)).getMapColor(level, BlockPos.containing(at)).col;
+			put(new Bit(true, from, any(RANDOM, 0.09).add(0, 0.06, 0), 0.09F + RANDOM.nextFloat() * 0.13F, shade(color == 0 ? 0x565560 : color, 0.75F + RANDOM.nextFloat() * 0.35F), 26 + RANDOM.nextInt(14), Math.floor(at.y - 0.4), RANDOM));
+			for (int k = 0; k < 3; k++) {
+				level.addParticle(dirt, from.x, from.y, from.z, 0, 0, 0);
+			}
+			level.addParticle(ParticleTypes.POOF, from.x, from.y, from.z, 0, 0.01, 0);
+		}
+	}
+
 	/** One that floats up from a charged hand. */
 	static void ember(Vec3 at) {
 		put(new Bit(false, at.add(any(RANDOM, 0.14)), new Vec3(0, 0.075 + RANDOM.nextDouble() * 0.03, 0).add(any(RANDOM, 0.012)), 0.014F + RANDOM.nextFloat() * 0.012F, RANDOM.nextBoolean() ? 0xFF8A2A : 0xFFB45A, 8 + RANDOM.nextInt(6), -1000, RANDOM));

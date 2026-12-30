@@ -122,5 +122,11 @@
       "dungeon-mod:brace2"
     ],
     "subtitle": "subtitles.dungeon-mod.brace"
+  },
+  "ring": {
+    "sounds": [
+      "dungeon-mod:ring"
+    ],
+    "subtitle": "subtitles.dungeon-mod.ring"
   }
 }

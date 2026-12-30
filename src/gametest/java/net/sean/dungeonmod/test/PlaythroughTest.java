@@ -360,15 +360,15 @@ public class PlaythroughTest implements FabricClientGameTest {
 						check(one.equipped(slot).id().equals(name), "couldn't equip " + name);
 						one.press(slot);
 					});
-					if (Abilities.get(name).aim() != null || name.equals("terminal_incision")) { // these wait for a click
-						context.waitTicks(name.equals("terminal_incision") ? 12 : 5);
+					if (Abilities.get(name).aim() != null || Set.of("terminal_incision", "skybreaker").contains(name)) { // these wait for a click
+						context.waitTicks(Abilities.get(name).aim() == null ? 12 : 5);
 						press(Slot.PRIMARY);
 					}
 					context.waitTicks(12);
 					shot("40-" + hero.id() + "-" + name);
-					context.waitTicks(Set.of("terminal_incision", "thousandfold_assault", "iron_bastion", "power_absorption").contains(name) ? 110 : 60); // those take longer
+					context.waitTicks(Set.of("terminal_incision", "thousandfold_assault", "iron_bastion", "power_absorption", "defiant_counter", "razor_ward", "seismic_rupture").contains(name) ? 110 : 60); // those take longer
 					Ability ability = Abilities.get(name);
-					boolean hurts = !Set.of("war_cry", "arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "empower", "flashstep", "updraft", "rewind", "velocity_vault", "power_absorption").contains(name);
+					boolean hurts = !Set.of("arcane_shield", "blink", "backstep", "dead_calm", "endless_rage", "blood_rage", "empower", "flashstep", "updraft", "rewind", "velocity_vault", "power_absorption", "landfall", "skybreaker", "calibrated_severance", "defiant_counter", "unbreakable", "guardians_wall", "challenge", "rally", "intercept").contains(name);
 					server(server -> {
 						check(!hurts || dummy.getHealth() < full, ability.name() + " did no damage");
 						dummy.discard();

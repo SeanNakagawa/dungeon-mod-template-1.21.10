@@ -190,7 +190,7 @@ public class SystemsTest extends PlaythroughTest {
 		});
 	}
 
-	private double far(Mob mob) {
+	protected double far(Mob mob) {
 		return ask(server -> (double) mob.distanceTo(player(server)));
 	}
 

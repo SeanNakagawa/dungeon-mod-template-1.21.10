@@ -470,7 +470,7 @@ public class Hero {
 		modify(Attributes.MAX_HEALTH, "max_health", Math.max(10, stats.get(Stat.MAX_HEALTH)) / Formulas.SHOWN - 20, AttributeModifier.Operation.ADD_VALUE);
 		modify(Attributes.MOVEMENT_SPEED, "move_speed", stats.get(Stat.MOVE_SPEED) / 100, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
 		modify(Attributes.MOVEMENT_SPEED, "velocity", assassin.speed(), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-		modify(Attributes.KNOCKBACK_RESISTANCE, "braced", vanguard.isBlocking() ? 1 : 0, AttributeModifier.Operation.ADD_VALUE); // the arms decide how far a hit pushes them
+		modify(Attributes.KNOCKBACK_RESISTANCE, "braced", vanguard.isBlocking() ? 1 : vanguard.guards.steady(), AttributeModifier.Operation.ADD_VALUE); // the arms decide how far a hit pushes them
 		boolean crawling = Downed.is(player);
 		modify(Attributes.MOVEMENT_SPEED, "crawling", crawling ? -0.75 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		modify(Attributes.JUMP_STRENGTH, "crawling", crawling ? -1 : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
@@ -815,7 +815,7 @@ public class Hero {
 
 	/** True when there's no point: no room, or nobody to hit. That costs nothing. */
 	private boolean refuses(Ability ability, net.minecraft.world.entity.LivingEntity target) {
-		String problem = canCast(ability) ? assassin.problem(ability, target) : null;
+		String problem = canCast(ability) ? Vanguard.isOurs(ability) ? vanguard.problem(ability, target) : assassin.problem(ability, target) : null;
 		if (problem == null) {
 			return false;
 		}
@@ -841,7 +841,7 @@ public class Hero {
 		}
 		if (pay(ability)) {
 			if (Assassin.isOurs(ability) || Vanguard.isOurs(ability)) {
-				hush(pressing, ability.id().equals(Assassin.FLASHSTEP) ? 4 : 8); // the same press comes a few times
+				hush(pressing, ability.id().equals(Assassin.FLASHSTEP) ? 4 : ability.id().equals(Bulwark.SEVERANCE) || ability.id().equals(Upheaval.SKYBREAKER) ? 7 : 8); // the same press comes a few times
 			}
 			ability.cast().accept(this);
 			casted(ability);
@@ -1020,7 +1020,7 @@ public class Hero {
 	}
 
 	public float shieldShown() {
-		return shield * Formulas.SHOWN;
+		return (shield + vanguard.guards.covered()) * Formulas.SHOWN;
 	}
 
 	public boolean isBuffed() {
@@ -1386,6 +1386,14 @@ public class Hero {
 	public void chargeUltimate(float percent) {
 		if (leapStart < 0) {
 			ultimate = Math.min(100, ultimate + percent);
+		}
+	}
+
+	/** An enemy's hit throws them, less so while something holds them in place. */
+	void shoved(Vec3 speed) {
+		double steady = vanguard.guards.steady();
+		if (steady < 1) {
+			push(speed.scale(1 - steady));
 		}
 	}
 

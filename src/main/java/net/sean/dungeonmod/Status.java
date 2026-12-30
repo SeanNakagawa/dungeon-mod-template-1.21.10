@@ -102,6 +102,9 @@ public enum Status {
 		if ((status == FREEZE || status == STUN || status == ROOT) && target instanceof Mob mob && Brain.isSteady(mob) && !(mob instanceof Dummy)) { // on a dummy you want to see that it works
 			return;
 		}
+		if (from == null && target instanceof net.minecraft.server.level.ServerPlayer player && Hero.of(player).vanguard.guards.slips()) {
+			return; // the hit it came with never landed
+		}
 		CHANGED.add(target);
 		if (status == SOAKED && has(target, BURN)) {
 			ALL.get(target).remove(BURN);

@@ -235,6 +235,12 @@ final class Overlay {
 			prompt(graphics, font, Hud.key(Slot.SECONDARY), "Cancel", x, y + 15, 0x4A4052);
 			return;
 		}
+		if (Ride.isHovering()) {
+			graphics.text(font, "Skybreaker", x, y - 12, 0xFF000000 | net.sean.dungeonmod.Net.OWN, true);
+			prompt(graphics, font, Hud.key(Slot.PRIMARY), "Come down there", x, y, 0x2A5FB4);
+			prompt(graphics, font, Hud.key(Slot.SECONDARY), "Same", x, y + 15, 0x2A5FB4);
+			return;
+		}
 		if (ClientState.boss.grab) {
 			prompt(graphics, font, Hud.key(Slot.SECONDARY), "Hold and walk back", x, y, 0x8D8078);
 			return;

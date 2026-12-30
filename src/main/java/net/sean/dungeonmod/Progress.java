@@ -103,7 +103,15 @@ public final class Progress {
 	public static Progress load(String text) {
 		try {
 			Progress loaded = GSON.fromJson(text, Progress.class);
-			return loaded == null ? new Progress() : loaded;
+			if (loaded == null) {
+				return new Progress();
+			}
+			loaded.tracks.forEach((hero, track) -> { // skills that aren't in the game anymore give their points back
+				if (track != null && track.nodes != null && HeroClass.byId(hero) != null) {
+					track.nodes.keySet().removeIf(id -> SkillTree.find(HeroClass.byId(hero), id) == null);
+				}
+			});
+			return loaded;
 		} catch (JsonSyntaxException broken) {
 			DungeonMod.LOGGER.error("Couldn't read saved progress, starting fresh: {}", text, broken);
 			return new Progress();

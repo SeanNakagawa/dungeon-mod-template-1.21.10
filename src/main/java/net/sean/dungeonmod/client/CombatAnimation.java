@@ -312,6 +312,64 @@ public class CombatAnimation implements IAnimation {
 				.at(4, TORSO, 38, 0, 0, HEAD, 26, 0, 0, RIGHT_ARM, -60, -50, 0, LEFT_ARM, -60, 50, 0, RIGHT_LEG, -80, 0, 8, LEFT_LEG, 58, 0, -6)
 				.at(6, TORSO, -18, 0, 0, HEAD, -26, 0, 0, RIGHT_ARM, 10, 0, 96, LEFT_ARM, 10, 0, -96, RIGHT_LEG, -14, 0, 16, LEFT_LEG, 14, 0, -16)
 				.at(18, TORSO, -8, 0, 0, HEAD, -12, 0, 0, RIGHT_ARM, 8, 0, 64, LEFT_ARM, 8, 0, -64, RIGHT_LEG, -8, 0, 10, LEFT_LEG, 8, 0, -10));
+		CLIPS.put(Move.SOAR, new Clip() // off both feet
+				.at(0, TORSO, 24, 0, 0, RIGHT_ARM, 40, 0, 12, LEFT_ARM, 40, 0, -12, RIGHT_LEG, 20, 0, 3, LEFT_LEG, 20, 0, -3)
+				.at(2.5F, TORSO, -8, 0, 0, HEAD, 4, 0, 0, RIGHT_ARM, -150, 0, 16, LEFT_ARM, -150, 0, -16, RIGHT_LEG, 14, 0, 3, LEFT_LEG, 14, 0, -3)
+				.at(9, TORSO, -14, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -186, -10, 0, LEFT_ARM, -186, 10, 0, RIGHT_LEG, -52, 0, 6, LEFT_LEG, -52, 0, -6)
+				.at(60, TORSO, -14, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -186, -10, 0, LEFT_ARM, -186, 10, 0, RIGHT_LEG, -52, 0, 6, LEFT_LEG, -52, 0, -6));
+		CLIPS.put(Move.SMASH, new Clip() // and both fists together
+				.at(0, TORSO, -18, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -186, -10, 0, LEFT_ARM, -186, 10, 0, RIGHT_LEG, -52, 0, 6, LEFT_LEG, -52, 0, -6)
+				.at(3.2F, TORSO, 40, 0, 0, HEAD, 8, 0, 0, RIGHT_ARM, -48, -26, 0, LEFT_ARM, -48, 26, 0, RIGHT_LEG, -46, 0, 14, LEFT_LEG, 30, 0, -14)
+				.at(13, TORSO, 28, 0, 0, HEAD, 6, 0, 0, RIGHT_ARM, -40, -22, 0, LEFT_ARM, -40, 22, 0, RIGHT_LEG, -36, 0, 12, LEFT_LEG, 22, 0, -12));
+		CLIPS.put(Move.HANG, new Clip()
+				.at(0, TORSO, -8, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -150, 0, 10, LEFT_ARM, -60, 0, -30, RIGHT_LEG, -48, 0, 6, LEFT_LEG, -30, 0, -6)
+				.at(6, TORSO, 10, -22, 0, HEAD, 20, 0, 0, RIGHT_ARM, -196, 0, 18, LEFT_ARM, -48, 0, -46, RIGHT_LEG, -64, 0, 8, LEFT_LEG, 12, 0, -6)
+				.at(400, TORSO, 10, -22, 0, HEAD, 20, 0, 0, RIGHT_ARM, -196, 0, 18, LEFT_ARM, -48, 0, -46, RIGHT_LEG, -64, 0, 8, LEFT_LEG, 12, 0, -6));
+		CLIPS.put(Move.DIVE, new Clip()
+				.at(0, TORSO, 10, -22, 0, HEAD, 20, 0, 0, RIGHT_ARM, -196, 0, 18, LEFT_ARM, -48, 0, -46, RIGHT_LEG, -64, 0, 8, LEFT_LEG, 12, 0, -6)
+				.at(3, TORSO, 34, 26, 0, HEAD, -10, 0, 0, RIGHT_ARM, -120, -10, 0, LEFT_ARM, 50, 0, -40, RIGHT_LEG, -40, 0, 6, LEFT_LEG, 40, 0, -6)
+				.at(40, TORSO, 34, 26, 0, HEAD, -10, 0, 0, RIGHT_ARM, -120, -10, 0, LEFT_ARM, 50, 0, -40, RIGHT_LEG, -40, 0, 6, LEFT_LEG, 40, 0, -6));
+		CLIPS.put(Move.CRASH, new Clip() // one fist and one knee in the floor, the other arm thrown back
+				.at(0, TORSO, 44, 24, 0, HEAD, -4, 0, 0, RIGHT_ARM, -76, -6, 0, LEFT_ARM, 60, 0, -50, RIGHT_LEG, 62, 0, 6, LEFT_LEG, -84, 0, -8)
+				.at(2, TORSO, 48, 24, 0, HEAD, 18, 0, 0, RIGHT_ARM, -62, -6, 0, LEFT_ARM, 74, 0, -58, RIGHT_LEG, 62, 0, 6, LEFT_LEG, -84, 0, -8)
+				.at(11, TORSO, 44, 22, 0, HEAD, -16, 0, 0, RIGHT_ARM, -60, -6, 0, LEFT_ARM, 62, 0, -50, RIGHT_LEG, 62, 0, 6, LEFT_LEG, -84, 0, -8)
+				.at(24, TORSO, 8, 0, 0, HEAD, 0, 0, 0, RIGHT_ARM, -14, 0, 6, LEFT_ARM, 10, 0, -10, RIGHT_LEG, 10, 0, 3, LEFT_LEG, -14, 0, -3));
+		CLIPS.put(Move.FLICK, new Clip()
+				.at(0, TORSO, 0, 20, 0, RIGHT_ARM, -70, 24, 0, LEFT_ARM, -30, 0, -16)
+				.at(2, TORSO, 2, -26, 0, RIGHT_ARM, -128, -54, 0, LEFT_ARM, 16, 0, -30)
+				.at(7, TORSO, 0, -14, 0, RIGHT_ARM, -96, -40, 0, LEFT_ARM, 8, 0, -18));
+		CLIPS.put(Move.CROSSED, new Clip() // both arms across, so two weapons make an X
+				.at(0, TORSO, 4, 0, 0, RIGHT_ARM, -60, -20, 0, LEFT_ARM, -60, 20, 0)
+				.at(4, TORSO, 14, 0, 0, HEAD, -4, 0, 0, RIGHT_ARM, -88, -48, 12, LEFT_ARM, -84, 48, -12)
+				.at(400, TORSO, 14, 0, 0, HEAD, -4, 0, 0, RIGHT_ARM, -88, -48, 12, LEFT_ARM, -84, 48, -12));
+		CLIPS.put(Move.KICK, new Clip() // flat and heavy, and the guard stays up
+				.at(0, TORSO, 14, 0, 0, RIGHT_ARM, -88, -48, 12, LEFT_ARM, -84, 48, -12, RIGHT_LEG, -40, 0, 4, LEFT_LEG, 6, 0, -4)
+				.at(2.4F, TORSO, -20, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -84, -46, 12, LEFT_ARM, -80, 46, -12, RIGHT_LEG, -98, 0, 2, LEFT_LEG, 16, 0, -6)
+				.at(5, TORSO, -16, 0, 0, HEAD, 10, 0, 0, RIGHT_ARM, -84, -46, 12, LEFT_ARM, -80, 46, -12, RIGHT_LEG, -92, 0, 2, LEFT_LEG, 14, 0, -6)
+				.at(10, TORSO, 12, 0, 0, RIGHT_ARM, -88, -48, 12, LEFT_ARM, -84, 48, -12, RIGHT_LEG, -10, 0, 3, LEFT_LEG, 4, 0, -3));
+		CLIPS.put(Move.WARD, new Clip() // set low, both hands out in front
+				.at(0, TORSO, 6, 0, 0, RIGHT_ARM, -50, 0, 14, LEFT_ARM, -50, 0, -14)
+				.at(5, TORSO, 16, 0, 0, HEAD, -8, 0, 0, RIGHT_ARM, -96, 14, 10, LEFT_ARM, -96, -14, -10)
+				.at(400, TORSO, 16, 0, 0, HEAD, -8, 0, 0, RIGHT_ARM, -96, 14, 10, LEFT_ARM, -96, -14, -10));
+		CLIPS.put(Move.HARDEN, new Clip()
+				.at(0, TORSO, 14, 0, 0, RIGHT_ARM, -50, -40, 0, LEFT_ARM, -50, 40, 0)
+				.at(3, TORSO, 22, 0, 0, HEAD, 14, 0, 0, RIGHT_ARM, -70, -56, 0, LEFT_ARM, -70, 56, 0)
+				.at(6, TORSO, -8, 0, 0, HEAD, -8, 0, 0, RIGHT_ARM, 0, 0, 34, LEFT_ARM, 0, 0, -34)
+				.at(9, TORSO, 0, 0, 0, RIGHT_ARM, 0, 0, 14, LEFT_ARM, 0, 0, -14));
+		CLIPS.put(Move.RAISE, new Clip()
+				.at(0, TORSO, 12, 0, 0, RIGHT_ARM, -30, 0, 8, LEFT_ARM, -30, 0, -8)
+				.at(4, TORSO, -4, 0, 0, RIGHT_ARM, -112, 10, 16, LEFT_ARM, -112, -10, -16)
+				.at(11, TORSO, 0, 0, 0, RIGHT_ARM, -92, 6, 12, LEFT_ARM, -92, -6, -12));
+		CLIPS.put(Move.SHOUT, new Clip() // a fist on the chest, then the shout
+				.at(0, TORSO, 8, 14, 0, RIGHT_ARM, -40, -30, 0, LEFT_ARM, 0, 0, -10)
+				.at(3, TORSO, 14, 12, 0, HEAD, 16, 0, 0, RIGHT_ARM, -72, -66, 0, LEFT_ARM, 10, 0, -14)
+				.at(6, TORSO, -14, 0, 0, HEAD, -26, 0, 0, RIGHT_ARM, -72, -64, 0, LEFT_ARM, 16, 0, -52, RIGHT_LEG, -4, 0, 10, LEFT_LEG, 4, 0, -10)
+				.at(16, TORSO, -8, 0, 0, HEAD, -16, 0, 0, RIGHT_ARM, -66, -58, 0, LEFT_ARM, 10, 0, -34, RIGHT_LEG, 0, 0, 8, LEFT_LEG, 0, 0, -8));
+		CLIPS.put(Move.PLANT, new Clip() // up, and straight down into the floor
+				.at(0, TORSO, 0, 0, 0, RIGHT_ARM, -120, 0, 4, LEFT_ARM, -100, 14, 0)
+				.at(2, TORSO, -10, 0, 0, RIGHT_ARM, -172, 0, 6, LEFT_ARM, -160, 14, 0)
+				.at(4, TORSO, 26, 0, 0, HEAD, 10, 0, 0, RIGHT_ARM, -52, -12, 0, LEFT_ARM, -48, 24, 0, RIGHT_LEG, -30, 0, 8, LEFT_LEG, 20, 0, -8)
+				.at(14, TORSO, 16, 0, 0, RIGHT_ARM, -44, -10, 0, LEFT_ARM, -38, 20, 0, RIGHT_LEG, -20, 0, 6, LEFT_LEG, 14, 0, -6));
 		CLIPS.put(Move.LAND, new Clip()
 				.at(0, RIGHT_ARM, -60, 0, -5, LEFT_ARM, -60, 0, 5, TORSO, 25, 0, 0, RIGHT_LEG, 40, 0, 6, LEFT_LEG, -55, 0, -6)
 				.at(14, RIGHT_ARM, -45, 0, -5, LEFT_ARM, -45, 0, 5, TORSO, 20, 0, 0, RIGHT_LEG, 35, 0, 6, LEFT_LEG, -50, 0, -6));
@@ -361,6 +419,8 @@ public class CombatAnimation implements IAnimation {
 			case BURST -> 6 * Math.max(0, 1 - Math.max(0, time - 4) / 2);
 			case POUND -> time < 1 ? 0 : 3.5F * Math.min(1, (time - 1) / 1.5F) * Math.min(1, Math.max(0, 10 - time) / 3);
 			case RAM -> time < 2 ? 0 : 3.5F * Math.min(1, (time - 2) / 1.5F) * Math.min(1, Math.max(0, 13 - time) / 3);
+			case SMASH -> time < 2 ? 0 : 3.5F * Math.min(1, (time - 2) / 1.5F) * Math.min(1, Math.max(0, 13 - time) / 3);
+			case CRASH -> 6 * Math.min(1, Math.max(0, 24 - time) / 6);
 			default -> 0;
 		};
 	}

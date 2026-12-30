@@ -38,6 +38,7 @@ public final class Marks {
 
 	private static final java.util.Map<Integer, Float> GROWN = new java.util.HashMap<>();
 	private static List<Double> HEIGHTS = List.of();
+	private static Vec3 landing; // the circle of Skybreaker, which follows their look smoothly
 
 	/** Around everyone in an Iron Bastion: how far it would reach right now. It grows smoothly in between. */
 	private static List<Area> bastions() {
@@ -66,7 +67,12 @@ public final class Marks {
 		LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
 			SHOWN.removeIf(shown -> shown.age() >= 1);
 			List<Area> bastions = bastions();
-			if (SHOWN.isEmpty() && bastions.isEmpty()) {
+			net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+			boolean hovering = player != null && Ride.isHovering();
+			Vec3 found = hovering ? net.sean.dungeonmod.Upheaval.spot(player) : null, spot = found == null && hovering ? Ride.below() : found;
+			landing = spot == null ? null : landing == null || landing.distanceTo(spot) > 6 ? spot : landing.lerp(spot, 0.45);
+			Vec3 land = landing;
+			if (SHOWN.isEmpty() && bastions.isEmpty() && land == null) {
 				return;
 			}
 			List<Shown> now = List.copyOf(SHOWN);
@@ -76,6 +82,14 @@ public final class Marks {
 			poses.translate(-camera.x, -camera.y, -camera.z);
 			context.submitNodeCollector().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
 				double lift = LIFT;
+				if (land != null) { // where they'd come down
+					Area area = Area.circle(land.x, land.z, net.sean.dungeonmod.Config.get().vanguard.skyRadius);
+					float beat = 0.05F * (float) Math.sin(Util.getMillis() / 110.0);
+					shape(pose, buffer, area, land.y + lift, 0, 1, argb(Net.OWN, found == null ? 0.1F : 0.26F + beat));
+					outline(pose, buffer, area, land.y + lift + 0.002, argb(found == null ? Net.OWN : 0x8FC4FF, found == null ? 0.4F : 1));
+					shape(pose, buffer, Area.circle(land.x, land.z, 0.35), land.y + lift + 0.003, 0, 1, argb(0xFFFFFF, found == null ? 0.2F : 0.8F));
+					lift += 0.006;
+				}
 				for (int i = 0; i < bastions.size(); i++) {
 					shape(pose, buffer, bastions.get(i), HEIGHTS.get(i) + lift, 0, 1, argb(Net.OWN, 0.16F));
 					outline(pose, buffer, bastions.get(i), HEIGHTS.get(i) + lift + 0.002, argb(Net.OWN, 0.9F));

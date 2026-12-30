@@ -121,12 +121,13 @@ save("release", join(1.0, (0, 0.8, noise(0.06, 700, 5000) * fall(0.06, 60)), (0,
 for i in range(2):
     k = 1 + (i - 0.5) * 0.12
     save(f"brace{i + 1}", join(0.5, (0, 0.8, noise(0.04, 700 * k, 5000) * fall(0.04, 100)), (0, 0.9, sweep(0.3, 170 * k, 70) * fall(0.3, 15)), (0.004, 0.35, sweep(0.45, 410 * k, 520 * k) * fall(0.45, 11)), (0.004, 0.2, sweep(0.45, 815 * k, 1010 * k) * fall(0.45, 13))), 0.85)
+save("ring", join(1.1, (0, 0.5, noise(0.02, 2500, 9000) * fall(0.02, 160)), (0, 0.7, sweep(1.1, 1568, 1568) * fall(1.1, 5)), (0, 0.4, sweep(1.1, 3140, 3140) * fall(1.1, 7)), (0, 0.22, sweep(1.1, 4720, 4720) * fall(1.1, 10)), (0, 0.15, sweep(1.1, 1574, 1574) * fall(1.1, 4))), 0.7)
 
 names = {"crack": 3, "crack_full": 3, "snap": 3, "slash": 3, "whoosh": 2, "wind": 0, "roar": 0, "full_speed": 0, "boom": 0, "hum": 0, "inhale": 0, "clap": 0, "strike": 0, "storm": 0,
-         "thud": 2, "stone": 0, "charge": 0, "release": 0, "brace": 2}
+         "thud": 2, "stone": 0, "charge": 0, "release": 0, "brace": 2, "ring": 0}
 said = {"crack": "Air cracks", "crack_full": "Air breaks", "snap": "Air snaps", "slash": "Blade cuts", "whoosh": "Someone rushes by", "roar": "Storm roars", "boom": "Air slams", "hum": "Air trembles",
         "inhale": "Air is pulled in", "clap": "Air claps", "strike": "Final strike", "storm": "Storm of cuts", "full_speed": "Full Velocity",
-        "thud": "Heavy blow", "stone": "Stone breaks", "charge": "Energy builds up", "release": "Energy is let go", "brace": "Arms take a hit"}
+        "thud": "Heavy blow", "stone": "Stone breaks", "charge": "Energy builds up", "release": "Energy is let go", "brace": "Arms take a hit", "ring": "Blow is turned away"}
 sounds = {}
 for name, many in names.items():
     sounds[name] = {"sounds": [f"dungeon-mod:{name}{i + 1}" for i in range(many)] if many else [f"dungeon-mod:{name}"]}

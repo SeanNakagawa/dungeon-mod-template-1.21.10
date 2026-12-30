@@ -144,15 +144,6 @@ public final class Abilities {
 			Bolt.from(hero.player).speed(1.3).size(0.6).range(18).pierce(4).color(0xD9DEE8).trail(ParticleTypes.SWEEP_ATTACK)
 					.onHit((mob, far) -> Combat.hit(hero, (Mob) mob, Hit.melee(1.4).with(Status.BLEED, 80, 2))).fire(hero.look());
 		}));
-		add(Ability.of("war_cry", "War Cry", "buff", GOLD, 0, 360, "Placeholder. You and nearby allies get a shield and hit harder for 6 seconds.", hero -> {
-			hero.play(Move.RAGE);
-			hero.sound(SoundEvents.RAID_HORN.value(), 3, 1.4F);
-			Spell.ripple(hero.world(), hero.player.position(), 6, GOLD);
-			for (ServerPlayer ally : Spell.allies(hero.world(), hero.player.position(), 8)) {
-				hero.ward(ally, 30, 120);
-				Hero.of(ally).buff("war_cry", StatBlock.of(Stat.ATTACK_POWER, 20, Stat.ARCANA, 20, Stat.DEADEYE, 20), 120);
-			}
-		}));
 		add(Ability.ultimate("endless_rage", "Endless Rage", "rage", 0xFFB0A0, "Placeholder. 10 seconds of huge damage and lifesteal.", hero -> {
 			hero.play(Move.RAGE);
 			hero.sound(SoundEvents.RAVAGER_ROAR, 1, 0.8F);

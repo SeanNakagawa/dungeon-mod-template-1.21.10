@@ -55,6 +55,7 @@ public class DungeonMod implements ModInitializer {
 			Foe.tickAll();
 			Brain.tickAll();
 			Bolt.tickAll();
+			Walls.tickAll();
 			Thrown.tickAll();
 			Disc.tickAll();
 		Harpoon.tickAll();
@@ -66,6 +67,7 @@ public class DungeonMod implements ModInitializer {
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Hero.of(handler.player));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> Hero.forget(handler.player));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> Walls.clearAll()); // before it's saved, since one of them is made of blocks
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			Dungeon.reset();
 			Dungeon.firstFloor();

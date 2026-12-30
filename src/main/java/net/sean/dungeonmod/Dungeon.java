@@ -140,6 +140,7 @@ public final class Dungeon {
 		Altar.clearAll();
 		Merchant.clearAll();
 		Combos.clearAll();
+		Walls.clearAll();
 		Run.end();
 		minis.values().forEach(ServerBossEvent::removeAllPlayers);
 		minis.clear();
@@ -1159,6 +1160,15 @@ public final class Dungeon {
 
 	static boolean sameRoom(Vec3 from, Vec3 to) {
 		return layout == null || atBoss || Rooms.roomAt(layout, from) == Rooms.roomAt(layout, to);
+	}
+
+	/** Whether this is less than so many blocks from an opening between two rooms. */
+	static boolean nearDoorway(Vec3 at, double blocks) {
+		return layout != null && !atBoss && layout.doors.stream().anyMatch(door -> {
+			Vec3 to = at.subtract(Rooms.doorway(door));
+			double through = Math.abs(door.alongX() ? to.x : to.z), across = Math.abs(door.alongX() ? to.z : to.x);
+			return through < blocks + 1 && across < blocks + 2;
+		});
 	}
 
 	/** In the same room as this enemy's home, or right outside. */

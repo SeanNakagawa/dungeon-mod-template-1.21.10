@@ -53,6 +53,9 @@ public final class Brain {
 	private boolean steady;
 	private Attack attack, last;
 	private int tick, resting;
+	private ServerPlayer provoker; // whoever its next attack has to go for
+	private int provokedUntil;
+	private boolean provoked; // and this is that attack
 
 	private Brain(Mob mob) {
 		this.mob = mob;
@@ -288,6 +291,10 @@ public final class Brain {
 	public void start(Attack next) {
 		attack = next;
 		tick = 0;
+		if (provoked || now >= provokedUntil) { // it had its one attack
+			provoker = null;
+		}
+		provoked = provoker != null;
 		face();
 		if (mob instanceof Beast beast && !next.clip.isEmpty()) {
 			beast.play(next.clip, next.from);
@@ -313,7 +320,7 @@ public final class Brain {
 		Spell.ripple(level(), mob.position(), 5, 0xC77BFF);
 		for (ServerPlayer player : players()) {
 			if (player.distanceTo(mob) < 7) {
-				Hero.of(player).push(Spell.away(mob.position(), player).scale(1.1).add(0, 0.45, 0));
+				Hero.of(player).shoved(Spell.away(mob.position(), player).scale(1.1).add(0, 0.45, 0));
 			}
 		}
 		onPhase.accept(phase);
@@ -352,7 +359,17 @@ public final class Brain {
 		return level().players().stream().filter(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && !Downed.is(p) && p.distanceTo(mob) < 60).toList();
 	}
 
+	/** Its next attack goes for this player, if it starts one soon and that one is aimed at anyone. */
+	void provoke(ServerPlayer player, int ticks) {
+		provoker = player;
+		provokedUntil = now + ticks;
+		provoked = false;
+	}
+
 	public ServerPlayer target() {
+		if (provoker != null && (attack != null ? provoked : !provoked && now < provokedUntil) && provoker.isAlive() && !provoker.isRemoved() && !provoker.isSpectator() && !Downed.is(provoker)) {
+			return provoker;
+		}
 		return mob.getTarget() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator() && !Downed.is(player) ? player
 				: players().stream().min(java.util.Comparator.comparingDouble(mob::distanceTo)).orElse(null);
 	}
@@ -388,18 +405,32 @@ public final class Brain {
 
 	/** Hits everyone in the area and throws them away from its middle. */
 	public void hit(Area area, float damage, double push) {
-		for (ServerPlayer player : inside(area)) {
-			hurt(player, damage, Spell.away(new Vec3(area.x(), 0, area.z()), player).scale(push).add(0, 0.35, 0));
+		Vec3 middle = new Vec3(area.x(), y(area.x(), area.z()), area.z());
+		List<ServerPlayer> inside = inside(area);
+		Walls.swung(mob, area, damage);
+		for (ServerPlayer player : inside) {
+			hurt(player, damage, Spell.away(new Vec3(area.x(), 0, area.z()), player).scale(push).add(0, 0.35, 0), middle);
 		}
 	}
 
 	public void hurt(ServerPlayer player, float damage, Vec3 push) {
+		hurt(player, damage, push, Bolt.landing ? null : mob.position()); // a shot that gets here wasn't stopped on the way
+	}
+
+	/** from is where it started, which decides whether a wall is in between. null when that doesn't matter. */
+	private void hurt(ServerPlayer player, float damage, Vec3 push, Vec3 from) {
 		if (!Hero.of(player).isSafe()) {
 			float dealt = damage * power * Foe.dealing(mob);
-			Combat.strike(mob, player, dealt);
+			if (from != null && Walls.stops(mob, from, player, dealt)) {
+				Hero.of(player).vanguard.guards.shelter();
+				return;
+			}
+			if (!Combat.strike(mob, player, dealt)) {
+				return;
+			}
 			Foe.landed(mob, player, dealt);
 			if (push.lengthSqr() > 0.08) { // small hits don't stop you in your tracks
-				Hero.of(player).push(push);
+				Hero.of(player).shoved(push);
 			}
 		}
 	}

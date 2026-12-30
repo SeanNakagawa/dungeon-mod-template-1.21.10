@@ -10,7 +10,7 @@ import net.sean.dungeonmod.Slot;
 
 /** When a weapon moves you instead of your legs: the lance charge, standing still for a finisher, the grapple, the throw and the axe's pull. The server says when, your own game does the moving. */
 public final class Ride {
-	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL, PATH, BULLDOZE, ROOT }
+	private enum Mode { NONE, LANCE, HOLD, SLING, FLY, SLAM, PULL, PATH, BULLDOZE, ROOT, HOVER }
 
 	/** Which way the camera looks during the throw, tick by tick, compared to where it started. */
 	private static final float[] AROUND = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6F, 11.9F, 25.7F, 42, 58.3F, 72.7F, 87.7F, 104.2F, 120.9F, 136.4F, 149.5F, 158.7F, 164.6F, 169.9F, 174.4F, 177.7F, 179.7F, 180};
@@ -53,6 +53,16 @@ public final class Ride {
 		after = on || held;
 		jumped = down;
 		return on || held;
+	}
+
+	/** Hanging in the air, free to look for a place to land. */
+	public static boolean isHovering() {
+		return mode == Mode.HOVER;
+	}
+
+	/** Where they went up from. */
+	static Vec3 below() {
+		return last;
 	}
 
 	/** How hard they're turning while they bulldoze, from -1 to 1. */
@@ -122,6 +132,13 @@ public final class Ride {
 					path.add(new Vec3(Double.parseDouble(parts[i]), Double.parseDouble(parts[i + 1]), Double.parseDouble(parts[i + 2])));
 				}
 				player.setDeltaMovement(path.isEmpty() ? Vec3.ZERO : path.getFirst().subtract(player.position()));
+			}
+			case "hover" -> { // where to, how long it takes to get there and how long to stay
+				mode = Mode.HOVER;
+				spot = new Vec3(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), Double.parseDouble(parts[3]));
+				ramp = Math.max(1, Integer.parseInt(parts[4]));
+				until = Integer.parseInt(parts[5]);
+				player.setDeltaMovement(spot.subtract(last).scale(1.7 / ramp));
 			}
 			case "stop" -> {
 				mode = Mode.NONE;
@@ -194,6 +211,13 @@ public final class Ride {
 			}
 			case ROOT -> {
 				player.setDeltaMovement(0, Math.min(0, moving.y), 0);
+				if (time >= until) {
+					mode = Mode.NONE;
+				}
+			}
+			case HOVER -> { // fast at first and slower toward the top
+				double t = Math.min(1, (time + 1) / (double) ramp);
+				player.setDeltaMovement(last.lerp(spot, 1 - (1 - t) * (1 - t)).subtract(at));
 				if (time >= until) {
 					mode = Mode.NONE;
 				}

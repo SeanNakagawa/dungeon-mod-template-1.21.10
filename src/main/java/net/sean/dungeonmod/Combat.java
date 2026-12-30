@@ -154,9 +154,13 @@ public final class Combat {
 		}
 	}
 
-	/** A mob or boss attack hits a player. damage is in shown health. */
-	public static void strike(LivingEntity attacker, ServerPlayer player, float damage) {
+	/** A mob or boss attack hits a player. damage is in shown health. Returns false when they turned it away. */
+	public static boolean strike(LivingEntity attacker, ServerPlayer player, float damage) {
+		if (Hero.of(player).vanguard.guards.severs(attacker, damage)) {
+			return false;
+		}
 		player.hurtServer(player.level(), player.level().damageSources().mobAttack(attacker), damage / Formulas.SHOWN);
+		return true;
 	}
 
 	/** Every hit a player takes passes through this first: Defense, statuses, then shields. In game health. */
@@ -176,12 +180,12 @@ public final class Combat {
 		float whole = Formulas.afterDefense(amount, hero.stats().get(Stat.DEFENSE)), tough = hero.stats().get(Stat.TOUGHNESS);
 		// Everything that makes it smaller is one sum with a limit, so nothing multiplies out of hand here either.
 		float met = Math.max(0, whole * (1 - tough / 100)), weapon = met <= 0 ? 0 : 100 * (1 - hero.arms.soak(source, met) / met); // a raised longsword
-		float stance = hero.vanguard.blocks(source), cut = tough + hero.vanguard.guard() + stance + weapon;
+		float stance = hero.vanguard.blocks(source), cut = tough + hero.vanguard.guard() + hero.vanguard.guards.guard() + stance + weapon;
 		boolean blocked = weapon > 0 || stance > 0 && hero.vanguard.isBlocking();
 		cut = Math.min(cut, Math.max(weapon, blocked ? Config.get().vanguard.mostBlocking : Config.get().vanguard.mostReduction));
 		amount = whole * (1 - cut / 100);
 		hero.vanguard.took(source, whole, whole * Math.min(stance, Math.max(0, cut)) / 100);
-		float left = hero.absorb(amount);
+		float left = hero.absorb(hero.vanguard.guards.cover(source, amount));
 		// Everyone else sees what you took. You only see it from outside your own head.
 		boolean ticking = source.getEntity() == null;
 		if (!ticking) { // burns and bleeds show their own

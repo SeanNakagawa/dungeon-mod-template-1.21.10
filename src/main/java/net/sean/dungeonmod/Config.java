@@ -313,6 +313,58 @@ public final class Config {
 		public int bastionTicks = 80, bastionDown = 6, bastionLeast = 10, bastionRelease = 5, bastionCooldown = 360;
 		public float bastionBlocks = 70, bastionFull = 0.6F, bastionHeal = 3;
 		public double bastionNear = 4, bastionFar = 7, bastionLow = 0.8, bastionHigh = 4, bastionPush = 4, bastionPushFull = 8;
+
+		/** Landfall. The ones with Up are for looking up. landEach, landMini and landBoss are what each enemy hit stores, in percent. */
+		public int landCooldown = 180, landTicks = 11;
+		public double landFar = 10, landFarUp = 6, landHigh = 2, landHighUp = 5, landWidth = 120, landReach = 4.5, land = 1.8, landPush = 2;
+		public float landEach = 10, landMini = 20, landBoss = 30;
+
+		/** Skybreaker. skyEdge is how much of the damage is left at the edge. */
+		public int skyCooldown = 320, skyRise = 7, skyTicks = 60, skyDown = 6, skyKneel = 8;
+		public double skyHigh = 5.5, skyRange = 14, skyRadius = 4, sky = 2.4, skyEdge = 0.6, skyPush = 2;
+
+		/** Seismic Rupture. stoneHeavy is how hard a miniboss has to hit to break the wall at once, and stoneDoor how far it stays away from doorways. */
+		public int seismicCooldown = 360, seismicTicks = 8, stoneTicks = 120, stoneWide = 7, stoneHigh = 3, stoneHits = 3;
+		public double seismicFar = 6, seismicWide = 3, seismic = 1.6, seismicPush = 3, stoneCurve = 1, stoneDoor = 2;
+		public float stoneHeavy = 20;
+
+		/** Calibrated Severance. severAuto is how long it stays open by itself after each hit, severAgain how long you can press once more, and severLate how late a press may come. severBoss is percent of a boss's health. */
+		public int severCooldown = 200, severTicks = 7, severAuto = 6, severAgain = 20, severMost = 5, severMiss = 12, severLate = 2;
+		public float severBack = 2, severBoss = 3;
+		public double severPush = 4;
+		/** About what an enemy's shot does on floor 1, for sending it back and for walls it hits. */
+		public float shotWorth = 14;
+
+		/** Defiant Counter. */
+		public int counterCooldown = 280, counterTicks = 80, counterEvery = 14;
+		public float counterBlocks = 60, counterSlow = 50;
+		public double counterWidth = 150, counterReach = 3.5, counter = 1, counterPush = 4;
+
+		/** Razor Ward. */
+		public int razorCooldown = 280, razorTicks = 80, razorEvery = 10, razorMost = 3;
+		public float razorBlocks = 45, razorSlow = 70;
+		public double razorWidth = 120, razorReach = 5, razor = 0.25, razorPush = 0.6;
+
+		/** Unbreakable. Guard and push are percent, and the ones with Each are for every enemy counted. */
+		public int sturdyCooldown = 400, sturdyTicks = 100, sturdyEach = 10, sturdyMost = 160;
+		public float sturdyGuard = 12, sturdyGuardEach = 3, sturdyPush = 40, sturdyPushEach = 10;
+
+		/** Guardian's Wall. wallHealth is the part of your full health it has. */
+		public int wallCooldown = 360, wallTicks = 160, wallSlow = 12;
+		public double wallAhead = 2, wallWide = 5, wallHigh = 3;
+		public float wallHealth = 1;
+
+		public int challengeCooldown = 320, challengeTicks = 80, challengeMini = 50;
+		public double challengeRange = 8;
+
+		public int rallyCooldown = 400, rallyTicks = 100;
+		public double rallyRange = 10;
+		public float rallyGuard = 20, rallyEach = 5, rallyMost = 25;
+
+		/** Intercept. interceptPart is how much of your full health the shield has, and interceptCharge what you get when it's broken. */
+		public int interceptCooldown = 320, interceptTicks = 100;
+		public double interceptRange = 20, intercept = 1.5, interceptRadius = 4, interceptPush = 4;
+		public float interceptPart = 0.25F, interceptCharge = 60;
 	}
 
 	public static final class Pings {

@@ -31,12 +31,14 @@ public abstract class CameraMixin {
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot);
 
-	/** Where the camera stands behind you. A raised longsword takes it a little further out, as far as there's room. */
+	/** Where the camera stands behind you. A raised longsword takes it a little further out, and hanging in the air higher up, as far as there's room. */
 	private Vec3 back(float partial) {
-		if (!(entity instanceof net.minecraft.world.entity.player.Player player) || !net.sean.dungeonmod.Arms.isBlocking(player)) {
+		float high = net.sean.dungeonmod.client.GuardView.high(partial);
+		boolean blocking = entity instanceof net.minecraft.world.entity.player.Player player && net.sean.dungeonmod.Arms.isBlocking(player);
+		if (!blocking && high <= 0) {
 			return position;
 		}
-		Vec3 eye = entity.getEyePosition(partial), far = eye.add(position.subtract(eye).scale(1.35));
+		Vec3 eye = entity.getEyePosition(partial), far = eye.add(position.subtract(eye).scale(blocking ? 1.35 : 1 + 0.2 * high)).add(0, 1.8 * high, 0);
 		var wall = entity.level().clip(new net.minecraft.world.level.ClipContext(position, far, net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
 		return wall.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? far : wall.getLocation().lerp(position, 0.2);
 	}
@@ -56,7 +58,7 @@ public abstract class CameraMixin {
 			float away = net.sean.dungeonmod.client.GuardView.away(partial);
 			setPosition(entity.getEyePosition(partial).lerp(back(partial), away));
 			detached = away > 0.28F;
-		} else if (detached && entity instanceof net.minecraft.world.entity.player.Player player && net.sean.dungeonmod.Arms.isBlocking(player) && net.sean.dungeonmod.client.GuardView.isOn()) {
+		} else if (detached && entity instanceof net.minecraft.world.entity.player.Player player && (net.sean.dungeonmod.Arms.isBlocking(player) || player == net.minecraft.client.Minecraft.getInstance().player && net.sean.dungeonmod.client.GuardView.high(partial) > 0) && net.sean.dungeonmod.client.GuardView.isOn()) {
 			setPosition(back(partial));
 		} else if (detached && entity != null && position.distanceTo(entity.getEyePosition(partial)) < 0.9) {
 			detached = false; // back against a wall: without this you'd be looking at the inside of your own head

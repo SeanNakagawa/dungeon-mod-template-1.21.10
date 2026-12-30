@@ -229,6 +229,32 @@ public final class Foe {
 		took = System.nanoTime() - start;
 	}
 
+	private ServerPlayer challenger;
+	private int challengedUntil;
+
+	/** Has to come and fight this player for a while, whoever it was after. The newest one wins. Returns false for ones that move themselves. */
+	static boolean provoke(Mob mob, ServerPlayer player, int ticks) {
+		Foe foe = ALL.get(mob);
+		if (foe == null || foe.special) {
+			return false;
+		}
+		if (!foe.awake) {
+			foe.wakeAll();
+		}
+		foe.challenger = player;
+		foe.challengedUntil = now + ticks;
+		foe.thinkAt = now;
+		return true;
+	}
+
+	/** Whoever it has to fight right now, or null. */
+	private ServerPlayer challenger() {
+		if (challenger != null && (now >= challengedUntil || !brain.players().contains(challenger))) {
+			challenger = null;
+		}
+		return challenger;
+	}
+
 	private Vec3 lure;
 	private int luredUntil;
 
@@ -257,7 +283,7 @@ public final class Foe {
 		if (dodgeChance() > 0 && now >= dodgeReady) {
 			watchForShots();
 		}
-		if (now < luredUntil && !brain.isAttacking()) {
+		if (now < luredUntil && !brain.isAttacking() && challenger() == null) {
 			mob.getLookControl().setLookAt(lure.x, lure.y + 1.4, lure.z);
 			mob.setTarget(null);
 			if (now % 8 == 0) {
@@ -307,13 +333,13 @@ public final class Foe {
 			lastSeen = null;
 			return;
 		}
-		Vec3 next = siege != null && target.distanceTo(mob) > 5 ? mob.position().distanceTo(siege) > 2.4 ? siege : null : type.feet.next(this, target);
+		Vec3 next = target == challenger ? target.distanceTo(mob) > 2.4 ? target.position() : null : siege != null && target.distanceTo(mob) > 5 ? mob.position().distanceTo(siege) > 2.4 ? siege : null : type.feet.next(this, target);
 		if (next == null) {
 			going = null;
 			mob.getNavigation().stop();
 			return;
 		}
-		if (nearestPlayer() < type.near * 0.75) {
+		if (target != challenger && nearestPlayer() < type.near * 0.75) {
 			running++;
 		}
 		going = next;
@@ -393,6 +419,11 @@ public final class Foe {
 	// ---- Choosing who ----
 
 	private void choose() {
+		if (challenger() != null) {
+			target = challenger;
+			switched = now;
+			return;
+		}
 		List<ServerPlayer> players = brain.players();
 		if (target != null && (!players.contains(target))) {
 			target = null;
@@ -592,7 +623,7 @@ public final class Foe {
 			for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, new AABB(area.x() - 5, y - 2, area.z() - 5, area.x() + 5, y + 3, area.z() + 5))) {
 				if (area.contains(player.getX(), player.getZ(), 0.1) && !player.isSpectator() && !Hero.of(player).isSafe()) {
 					Combat.strike(mob, player, Modifier.BLAST_DAMAGE * Formulas.mobDamage(foe.level));
-					Hero.of(player).push(Spell.away(new Vec3(area.x(), 0, area.z()), player).scale(0.7).add(0, 0.35, 0));
+					Hero.of(player).shoved(Spell.away(new Vec3(area.x(), 0, area.z()), player).scale(0.7).add(0, 0.35, 0));
 				}
 			}
 		}));

@@ -28,6 +28,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Bolt {
 	private static final List<Bolt> FLYING = new ArrayList<>();
 
+	/** What one of them does to whoever it hits is happening right now. */
+	static boolean landing;
+
 	private LivingEntity owner, chasing;
 	private Item look;
 	private int spin;
@@ -249,6 +252,12 @@ public final class Bolt {
 		if (blocked) {
 			next = wall.getLocation();
 		}
+		Vec3 shield = Walls.stops(this, at, next);
+		if (shield != null) {
+			draw(at, shield);
+			onEnd.accept(shield.subtract(speed.normalize().scale(0.3)));
+			return false;
+		}
 		Vec3 from = at, to = next;
 		List<LivingEntity> inWay = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(size + 1),
 				target -> target != owner && target.isAlive() && targets.test(target) && !hit.contains(target)
@@ -264,8 +273,14 @@ public final class Bolt {
 				at = from;
 				return !swallowed;
 			}
+			if (target instanceof ServerPlayer player && owner instanceof Mob && Hero.of(player).vanguard.guards.severs(this, owner, from)) {
+				at = from;
+				return true;
+			}
 			Heads.now = new Heads.Path(from, speed, size);
+			landing = true;
 			onHit.accept(target, flown + from.distanceTo(target.position()));
+			landing = false;
 			Heads.now = null;
 			if (pierce-- <= 0) {
 				draw(from, target.getBoundingBox().getCenter());

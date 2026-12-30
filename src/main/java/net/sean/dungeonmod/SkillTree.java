@@ -37,7 +37,6 @@ public final class SkillTree {
 		stat("wide_arcs", "Wide Arcs", "sword", -1, 0, 3, 2, StatBlock.of(Stat.BRUTE, 8), "might");
 		stat("keen_edge", "Keen Edge", "star", 1, 0, 5, 2, StatBlock.of(Stat.CRIT_CHANCE, 2, Stat.CRIT_DAMAGE, 5), "might");
 		ability("throwing", -2, 0, 4, Slot.ABILITY_1, "axe_throw", "wide_arcs");
-		ability("rally", 2, 0, 6, Slot.ABILITY_2, "war_cry", "keen_edge");
 		stat("frenzy", "Frenzy", "sword", -1, -2, 3, 8, StatBlock.of(Stat.ATTACK_SPEED, 5), "blood_hunger");
 		stat("leech", "Leech", "drop", 1, -2, 3, 8, StatBlock.of(Stat.LIFESTEAL, 1), "blood_hunger");
 		ability("endless", 0, -3, 12, Slot.ULTIMATE, "endless_rage", "frenzy", "leech");
@@ -65,13 +64,25 @@ public final class SkillTree {
 		ability("windbreak", 10, 2, 12, Slot.ABILITY_2, Assaults.WINDBREAK, "negative_zone", "thousandfold_assault");
 		ability("terminal_incision", 11, 0, 14, Slot.ULTIMATE, Assaults.INCISION, "velocity_vault", "thousandfold_assault", "windbreak");
 
-		// The Vanguard, off to the left. So far only its beginning, and Iron Bastion hangs from Defiance until what goes in between is there.
+		// The Vanguard, off to the left. The levels are a first guess here too.
 		special(Kind.PATH, Vanguard.PATH, "Vanguard", "vanguard", -4, 0, 4, "A path for the whole class: force. You stand in the middle of them, take their hits and give them back. You can only be on one path until you reset your skills.", "might");
 		ability("bulldoze", -5, -1, 4, Slot.ABILITY_1, Vanguard.BULLDOZE, Vanguard.PATH);
 		ability("groundbreaker", -5, 0, 4, Slot.ABILITY_1, Vanguard.GROUNDBREAKER, Vanguard.PATH);
 		ability("power_absorption", -5, 1, 4, Slot.ABILITY_2, Vanguard.ABSORPTION, Vanguard.PATH);
 		special(Kind.PASSIVE, Vanguard.DEFIANCE, "Defiance", "defiance", -6, 0, 5, "The more enemies are within 6 blocks of you, the harder you hit and the less you take. Six of them fill the bar, for 21% more melee damage and 15% less damage taken. A miniboss counts as three and a boss as four.", "bulldoze", "groundbreaker", "power_absorption");
-		ability("iron_bastion", -7, 0, 10, Slot.ABILITY_2, Vanguard.BASTION, Vanguard.DEFIANCE);
+		// Three directions: hitting the ground, taking hits, looking after others. You can cross over from the one next to it.
+		ability("landfall", -7, -2, 8, Slot.ABILITY_1, Upheaval.LANDFALL, Vanguard.DEFIANCE);
+		ability("razor_ward", -8, -2, 9, Slot.ABILITY_2, Bulwark.RAZOR, "landfall", "defiant_counter");
+		ability("seismic_rupture", -9, -2, 10, Slot.ABILITY_1, Upheaval.SEISMIC, "razor_ward", "iron_bastion");
+		ability("skybreaker", -10, -2, 12, Slot.ABILITY_1, Upheaval.SKYBREAKER, "seismic_rupture", "unbreakable");
+		ability("calibrated_severance", -7, 0, 8, Slot.ABILITY_2, Bulwark.SEVERANCE, Vanguard.DEFIANCE);
+		ability("defiant_counter", -8, 0, 9, Slot.ABILITY_2, Bulwark.COUNTER, "calibrated_severance", "razor_ward", "guardians_wall");
+		ability("iron_bastion", -9, 0, 10, Slot.ABILITY_2, Vanguard.BASTION, "defiant_counter", "seismic_rupture", "intercept");
+		ability("unbreakable", -10, 0, 12, Slot.ABILITY_2, Bulwark.UNBREAKABLE, "iron_bastion", "skybreaker", "vanguard_rally");
+		ability("challenge", -7, 2, 8, Slot.ABILITY_1, Bulwark.CHALLENGE, Vanguard.DEFIANCE);
+		ability("guardians_wall", -8, 2, 9, Slot.ABILITY_2, Bulwark.WALL, "challenge", "defiant_counter");
+		ability("intercept", -9, 2, 10, Slot.ABILITY_1, Bulwark.INTERCEPT, "guardians_wall", "iron_bastion");
+		ability("vanguard_rally", -10, 2, 12, Slot.ABILITY_1, Bulwark.RALLY, "intercept", "unbreakable");
 
 		start(HeroClass.MAGE);
 		stat("focus", "Focus", "star", 0, 0, 5, 1, StatBlock.of(Stat.ARCANA, 4));

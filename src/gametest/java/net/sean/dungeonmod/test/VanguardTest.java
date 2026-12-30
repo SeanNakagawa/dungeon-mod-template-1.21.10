@@ -64,7 +64,7 @@ public class VanguardTest extends SystemsTest {
 
 	// ---- Helpers ----
 
-	private void ready(Item weapon, String ability, Slot slot) {
+	protected void ready(Item weapon, String ability, Slot slot) {
 		hold(weapon);
 		server(server -> {
 			calm(server);
@@ -76,20 +76,20 @@ public class VanguardTest extends SystemsTest {
 		check(ask(server -> hero(server).equipped(slot).id()).equals(ability), ability + " isn't on its button");
 	}
 
-	private Vec3 where() {
+	protected Vec3 where() {
 		return ask(server -> player(server).position());
 	}
 
-	private float lost(Mob mob) {
+	protected float lost(Mob mob) {
 		return ask(server -> 5000 - mob.getHealth());
 	}
 
-	private double far(Mob mob) {
+	protected double far(Mob mob) {
 		return ask(server -> (double) mob.distanceTo(player(server)));
 	}
 
 	/** This part of their full health, after Defense and before anything else. Returns the part they really lost. */
-	private float struck(Mob mob, double part) {
+	protected float struck(Mob mob, double part) {
 		return ask(server -> {
 			var player = player(server);
 			player.setHealth(player.getMaxHealth());
@@ -106,7 +106,7 @@ public class VanguardTest extends SystemsTest {
 		return context.computeOnClient(client -> Energy.shown(client.player));
 	}
 
-	private void close(String what, double is, double wanted, double off) {
+	protected void close(String what, double is, double wanted, double off) {
 		System.out.println("POWER " + what + ": " + is);
 		check(Math.abs(is - wanted) <= off, what + " is " + is + " and should be " + wanted);
 	}
@@ -296,7 +296,7 @@ public class VanguardTest extends SystemsTest {
 	private final java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> floor = new java.util.HashMap<>();
 
 	/** A hole across the way, this many blocks ahead of where ready puts them. */
-	private void pit(boolean open, int ahead) {
+	protected void pit(boolean open, int ahead) {
 		server(server -> {
 			var level = player(server).level();
 			if (open) {

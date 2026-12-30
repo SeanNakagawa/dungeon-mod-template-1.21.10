@@ -237,7 +237,7 @@ public final class Hud {
 			graphics.fill(x + 1, y + 19 - Math.round(18F * left / full), x + 19, y + 19, 0xC0120B19);
 			String seconds = Integer.toString((left + 19) / 20);
 			graphics.text(font, seconds, x + 10 - font.width(seconds) / 2, y + 6, INK, true);
-		} else if (mana < price(ability)) {
+		} else if (mana < price(ability) || isAlone(ability)) {
 			graphics.fill(x + 1, y + 1, x + 19, y + 19, 0xA0120B19);
 		}
 		going(graphics, ability, x, y + 20, 20);
@@ -246,6 +246,17 @@ public final class Hud {
 			graphics.text(font, charges, x + 19 - font.width(charges), y + 12, INK, true);
 		}
 		label(graphics, font, slot, x + 10, y - 9);
+	}
+
+	/** Whether it needs a teammate and there's none close enough. */
+	private static boolean isAlone(Ability ability) {
+		boolean rally = ability.id().equals(net.sean.dungeonmod.Bulwark.RALLY);
+		if (!rally && !ability.id().equals(net.sean.dungeonmod.Bulwark.INTERCEPT)) {
+			return false;
+		}
+		Minecraft client = Minecraft.getInstance();
+		double far = rally ? net.sean.dungeonmod.Config.get().vanguard.rallyRange : ability.range();
+		return client.level.players().stream().noneMatch(other -> other != client.player && other.isAlive() && !other.isSpectator() && !net.sean.dungeonmod.Downed.is(other) && other.distanceTo(client.player) <= far);
 	}
 
 	/** The orb's button, on the other side of the hotbar. Only there while you have one out. */

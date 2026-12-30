@@ -14,7 +14,11 @@ public enum Move {
 	/** An axe over someone's shoulder, and the pull. */
 	HAUL(18), HAUL_BOTH(18),
 	/** The Vanguard: the leap, fists into the ground after it, a stomp, arms up, the run and the blow at its end, one knee down and everything let go. */
-	VAULTING(60), POUND(10), STOMP(15), BRACE(400), BULLDOZE(400), RAM(13), KNEEL(400), BURST(18);
+	VAULTING(60), POUND(10), STOMP(15), BRACE(400), BULLDOZE(400), RAM(13), KNEEL(400), BURST(18),
+	/** Landfall: up off both feet, and both fists together. Skybreaker: hanging there, coming down, and one fist and one knee in the floor. */
+	SOAR(60), SMASH(13), HANG(400), DIVE(40), CRASH(24),
+	/** A hit turned away, the weapon held across and a boot from behind it, both hands out, plates closing, something put up in front, a fist on the chest and the weapon struck on the floor. */
+	FLICK(7), CROSSED(400), KICK(10), WARD(400), HARDEN(9), RAISE(11), SHOUT(16), PLANT(14);
 
 	public final int ticks;
 
