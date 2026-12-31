@@ -78,6 +78,7 @@ final class Elias extends BeastFights.Fight {
 		for (Object[] thing : THINGS) {
 			pieces.add(new Piece((String) thing[0], num(thing[1]), num(thing[2]), (float) num(thing[3]), (int) num(thing[4])));
 		}
+		unrest = new Unrest(this);
 	}
 
 	private static double num(Object number) {
@@ -411,8 +412,11 @@ final class Elias extends BeastFights.Fight {
 	/** How much noise it takes before he looks up. There's about half more than that in the room. */
 	private static final double ENOUGH = 215;
 	private static final double[] LEAKS = {0.3, 0.6, 0.85};
+	/** For each quarter of the meter: how often an old ward answers a hit, and how often it doesn't hold any more. */
+	private static final double[] WARDS = {0, 0.45, 0.5, 0.5}, FAILS = {0, 0, 0.5, 0.75};
 
 	private final List<Piece> pieces = new ArrayList<>();
+	private Unrest unrest;
 	private double noise;
 	private int leaked, bent;
 
@@ -424,7 +428,10 @@ final class Elias extends BeastFights.Fight {
 		/** Until he turns around it's something you can hit. After that it only stands there, in whatever state it's in. */
 		private Beast body;
 		private Actor rest;
-		private int hits, stage;
+		private int stage;
+		private double hits;
+		/** What he once put on it to keep it safe caught the last hit. It never catches two in a row. */
+		private boolean caught;
 		private final Map<UUID, Integer> struck = new HashMap<>();
 		/** Taken apart by Unmaking, and never coming back. */
 		boolean unmade;
@@ -477,16 +484,42 @@ final class Elias extends BeastFights.Fight {
 				return;
 			}
 			struck.put(from.getUUID(), ticks);
-			hits++;
-			noise += points / (double) need;
+			double counts = Math.min(need - hits, ward(from) ? 0.5 : 1);
+			hits += counts;
+			noise += points * counts / need;
 			sound(middle(), body.kind().hurt, 1.3, 0.8 + random() * 0.3);
-			int now = Math.min(stages, hits * stages / need);
+			int now = Math.min(stages, (int) (hits * stages / need + 1e-6));
 			if (now == stage) {
 				body.play("hit");
 				bits(middle(), body.kind().bits, 8, 0.7, 0.1);
 				return;
 			}
 			breaks(now);
+		}
+
+		/** Old runes on whatever matters to him. They take half of a hit, until the room is too loud for them to hold. */
+		private boolean ward(ServerPlayer from) {
+			int quarter = Unrest.quarter(noise / ENOUGH);
+			if (quarter == 0 || !id.equals("shelf") && !id.equals("table") && !id.equals("orrery") || caught || random() > WARDS[quarter]) {
+				caught = false;
+				return false;
+			}
+			boolean holds = random() > FAILS[quarter];
+			caught = holds;
+			boolean shelf = id.equals("shelf");
+			Vec3 to = shelf ? out() : from.position().subtract(at()).multiply(1, 0, 1).normalize(), along = new Vec3(-to.z, 0, to.x);
+			double side = shelf ? Math.max(-1.6, Math.min(1.6, from.position().subtract(at()).dot(along))) : 0;
+			Vec3 rim = at().add(to.scale(shelf ? 0.5 : 1.7)).add(along.scale(side)).add(0, shelf ? 2 : 1.4, 0);
+			float faces = yaw(Vec3.ZERO, to);
+			if (holds) {
+				Rite.circle(rim, 1.25, 1).stand(faces).open(0, 0.1).fill(0.15, 0.4, 0.2).shatter(0.5, 0.4).send(level);
+				sound(rim, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6, 0.8 + random() * 0.2);
+			} else { // it tries
+				Rite.circle(rim, 1.25, 1).stand(faces).open(0, 0.05).blinks().shakes(0.35).fill(0.1, 0.05, 0.2).shatter(0.18, 0.7).send(level);
+				Rite.send(level, Rite.ARCS, null, rim, 0.4, rim.x, rim.y, rim.z, 1.3, 4, Rite.SKY, 0.04);
+				sound(rim, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.4, 0.7 + random() * 0.2);
+			}
+			return holds;
 		}
 
 		private void breaks(int now) {
@@ -518,6 +551,58 @@ final class Elias extends BeastFights.Fight {
 			}
 		}
 
+		/** Into the room. */
+		Vec3 out() {
+			return way(yaw + 180);
+		}
+
+		Vec3 front() {
+			return at().add(out().scale(id.equals("shelf") ? 0.6 : 0));
+		}
+
+		/** Nobody has touched it. */
+		boolean isWhole() {
+			return body != null && stage == 0;
+		}
+
+		boolean isStanding() {
+			return body != null;
+		}
+
+		void quake() {
+			if (body != null) {
+				body.play("quake");
+			}
+		}
+
+		void rattle() {
+			if (body != null) {
+				body.play("rattle");
+			}
+		}
+
+		/** The ladder comes down by itself. Returns whether it still stood there to do that. */
+		boolean topples() {
+			if (!isWhole() || part != Part.STUDY) {
+				return false;
+			}
+			noise += points * (1 - hits / need);
+			settle();
+			rest.play("topple");
+			sound(middle(), SoundEvents.LADDER_BREAK, 1.6, 0.5);
+			return true;
+		}
+
+		void lies() {
+			stage = stages;
+			rest.discard();
+			rest = Actor.place(level, look(), at(), yaw, "idle");
+			Vec3 lands = at().add(out().scale(5));
+			Rite.burst(level, lands.add(0, 0.3, 0), 0, 30, 4, 1.2, 0.2, Rite.WOOD, true, 0.3, 7, 3, 0.3);
+			sound(lands, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.7, 0.8);
+			Library.open(level, at(), 1.6);
+		}
+
 		boolean stands() {
 			return !unmade && stage < stages;
 		}
@@ -528,6 +613,19 @@ final class Elias extends BeastFights.Fight {
 			rest.discard();
 			Library.open(level, at(), id.equals("shelf") ? 3 : 1.6);
 		}
+	}
+
+	List<Piece> furniture() {
+		return pieces;
+	}
+
+	long fallenLadders() {
+		return pieces.stream().filter(piece -> piece.id.equals("ladder") && !piece.isWhole()).count();
+	}
+
+	/** Everyone who's still on their feet. */
+	List<ServerPlayer> upright() {
+		return Dungeon.fighters(level).stream().filter(Dungeon::isUp).toList();
 	}
 
 	List<Piece> shelves() {
@@ -544,11 +642,16 @@ final class Elias extends BeastFights.Fight {
 			sound(DESK, SoundEvents.BOOK_PAGE_TURN, 1.6, 0.8 + random() * 0.3);
 		}
 		if (leaked < LEAKS.length && noise >= ENOUGH * LEAKS[leaked]) {
-			emerge(leaked < 2 ? Beasts.CLUSTER : Beasts.ENTANGLED);
+			emerge(leaked < 2 ? Beasts.CLUSTER : Beasts.ENTANGLED, leaked > 0); // the first one shows where they come from
 			if (leaked++ > 0) {
 				speak("Not now...");
 			}
+			nextShade = ticks + 500;
+		} else if (leaked > 1 && ticks >= nextShade && shadesLeft(2) > 0) {
+			emerge(Beasts.CLUSTER, true);
+			nextShade = ticks + 500;
 		}
+		unrest.tick(Math.min(1, noise / ENOUGH));
 		if (noise >= ENOUGH) {
 			turns();
 		}
@@ -643,16 +746,23 @@ final class Elias extends BeastFights.Fight {
 		}
 		double roll = random();
 		Beasts.Kind kind = stage == 1 ? roll < 0.75 ? Beasts.CLUSTER : Beasts.ENTANGLED : roll < 0.45 ? Beasts.CLUSTER : roll < 0.82 || left < 3 ? Beasts.ENTANGLED : Beasts.MASS;
-		emerge(kind);
+		emerge(kind, random() < 0.4);
 		nextShade = ticks + (stage == 1 ? 320 : stage == 3 ? 220 : 170);
 	}
 
-	/** It always comes out of him: strands first, then something at the end of them, and then they tear. */
-	void emerge(Beasts.Kind kind) {
+	/** It always comes out of him: strands first, then something at the end of them, and then they tear. close is when they reach for somebody. */
+	void emerge(Beasts.Kind kind, boolean close) {
 		Mob him = main();
 		Vec3 from = part == Part.STUDY ? Library.ROOM.at(0, 0, -18) : him.position();
 		Vec3 at = around(from, part == Part.STUDY ? 0 : 3.6, part == Part.STUDY ? 4 : 6);
+		List<ServerPlayer> up = upright();
+		if (close && !up.isEmpty()) {
+			Vec3 near = up.get((int) (random() * up.size())).position();
+			at = around(near, kind == Beasts.MASS ? 5 : 3.6, kind == Beasts.MASS ? 7 : 5.6);
+			sound(at, SoundEvents.SCULK_CATALYST_BLOOM, 1.6, 0.6); // so they know before it's there
+		}
 		double size = kind == Beasts.MASS ? 2.4 : kind == Beasts.ENTANGLED ? 1.6 : 1.1;
+		Vec3 there = at;
 		Rite.send(level, Rite.EMERGE, him, him.position(), 5.6, 0, 1.5, -0.1, at.x, at.y, at.z, size);
 		sound(him.position(), SoundEvents.WARDEN_HEARTBEAT, 2, 0.6);
 		sound(him.position(), SoundEvents.SCULK_CATALYST_BLOOM, 1.6, 0.5);
@@ -661,7 +771,7 @@ final class Elias extends BeastFights.Fight {
 		brain().after(42, () -> {
 			coming -= weight(kind);
 			if (when == part) {
-				Beast shade = shade(kind, at, "emerge", 40);
+				Beast shade = shade(kind, there, "emerge", 40);
 				shade.once = random() < 0.2;
 			}
 		});
@@ -708,7 +818,9 @@ final class Elias extends BeastFights.Fight {
 		scene("elias_turning", tick -> {
 			if (tick == 0) {
 				plays("elias", "turning", 9);
+				unrest.drop();
 			}
+			unrest.move();
 			if (tick == 20) { // all of it comes down at once
 				Rite.circle(at(0, 2.2, -19.9), 3, 1).stand(0).open(0, 0.05).fill(0.2, 0.3, 0.3).shatter(0.4, 0.9).send(level);
 				sound(at(0, 2, -20), SoundEvents.GLASS_BREAK, 2, 0.5);
@@ -719,6 +831,7 @@ final class Elias extends BeastFights.Fight {
 			}
 		}, () -> {
 			sceneEnds();
+			unrest.settle();
 			next(Part.FIRST);
 			brain().only(1, magic.first()).pause(16);
 			appear("elias", at(0, 0, -20.7), 0);
@@ -731,6 +844,7 @@ final class Elias extends BeastFights.Fight {
 
 	private void apparition() {
 		next(Part.APPARITION);
+		unrest.clear(); // it's all in what he pulls in now
 		scene("elias_apparition", tick -> {
 			double t = tick / 20.0;
 			Vec3 middle = at(0, 0, 0);
@@ -1059,6 +1173,11 @@ final class Elias extends BeastFights.Fight {
 	@Override
 	public String part() {
 		return part.name();
+	}
+
+	@Override
+	public void hurry(double much) {
+		noise = ENOUGH * much;
 	}
 
 	@Override

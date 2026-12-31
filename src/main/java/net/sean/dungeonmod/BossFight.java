@@ -79,6 +79,10 @@ public abstract class BossFight {
 	public void hurry() {
 	}
 
+	/** The same, but only this far, where that means something. */
+	public void hurry(double much) {
+	}
+
 	/** A body is about to die. Return true if it doesn't, and leave it with some health. */
 	boolean refuseDeath(Mob mob) {
 		return false;

@@ -156,6 +156,87 @@ public class EliasTest extends BeastTest {
 		return ask(server -> player(server).level().getEntitiesOfClass(Actor.class, net.minecraft.world.phys.AABB.ofSize(middle, 90, 80, 90)).stream().filter(actor -> actor.look().startsWith(look)).count());
 	}
 
+	private void noShades() {
+		server(server -> List.copyOf(Dungeon.mobs()).stream().filter(mob -> mob instanceof Beast beast && SHADES.contains(beast.kind())).forEach(mob -> mob.kill(player(server).level())));
+	}
+
+	/** What the room does by itself, for each quarter of the meter. It may get in the way, but it may never hurt. */
+	private void unrest() {
+		long before = 0;
+		expect(actors("loose_chair") == 8, "there should be chairs: " + actors("loose_chair"));
+		for (double much : new double[] {0.1, 0.4, 0.65, 0.9}) {
+			String name = "l6-unrest-" + Math.round(much * 100);
+			noShades();
+			server(server -> Dungeon.fight().hurry(much));
+			stand(much == 0.4 ? -14 : 3, 0, much == 0.4 ? 5 : 12, much == 0.4 ? -24 : -6, 2.4, much == 0.4 ? -6 : -20);
+			int staggers = 0, slow = 0;
+			long most = 0;
+			float least = 1;
+			boolean close = false;
+			for (int t = 0; t < 420; t++) {
+				context.waitTick();
+				boolean slowed = ask(server -> Status.has(player(server), Status.SLOW));
+				staggers += slowed && slow == 0 ? 1 : 0;
+				slow = slowed ? 1 : 0;
+				if (t % 10 == 0) {
+					most = Math.max(most, actors("loose_"));
+					close |= ask(server -> Dungeon.mobs().stream().anyMatch(mob -> mob instanceof Beast beast && SHADES.contains(beast.kind()) && mob.distanceTo(player(server)) < 9));
+					noShades(); // only what the room does counts here
+				}
+				least = Math.min(least, ask(server -> player(server).getHealth() / player(server).getMaxHealth()));
+				if (t % 35 == 30) {
+					shot(name + "-" + String.format("%03d", t));
+				}
+			}
+			System.out.println("POWER unrest " + much + ": " + most + " loose, " + staggers + " staggers in 21 s, health " + least + ", a shade close " + close);
+			expect(least > 0.98F, "the room shouldn't hurt: " + least + " at " + much);
+			expect(most > before, "it should get worse at " + much + ": " + most + " after " + before);
+			expect(much > 0.3 || staggers == 0, "it should still be peaceful");
+			expect(staggers <= 8, "that's too much shoving at " + much + ": " + staggers);
+			expect(much != 0.65 || close, "something should have reached for them");
+			before = most;
+		}
+		// Old wards: a whole shelf takes longer, but never twice as long.
+		noShades();
+		server(server -> Dungeon.fight().hurry(0.3));
+		Beast shelf = (Beast) ask(server -> Dungeon.mobs().stream().filter(mob -> mob instanceof Beast beast && beast.look().startsWith("book_shelf_0") && plan(mob.position()).distanceTo(new Vec3(17.2, 0, -12)) < 1).findFirst().orElse(null));
+		expect(shelf != null, "that shelf should still stand");
+		stand(12, 0, -12, 17, 2.4, -12);
+		int hits = 0;
+		while (shelf != null && hits < 30 && !ask(server -> shelf.isRemoved())) {
+			hit(shelf, 1);
+			hits++;
+			context.waitTicks(3);
+			if (hits < 8) {
+				shot("l7-ward-" + hits);
+			}
+			context.waitTicks(8);
+		}
+		System.out.println("POWER wards: " + hits + " hits for a shelf");
+		expect(hits >= 12 && hits <= 19, "a warded shelf took " + hits + " hits");
+		// A ladder that comes down by itself.
+		noShades();
+		server(server -> Dungeon.fight().hurry(0.8));
+		stand(16, 0, 14, 25, 2, 11);
+		for (int t = 0; t < 900 && actors("book_ladder_1") == 0; t += 4) {
+			context.waitTicks(4);
+			if (actors("book_ladder_0") > 0) {
+				shot("l8-ladder-" + String.format("%03d", t));
+			}
+		}
+		context.waitTicks(4);
+		shot("l8-ladder-z");
+		expect(actors("book_ladder_1") > 0, "no ladder ever fell");
+		// All of it goes to him.
+		noShades();
+		stand(6, 0, -8, 0, 3, -21);
+		for (int t = 0; t < 260; t += 13) {
+			context.waitTicks(13);
+			shot("l9-pull-" + String.format("%03d", t));
+		}
+		noShades();
+	}
+
 	private void elias() {
 		place = Library.ROOM;
 		goTo(9);
@@ -230,6 +311,7 @@ public class EliasTest extends BeastTest {
 		shot("l4-leaks-z");
 		expect(things("cluster") > 0, "nothing came out of him");
 		context.waitTicks(80);
+		unrest();
 		stand(0, 0, -10, 0, 1.6, -21);
 		server(server -> Dungeon.fight().hurry());
 		context.waitTicks(3);
@@ -257,6 +339,7 @@ public class EliasTest extends BeastTest {
 		scene("n1-apparition", 40, 2, 2, -1);
 		context.waitTicks(2);
 		expect(part().equals("SECOND"), "he should be fighting again");
+		expect(actors("loose_") == 0, "he took all of it, so nothing loose should be left: " + actors("loose_"));
 		server(server -> Brain.of(him).quiet());
 		stage(him, "n2", "rift", 9, ticks(28, 40, 56), "gravitic", 8, ticks(24, 40), "runes", 8, ticks(34, 74, 110), "scripture", 7, ticks(20, 50, 80), "unmaking", 8, ticks(24, 48, 61, 66), "reflection", 9, ticks(24, 34, 46, 80), "read", 5, ticks(20), "sees", 6, ticks(40, 80), "struggle",
 				5, ticks(40), "blink", 6, ticks(5, 14), "ward", 7, ticks(40, 104));

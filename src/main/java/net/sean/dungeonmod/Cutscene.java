@@ -79,7 +79,7 @@ public final class Cutscene {
 		free("elias_separation", 23, 7.3, 9.6, "Elias", "WHERE ARE YOU?!").fade(196, 10, false).fade(206, 12, true);
 		// Placeholder: what he says at the end of this one isn't decided.
 		free("elias_memory", 32.5, 10.6, 12, "Elias", "Elizabeth...", 14, 16.2, "Elizabeth", "Elias, are these for me?", 18.2, 20.4, "Elizabeth", "I thought you'd never ask.", 28.4, 31.4, "Elias", "...").fade(632, 16, false);
-		free("elias_reunion", 57, 9, 11.2, "Elizabeth", "It's time, my love.", 11.8, 14.4, "Elias", "I can do this. I can bring you back...", 14.6, 17.2, "Elias", "We can have the life we were meant to have...", 18.4, 21.8, "Elizabeth",
+		free("elias_reunion", 57, 9, 11.2, "Elizabeth", "It's time, Elias.", 11.8, 14.4, "Elias", "I can do this. I can bring you back...", 14.6, 17.2, "Elias", "We can have the life we were meant to have...", 18.4, 21.8, "Elizabeth",
 				"You don't have to anymore. Come home.", 40.4, 43, "Elias", "I'm coming, my love.").fade(892, 28, false).fade(924, 34, true);
 	}
 

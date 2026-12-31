@@ -1452,7 +1452,7 @@ public final class Beasts {
 
 	/** Models nobody fights: they stand around, or belong to a scene. */
 	private static final List<String> SCENERY = List.of("seraph_rest", "spear", "spillar", "throne", "creatures", "ballroom", "ballroom_clock", "vessel_root", "cloth_side", "cloth_great", "great_mirror", "shard",
-			"dial_1", "dial_2", "dial_3", "locks", "loose", "gaze", "elizabeth", "bouquet", "bouquet_withered", "held_book", "scene_floats", "book_seat", "library_0", "library_1", "library_2", "library_chalk", "library_floats", "void_floats",
+			"dial_1", "dial_2", "dial_3", "locks", "loose", "gaze", "elizabeth", "bouquet", "bouquet_withered", "held_book", "scene_floats", "book_seat", "loose_page", "loose_sheet", "loose_book", "loose_tome", "loose_open", "loose_candle", "loose_glass", "loose_chair", "library_0", "library_1", "library_2", "library_chalk", "library_floats", "void_floats",
 			"yard_bench_alive", "yard_bench_dead", "yard_far_alive", "yard_far_dead", "tree_alive", "tree_dead", "tree_void", "void_near", "void_far");
 
 	static {
