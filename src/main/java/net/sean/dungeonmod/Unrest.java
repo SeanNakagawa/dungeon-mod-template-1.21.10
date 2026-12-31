@@ -20,12 +20,12 @@ final class Unrest {
 	private static final List<String> LIGHT = List.of("loose_page", "loose_sheet", "loose_page", "loose_sheet", "loose_book", "loose_open"),
 			ALL = List.of("loose_page", "loose_sheet", "loose_book", "loose_tome", "loose_open", "loose_candle", "loose_glass", "loose_book");
 	/** For each quarter of the meter: how much is in the air, how often something new gets up, how fast it goes, and how often the room does something. */
-	private static final int[] ALOFT = {7, 14, 20, 28}, LIFTS = {16, 9, 6, 4}, STIRS = {0, 130, 95, 65};
+	private static final int[] ALOFT = {8, 18, 30, 46}, LIFTS = {14, 7, 4, 2}, STIRS = {0, 130, 95, 65};
 	private static final double[] SPEED = {0.045, 0.07, 0.12, 0.22};
 	/** x, z and yaw. */
 	private static final double[][] CHAIRS = {{-19, -5.4, 200}, {-13, 15.4, 0}, {-19, 11.6, 20}, {-5.5, -9, 150}, {19, -5.4, 160}, {13, 15.4, 0}, {19, 11.6, 340}, {5.5, -9, 210}};
 	/** Nobody gets shoved around more often than this. */
-	private static final int SPARED = 50, MOST_ON_FLOOR = 26;
+	private static final int SPARED = 60, MOST_ON_FLOOR = 26;
 
 	private enum Does { DRIFT, FLY, PULLED, FALL, LIE }
 
@@ -188,7 +188,8 @@ final class Unrest {
 			if (--turns <= 0 || goal.distanceTo(at) < 0.6) {
 				turns = quarter == 3 ? 10 + (int) (random() * 25) : 50 + (int) (random() * 60);
 				double far = quarter == 3 ? 9 : 5;
-				Vec3 to = at.add((random() - 0.5) * 2 * far, 0, (random() - 0.5) * 2 * far), kept = fight.keep(to);
+				ServerPlayer near = quarter > 1 && random() < 0.35 ? someone() : null; // more and more of it is where they are
+				Vec3 to = (near == null || near.position().distanceTo(at) > 20 ? at : near.position()).add((random() - 0.5) * 2 * far, 0, (random() - 0.5) * 2 * far), kept = fight.keep(to);
 				if (Library.ROOM.isFree(kept.x, kept.z, 0.5)) {
 					goal = new Vec3(kept.x, kept.y + 1.3 + random() * (2 + quarter), kept.z);
 				}
@@ -237,9 +238,20 @@ final class Unrest {
 				for (ServerPlayer player : fight.upright()) {
 					if (player.getBoundingBox().inflate(0.35).contains(at.add(0, 0.2, 0)) && stagger(player, speed.normalize().scale(does == Does.FLY ? 0.5 : 0.35)) && does == Does.FLY) {
 						Rite.burst(fight.level, at, 0, 8, 3, 0.6, 0.12, Rite.DUST, false, 0.2, 7, 0.2, 0.2);
-						speed = speed.scale(-0.1);
+						at = at.subtract(speed.normalize().scale(0.9)); // not in their face
+						speed = speed.scale(-0.12);
 						fall();
 						break;
+					}
+				}
+			}
+			if (does != Does.FLY) { // it goes around their heads, so nobody ever has a book for a view
+				for (ServerPlayer player : fight.upright()) {
+					Vec3 off = at.subtract(player.getEyePosition());
+					if (off.length() < 1.5) {
+						at = at.add((off.length() < 0.05 ? new Vec3(0, 1, 0) : off.normalize()).scale(Math.min(0.35, 1.5 - off.length())));
+						speed = speed.add(off.scale(0.04));
+						body.setPos(at.x, at.y, at.z);
 					}
 				}
 			}
@@ -278,7 +290,7 @@ final class Unrest {
 		// Half of it where somebody is, so there's always something to see.
 		List<Elias.Piece> from = fight.furniture().stream().filter(piece -> !piece.id.equals("ladder") && !piece.id.equals("jar")).toList(),
 				close = from.stream().filter(piece -> piece.at().distanceTo(player.position()) < 17).toList();
-		from = random() < 0.6 && !close.isEmpty() ? close : from;
+		from = random() < 0.7 && !close.isEmpty() ? close : from;
 		Elias.Piece piece = from.get((int) (random() * from.size()));
 		String look = piece.id.equals("stand") ? "loose_candle" : piece.id.equals("orrery") ? "loose_glass" : piece.id.equals("shelf") ? LIGHT.get((int) (random() * LIGHT.size())) : (quarter == 0 ? LIGHT : ALL).get((int) (random() * (quarter == 0 ? LIGHT : ALL).size()));
 		if (quarter == 0 && (look.equals("loose_candle") || look.equals("loose_glass"))) {
