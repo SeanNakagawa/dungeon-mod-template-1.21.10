@@ -174,6 +174,14 @@ public class DecorTest extends SystemsTest {
 			check(level.getBlockState(MIDDLE).isAir() && level.getBlockState(MIDDLE.east()).isAir(), "breaking one half should take the other");
 			var dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).stream().map(item -> item.getItem().toString()).toList();
 			check(dropped.isEmpty(), "nothing should drop in creative, but " + dropped + " did, in " + player(server).gameMode() + " mode");
+			// Outside creative you get one back, whichever half breaks.
+			for (BlockPos half : new BlockPos[] {MIDDLE, MIDDLE.east()}) {
+				use(server, Decor.OPEN_SARCOPHAGUS, MIDDLE);
+				level.destroyBlock(half, true);
+				var back = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around);
+				check(back.size() == 1 && back.getFirst().getItem().getCount() == 1, "breaking it should drop exactly one, not " + back.size());
+				back.forEach(net.minecraft.world.entity.Entity::discard);
+			}
 			use(server, Decor.BOUND_PILLAR, MIDDLE);
 			use(server, Decor.BOUND_PILLAR, MIDDLE.above());
 			check(level.getBlockState(MIDDLE).getValue(BlockStateProperties.BOTTOM) && !level.getBlockState(MIDDLE.above()).getValue(BlockStateProperties.BOTTOM), "only the lowest pillar has a foot");

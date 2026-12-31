@@ -1,1 +1,21 @@
-{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"dungeon-mod:stone_sarcophagus"}],"conditions":[{"condition":"minecraft:block_state_property","block":"dungeon-mod:stone_sarcophagus","properties":{"far":"false"}}]}]}
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "dungeon-mod:stone_sarcophagus",
+      "state": {
+       "far": "false"
+      }
+     },
+     "name": "dungeon-mod:stone_sarcophagus"
+    }
+   ]
+  }
+ ]
+}
