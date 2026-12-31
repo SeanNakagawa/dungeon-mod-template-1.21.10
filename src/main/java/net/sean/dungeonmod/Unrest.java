@@ -476,8 +476,14 @@ final class Unrest {
 			body.setPos(at.x, at.y, at.z);
 			for (ServerPlayer player : fight.upright()) {
 				Vec3 off = player.position().subtract(at);
-				if (step > 0.2 && off.horizontalDistance() < 1 && off.y < 2) {
-					stagger(player, way.scale(0.55));
+				if (off.horizontalDistance() < 1 && off.y < 2) { // it runs into them and stays there, not around them
+					if (step > 0.2) {
+						stagger(player, way.scale(0.55));
+					}
+					at = at.subtract(way.scale(1.2 - off.horizontalDistance()));
+					body.setPos(at.x, at.y, at.z);
+					stop();
+					return;
 				}
 			}
 			if (left <= 0.01) {
