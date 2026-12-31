@@ -292,6 +292,7 @@ public class MarksmanTest extends SystemsTest {
 		stat(Stat.CRIT_CHANCE, 200);
 		float enhanced = 0;
 		for (int i = 0; i < 8 && enhanced <= head * 1.1; i++) { // Crit Chance has a limit, so not every one is
+			look(mob, 1.68); // every hit moves it a little, and after a few of them this would be its chest
 			float before = lost(mob);
 			tap(Slot.PRIMARY);
 			context.waitTicks(2);
