@@ -165,8 +165,9 @@ public class DecorTest extends SystemsTest {
 			check(level.getBlockState(MIDDLE).is(Decor.OPEN_SARCOPHAGUS) && level.getBlockState(MIDDLE.east()).is(Decor.OPEN_SARCOPHAGUS), "a sarcophagus should be two blocks long");
 			use(server, Decor.SARCOPHAGUS, MIDDLE.west());
 			check(level.getBlockState(MIDDLE.west()).isAir(), "it shouldn't fit where there's only one block free");
-			level.destroyBlock(MIDDLE.east(), false);
-			check(level.getBlockState(MIDDLE).isAir(), "breaking one half should take the other");
+			player(server).gameMode.destroyBlock(MIDDLE.east());
+			check(level.getBlockState(MIDDLE).isAir() && level.getBlockState(MIDDLE.east()).isAir(), "breaking one half should take the other");
+			check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(MIDDLE).inflate(3)).isEmpty(), "nothing should drop in creative");
 			use(server, Decor.BOUND_PILLAR, MIDDLE);
 			use(server, Decor.BOUND_PILLAR, MIDDLE.above());
 			check(level.getBlockState(MIDDLE).getValue(BlockStateProperties.BOTTOM) && !level.getBlockState(MIDDLE.above()).getValue(BlockStateProperties.BOTTOM), "only the lowest pillar has a foot");

@@ -21,7 +21,7 @@ Java 25, Fabric, Minecraft 26.3, **Mojang names**. Main package `net.sean.dungeo
 **Sound:** `Sounds` (the mod's own), made by `tools/make_sounds.py`.
 **Magic:** `School`, `Magic` (44 spells: rules and numbers), `Casts` (demo weapons), `Reactions`, `Spell` (beams, zones, chains, rings), `spells/` (looks, **generated from the friend's pack**; edit only small things) and `client/SpellView`.
 **Upgrades:** `Boon` (run), `Upgrade` (permanent), `Perk`/`Perks` (effects with conditions, shared by upgrades, sets, uniques and evolutions), `Collections`.
-**Run:** `Dungeon` (town, ready, rooms, rosters, portal, boss, loot), `Layout`, `Rooms`, `Encounter`, `RoomEvent(s)`, `RoomModifier`, `Secret(s)`, `Altar`, `Sacrifice`, `Merchant`, `Npc`, `TrapBlock`, `Run`, `Score`, `Places` (town), `Hall`, `HallBlocks`.
+**Run:** `Dungeon` (town, ready, rooms, rosters, portal, boss, loot), `Layout`, `Rooms`, `Encounter`, `RoomEvent(s)`, `RoomModifier`, `Secret(s)`, `Altar`, `Sacrifice`, `Merchant`, `Npc`, `TrapBlock`, `Run`, `Score`, `Places` (town), `Hall`, `HallBlocks`, `Decor` (decoration blocks), `client/Tendrils` (draws the moving vines).
 **Enemies:** `Foe` (one enemy), `Archetype`, `Footwork`, `Squad`, `Modifier`, `Brain` (runs attacks and phases), `Attack`, `Attacks` (ready-made), `Beast` (the one entity for all custom monsters), `Beasts` (each kind and its attacks), `Ways` (where a move carries the body), `Grow` (roots, vines, spikes, cages, bars).
 **Bosses and films:** `BossFight`, `Bosses`, `BossFights`, `BeastFights`, `Aurelia` (her fight), `Ballroom` (her room), `Elias` (his fight in order, his scenes, what breaks), `Unrest` (what the library does by itself while he works), `EliasMagic` (his attacks until the void), `EliasVoid` (his last ones), `Library` (his three places, from baked grids in `data/dungeon-mod/places/`), `Rite` (one piece of his magic, sent to everyone), `Seraph`, `Finale`, `Cutscene(s)`, `Actor` (models that only act).
 **Co-op:** `Aim` (lock-on), `Pings`, `Combos`.
@@ -61,7 +61,7 @@ The game writes all numbers to `config/dungeon-mod-defaults.json`. Put only the 
 Test commands (cheats on): `/dungeon xp|coins|essence <n>`, `unlock`, `upgrades`, `loot`, `reward`, `ultimate`, `boss`, `foe <name> [modifier]`, `try <event|modifier|altar|peddler|trap|secret>`, `cutscene <id>`, `reload`.
 
 **GitHub Actions** builds every push to `work` or `dungeon-26.3`, plays the real game by itself, and prints small screenshots into the log (`SHOT name` / `IMG base64`). A line with `PROBLEM` in the log means something is wrong. All tests take about 80 minutes (the limit is 90), so on `work` put `[only FinaleTest BeastTest]` in the commit message to run just those.
-Tests: ArmsTest, AssassinTest, AssaultsTest, AureliaTest, BeastTest, BulwarkTest, DummyTest, EliasTest, ExpansionTest, FinaleTest, MarksmanTest, PlaythroughTest, SpellTest, SystemsTest, VanguardTest, WeaponsTest. New content gets a test with screenshots.
+Tests: ArmsTest, AssassinTest, AssaultsTest, AureliaTest, BeastTest, BulwarkTest, DecorTest, DummyTest, EliasTest, ExpansionTest, FinaleTest, MarksmanTest, PlaythroughTest, SpellTest, SystemsTest, VanguardTest, WeaponsTest. New content gets a test with screenshots.
 
 A cloud workspace usually can't download Minecraft itself, so it can't compile there: check syntax locally, then let GitHub build.
 `gh` works only through REST there (`gh api …`); `gh release view` fails.

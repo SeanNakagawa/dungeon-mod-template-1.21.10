@@ -10,6 +10,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -208,6 +209,16 @@ public final class Decor {
 			if (!level.isClientSide()) {
 				level.setBlock(pos.relative(toOther(state)), state.setValue(FAR, true), 3);
 			}
+		}
+
+		/** In creative nothing should drop, whichever half is broken. */
+		@Override
+		public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+			BlockPos other = pos.relative(toOther(state));
+			if (!level.isClientSide() && player.isCreative() && level.getBlockState(other).is(this)) {
+				level.setBlock(other, Blocks.AIR.defaultBlockState(), 35);
+			}
+			return super.playerWillDestroy(level, pos, state, player);
 		}
 
 		@Override
