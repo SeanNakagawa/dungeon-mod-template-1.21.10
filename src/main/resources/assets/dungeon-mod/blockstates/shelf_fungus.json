@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/shelf_fungus"},"facing=west":{"model":"dungeon-mod:block/shelf_fungus","y":90},"facing=north":{"model":"dungeon-mod:block/shelf_fungus","y":180},"facing=east":{"model":"dungeon-mod:block/shelf_fungus","y":270}}}

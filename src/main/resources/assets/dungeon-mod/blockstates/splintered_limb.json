@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/splintered_limb"},"facing=west":{"model":"dungeon-mod:block/splintered_limb","y":90},"facing=north":{"model":"dungeon-mod:block/splintered_limb","y":180},"facing=east":{"model":"dungeon-mod:block/splintered_limb","y":270}}}

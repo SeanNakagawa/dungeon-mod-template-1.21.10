@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/breaking_roots"},"facing=west":{"model":"dungeon-mod:block/breaking_roots","y":90},"facing=north":{"model":"dungeon-mod:block/breaking_roots","y":180},"facing=east":{"model":"dungeon-mod:block/breaking_roots","y":270}}}

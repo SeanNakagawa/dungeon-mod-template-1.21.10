@@ -67,7 +67,7 @@ public final class HallBlocks {
 		return BlockBehaviour.Properties.of().strength(0.4F).sound(SoundType.WOOL).noOcclusion();
 	}
 
-	private static Block block(String name, Function<BlockBehaviour.Properties, Block> maker, BlockBehaviour.Properties properties) {
+	static Block block(String name, Function<BlockBehaviour.Properties, Block> maker, BlockBehaviour.Properties properties) {
 		Identifier id = DungeonMod.id(name);
 		Block block = Registry.register(BuiltInRegistries.BLOCK, id, maker.apply(properties.setId(ResourceKey.create(Registries.BLOCK, id))));
 		ITEMS.add(Registry.register(BuiltInRegistries.ITEM, id, new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(ResourceKey.create(Registries.ITEM, id)))));
@@ -79,6 +79,7 @@ public final class HallBlocks {
 	}
 
 	public static void register() {
+		Decor.register();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, DungeonMod.id("blocks"), FabricCreativeModeTab.builder().title(Component.translatable("itemGroup.dungeon-mod.blocks"))
 				.icon(() -> new ItemStack(INLAY)).displayItems((context, output) -> {
 					ITEMS.forEach(output::accept);

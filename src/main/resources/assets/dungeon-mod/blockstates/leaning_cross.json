@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/leaning_cross"},"facing=west":{"model":"dungeon-mod:block/leaning_cross","y":90},"facing=north":{"model":"dungeon-mod:block/leaning_cross","y":180},"facing=east":{"model":"dungeon-mod:block/leaning_cross","y":270}}}

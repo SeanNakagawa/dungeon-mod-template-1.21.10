@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"dungeon-mod:knights_tomb"}],"conditions":[{"condition":"minecraft:block_state_property","block":"dungeon-mod:knights_tomb","properties":{"far":"false"}}]}]}

@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/gnarled_branch"},"facing=west":{"model":"dungeon-mod:block/gnarled_branch","y":90},"facing=north":{"model":"dungeon-mod:block/gnarled_branch","y":180},"facing=east":{"model":"dungeon-mod:block/gnarled_branch","y":270}}}

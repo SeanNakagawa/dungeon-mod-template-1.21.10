@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/mossy_crumbling_bricks"},"facing=west":{"model":"dungeon-mod:block/mossy_crumbling_bricks","y":90},"facing=north":{"model":"dungeon-mod:block/mossy_crumbling_bricks","y":180},"facing=east":{"model":"dungeon-mod:block/mossy_crumbling_bricks","y":270}}}

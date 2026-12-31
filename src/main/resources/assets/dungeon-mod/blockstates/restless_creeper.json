@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/restless_creeper"},"facing=west":{"model":"dungeon-mod:block/restless_creeper","y":90},"facing=north":{"model":"dungeon-mod:block/restless_creeper","y":180},"facing=east":{"model":"dungeon-mod:block/restless_creeper","y":270}}}

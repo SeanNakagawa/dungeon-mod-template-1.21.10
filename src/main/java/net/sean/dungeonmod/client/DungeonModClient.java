@@ -109,6 +109,7 @@ public class DungeonModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		Tendrils.register();
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Dummy.TYPE, DummyRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Beast.TYPE, BeastRenderer::new);
 		net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(net.sean.dungeonmod.Actor.TYPE, ActorRenderer::new);

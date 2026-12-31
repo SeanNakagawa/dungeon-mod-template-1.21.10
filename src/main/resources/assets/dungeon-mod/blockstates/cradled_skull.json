@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/cradled_skull"},"facing=west":{"model":"dungeon-mod:block/cradled_skull","y":90},"facing=north":{"model":"dungeon-mod:block/cradled_skull","y":180},"facing=east":{"model":"dungeon-mod:block/cradled_skull","y":270}}}

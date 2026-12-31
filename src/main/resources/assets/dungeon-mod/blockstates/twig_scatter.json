@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/twig_scatter"},"facing=west":{"model":"dungeon-mod:block/twig_scatter","y":90},"facing=north":{"model":"dungeon-mod:block/twig_scatter","y":180},"facing=east":{"model":"dungeon-mod:block/twig_scatter","y":270}}}

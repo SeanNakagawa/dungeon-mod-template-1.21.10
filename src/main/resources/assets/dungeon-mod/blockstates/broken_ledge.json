@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/broken_ledge"},"facing=west":{"model":"dungeon-mod:block/broken_ledge","y":90},"facing=north":{"model":"dungeon-mod:block/broken_ledge","y":180},"facing=east":{"model":"dungeon-mod:block/broken_ledge","y":270}}}

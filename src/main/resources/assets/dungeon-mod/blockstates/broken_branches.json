@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/broken_branches"},"facing=west":{"model":"dungeon-mod:block/broken_branches","y":90},"facing=north":{"model":"dungeon-mod:block/broken_branches","y":180},"facing=east":{"model":"dungeon-mod:block/broken_branches","y":270}}}

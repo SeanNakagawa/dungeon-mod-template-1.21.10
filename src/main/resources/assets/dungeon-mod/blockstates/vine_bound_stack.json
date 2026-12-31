@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/vine_bound_stack"},"facing=west":{"model":"dungeon-mod:block/vine_bound_stack","y":90},"facing=north":{"model":"dungeon-mod:block/vine_bound_stack","y":180},"facing=east":{"model":"dungeon-mod:block/vine_bound_stack","y":270}}}

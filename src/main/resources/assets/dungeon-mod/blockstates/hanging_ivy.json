@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/hanging_ivy"},"facing=west":{"model":"dungeon-mod:block/hanging_ivy","y":90},"facing=north":{"model":"dungeon-mod:block/hanging_ivy","y":180},"facing=east":{"model":"dungeon-mod:block/hanging_ivy","y":270}}}

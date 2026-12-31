@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/scattered_bones"},"facing=west":{"model":"dungeon-mod:block/scattered_bones","y":90},"facing=north":{"model":"dungeon-mod:block/scattered_bones","y":180},"facing=east":{"model":"dungeon-mod:block/scattered_bones","y":270}}}

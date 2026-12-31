@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/dead_stump"},"facing=west":{"model":"dungeon-mod:block/dead_stump","y":90},"facing=north":{"model":"dungeon-mod:block/dead_stump","y":180},"facing=east":{"model":"dungeon-mod:block/dead_stump","y":270}}}

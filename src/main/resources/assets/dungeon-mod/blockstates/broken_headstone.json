@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/broken_headstone"},"facing=west":{"model":"dungeon-mod:block/broken_headstone","y":90},"facing=north":{"model":"dungeon-mod:block/broken_headstone","y":180},"facing=east":{"model":"dungeon-mod:block/broken_headstone","y":270}}}

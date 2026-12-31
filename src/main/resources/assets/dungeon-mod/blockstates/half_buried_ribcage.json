@@ -1,0 +1,1 @@
+{"variants":{"facing=south":{"model":"dungeon-mod:block/half_buried_ribcage"},"facing=west":{"model":"dungeon-mod:block/half_buried_ribcage","y":90},"facing=north":{"model":"dungeon-mod:block/half_buried_ribcage","y":180},"facing=east":{"model":"dungeon-mod:block/half_buried_ribcage","y":270}}}
