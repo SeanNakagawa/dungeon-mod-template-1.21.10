@@ -6,7 +6,6 @@ import java.util.function.DoubleUnaryOperator;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -23,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.sean.dungeonmod.Decor;
 import net.sean.dungeonmod.DungeonMod;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -78,7 +78,7 @@ public final class Tendrils implements BlockEntityRenderer<Decor.Vines, Tendrils
 		}
 		poses.pushPose();
 		poses.translate(0.5F, 0, 0.5F);
-		poses.mulPose(Axis.YP.rotationDegrees(state.yaw));
+		poses.mulPose(new Matrix4f().rotationY((float) Math.toRadians(state.yaw)));
 		poses.translate(-0.5F, 0, -0.5F);
 		poses.scale(1 / 16F, 1 / 16F, 1 / 16F);
 		List<Piece> pieces = state.pieces;
