@@ -42,6 +42,7 @@ public class DecorTest extends SystemsTest {
 			world.getServer().waitFor(server -> !server.getPlayerList().getPlayers().isEmpty() && Dungeon.isHere(player(server)), 400);
 			context.waitTicks(80);
 			camera(CameraType.FIRST_PERSON);
+			context.runOnClient(client -> client.options.fov().set(30));
 			server(server -> {
 				for (int slice = 0; slice < Rooms.ARENA_SLICES; slice++) {
 					Rooms.buildArena(player(server).level(), slice);
@@ -59,13 +60,10 @@ public class DecorTest extends SystemsTest {
 			row("wood-2", Decor.WALL_ROOTS, Decor.ROOT_TANGLE, Decor.FORKED_BRANCH, Decor.TWIGS, Decor.SPLINTERED_LIMB);
 			row("stone-1", Decor.CHIPPED_BRICKS, Decor.CRUMBLING_BRICKS, Decor.MOSSY_BRICKS, Decor.CRUMBLING_DEEPSLATE, Decor.BROKEN_PILLAR, Decor.RUBBLE);
 			row("stone-2", Decor.LEDGE, Decor.ARCH_STONE, Decor.PEBBLES, Decor.STONE_HEAP, Decor.SPLIT_BRICK);
-			row("moving", Decor.FEELERS, Decor.STRANGLED_BONES, Decor.CREEPER, Decor.BOUND_PILLAR, Decor.CRADLED_SKULL);
-			step("moving", () -> {
-				for (int i = 1; i < 5; i++) {
-					context.waitTicks(30);
-					shot("d8-moving-" + i);
-				}
-			});
+			row("vines-a", Decor.FEELERS, Decor.STRANGLED_BONES, Decor.CREEPER);
+			step("moving", this::moving);
+			row("vines-b", Decor.BOUND_PILLAR, Decor.CRADLED_SKULL);
+			step("moving", this::moving);
 			step("turned", this::turned);
 			step("halves", this::halves);
 			step("structure", this::structure);
@@ -75,13 +73,23 @@ public class DecorTest extends SystemsTest {
 		}
 	}
 
+	private void moving() {
+		for (int i = 0; i < 3; i++) {
+			context.waitTicks(35);
+			shot("d8-moving");
+		}
+	}
+
 	private static BlockState facing(Block block, Direction way) {
 		return block.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, way);
 	}
 
 	private static void clear(ServerLevel level) {
 		for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-10, 0, -10), MIDDLE.offset(10, 4, 10))) {
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+			level.setBlock(pos, (pos.getY() == MIDDLE.getY() + 4 ? Blocks.LIGHT : Blocks.AIR).defaultBlockState(), 2 | 16);
+			if (pos.getY() == MIDDLE.getY()) {
+				level.setBlock(pos.below(), Blocks.POLISHED_ANDESITE.defaultBlockState(), 2 | 16);
+			}
 		}
 	}
 
@@ -92,27 +100,32 @@ public class DecorTest extends SystemsTest {
 		context.waitTicks(8);
 	}
 
-	/** Side by side with their fronts to the camera. */
+	/** Three at a time, side by side with their fronts to the camera, and their items in the hotbar. */
 	private void row(String name, Block... blocks) {
-		step(name, () -> {
-			server(server -> {
-				ServerLevel level = player(server).level();
-				clear(level);
-				int x = -blocks.length + 1;
-				for (Block block : blocks) {
-					BlockPos pos = MIDDLE.offset(x, HANGING.contains(block) ? 1 : 0, 0);
-					put(level, pos, facing(block, Direction.SOUTH));
-					if (ON_WALLS.contains(block)) {
-						level.setBlock(pos.north(), Blocks.STONE_BRICKS.defaultBlockState(), 3);
-					} else if (HANGING.contains(block)) {
-						level.setBlock(pos.above(), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+		for (int from = 0; from < blocks.length; from += 3) {
+			Block[] some = java.util.Arrays.copyOfRange(blocks, from, Math.min(blocks.length, from + 3));
+			String shot = "d-" + name + "-" + (from / 3 + 1);
+			step(shot, () -> {
+				server(server -> {
+					ServerLevel level = player(server).level();
+					clear(level);
+					int x = 1 - some.length, slot = 1;
+					for (Block block : some) {
+						player(server).getInventory().setItem(slot++, new ItemStack(block));
+						BlockPos pos = MIDDLE.offset(x, HANGING.contains(block) ? 1 : 0, 0);
+						put(level, pos, facing(block, Direction.SOUTH));
+						if (ON_WALLS.contains(block)) {
+							level.setBlock(pos.north(), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+						} else if (HANGING.contains(block)) {
+							level.setBlock(pos.above(), Blocks.STONE_BRICKS.defaultBlockState(), 3);
+						}
+						x += isLong(block) ? 3 : 2;
 					}
-					x += isLong(block) ? 3 : 2;
-				}
+				});
+				look(0.5, 0.4, 6, 180, 14);
+				shot(shot);
 			});
-			look(0.5, 0.9, blocks.length > 5 ? 6.5 : 5.5, 180, 22);
-			shot("d-" + name);
-		});
+		}
 	}
 
 	private static boolean isLong(Block block) {
@@ -138,7 +151,7 @@ public class DecorTest extends SystemsTest {
 				x += 3;
 			}
 		});
-		look(0.5, 3, 7, 180, 38);
+		look(1, 5, 11, 180, 30);
 		shot("d9-turned");
 	}
 
@@ -182,7 +195,7 @@ public class DecorTest extends SystemsTest {
 			check(level.getBlockState(to).getValue(BlockStateProperties.HORIZONTAL_FACING) == Direction.WEST, "a turned structure should turn them too");
 			check(level.getBlockEntity(to.west(2)) instanceof Decor.Vines, "the moving vines should come back too");
 		});
-		look(0, 3, 8, 180, 30);
+		look(0, 5, 13, 180, 27);
 		shot("d9-structure");
 	}
 }
