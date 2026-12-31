@@ -10,7 +10,7 @@ State on 30 Dec 2026. Last release: 30 Dec, all tests passed. **Update this file
 - **Assassin**, the Berserker's first path: Velocity, 11 abilities, 5 ultimates, own sounds. Released 29 Dec. Sean played it and it feels great. Balance numbers and tree levels are still guesses.
 - **Vanguard**, the Berserker's second path: Defiance, the stored charge and all 15 abilities. Sean played the first four on 29 Dec, and his changes are in. He hasn't played the other eleven yet. Numbers and tree levels are guesses.
 - Throne room with 19 new blocks and their own creative tab.
-- 44 decoration blocks for building rooms, five of them with moving vines (list in 06). On `work`, not released. Sean hasn't seen them in the game yet.
+- 44 decoration blocks for building rooms, five of them with moving vines (list in 06). Released 30 Dec, all tests passed. Sean hasn't seen them in the game yet.
 
 ## Next, waiting on Sean
 1. **Play the new content** (floors 6, 8, 9 and 10, four new minibosses) and say what feels off. Easiest: `/dungeon unlock`, pick a floor, `/dungeon boss`.
